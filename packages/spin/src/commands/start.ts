@@ -17,8 +17,6 @@ interface StartOptions {
     withMarketing?: boolean;
     /** `--with-mcp`: also run the MCP server (off by default). */
     withMcp?: boolean;
-    /** `--with-pdf`: also run the PDF service. Remembered: later starts keep it. */
-    withPdf?: boolean;
 }
 
 /** Print the one-line provisioning header (slug, paths, key ports). */
@@ -41,7 +39,7 @@ export async function runStart(slug: string, opts: StartOptions): Promise<void> 
     if (withMarketing) await ensureMarketingPort(meta);
     const withMcp = Boolean(opts.withMcp);
     if (withMcp) await ensureMcpPort(meta);
-    if (opts.withPdf) await enablePdf(meta);
+    if (!(await enablePdf(meta))) log.skip("this checkout predates the PDF service: invoice PDFs stay off");
     printStartHeader(meta, "worktree spin");
     await runPipeline(pipelineSteps(), {
         meta,
@@ -63,7 +61,6 @@ export function registerStart(program: Command): void {
         .option("--with-web", "no-op: the storefront starts by default (kept for old scripts)")
         .option("--with-marketing", "also run the raayti.com marketing site (next dev, off by default)")
         .option("--with-mcp", "also run the MCP server for AI apps (apps/mcp, off by default)")
-        .option("--with-pdf", "also run the PDF service for sales invoices (Gotenberg; stays on for this spin)")
         .option("--full", "also run observability + error tracking (default: lite)")
         .action(async (slug: string, opts: StartOptions) => {
             await runStart(slug, opts);

@@ -360,8 +360,8 @@ export const SERVICES: ServiceDef[] = [
     },
     {
         /**
-         * Renders the sales-invoice PDFs (`docs/invoices.md` §8). Opt-in (`--with-pdf`): it runs a
-         * headless Chromium. No Caddy route, because nothing but the api may talk to it.
+         * Renders the sales-invoice PDFs (`docs/invoices.md` §8). Every spin runs it (a checkout
+         * from before it runs without). No Caddy route, because nothing but the api may talk to it.
          */
         id: "gotenberg",
         label: "Gotenberg (PDF)",

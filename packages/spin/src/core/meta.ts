@@ -81,7 +81,7 @@ export const MetaSchema = z.object({
      */
     profile: z.enum(["lite", "full"]).default("lite"),
     /**
-     * Whether the spin runs the PDF service (`--with-pdf`). Persisted, unlike the opt-in host apps,
+     * Whether the spin runs the PDF service (every spin whose checkout has it). Persisted, unlike the opt-in host apps,
      * because it is a container: teardown must keep naming its compose file or it would be left behind.
      */
     withPdf: z.boolean().optional(),
@@ -289,17 +289,17 @@ export async function ensureMcpPort(meta: SpinMeta): Promise<number> {
 }
 
 /**
- * Opts a spin into the PDF service (`--with-pdf`) for good: gives it a port the first time, and stores
- * both. Refused on a checkout that lacks the service's compose file: remembering a file that is not
- * there would break every later command, `stop` included.
+ * Puts the PDF service in the spin for good: gives it a port the first time, and stores both. Every
+ * spin runs it (invoice PDFs are business logic, not tooling). A checkout that lacks the service's
+ * compose file (a branch from before it) runs without it and answers `false`: remembering a file that
+ * is not there would break every later command, `stop` included.
  */
-export async function enablePdf(meta: SpinMeta): Promise<void> {
-    if (existsSync(meta.worktreePath) && !existsSync(pdfComposeFile(meta))) {
-        throw new Error(`${pdfComposeFile(meta)} is missing: update the spin's branch, then add --with-pdf again`);
-    }
+export async function enablePdf(meta: SpinMeta): Promise<boolean> {
+    if (existsSync(meta.worktreePath) && !existsSync(pdfComposeFile(meta))) return false;
     meta.withPdf = true;
     if (typeof meta.ports.gotenberg === "number") await writeMeta(meta);
     else await assignOverflowPort(meta, "gotenberg");
+    return true;
 }
 
 /** A free overflow port no spin claims, stored on `meta.ports[role]` and persisted. */

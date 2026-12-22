@@ -7,7 +7,7 @@ import { servicesForSpin } from "../src/core/catalog";
 import { composeUp } from "../src/core/compose";
 import { composeEnv, composeFiles } from "../src/core/compose-assembly";
 import { renderApiEnv, renderCaddyfile } from "../src/core/env-render";
-import type { SpinMeta } from "../src/core/meta";
+import { enablePdf, type SpinMeta } from "../src/core/meta";
 import { layoutFromBase, OVERFLOW_PORTS } from "../src/core/ports";
 
 const state = vi.hoisted(() => {
@@ -135,5 +135,29 @@ describe("spin upgrade --with-pdf", () => {
         await expect(runUpgrade("demo", { withPdf: true })).rejects.toThrow(PDF_COMPOSE);
         expect((await stored()).withPdf).toBeUndefined();
         expect(composeUp).not.toHaveBeenCalled();
+    });
+});
+
+describe("every start runs the PDF service", () => {
+    it("turns it on and keeps the port on later starts", async () => {
+        const worktreePath = await mkdtemp(join(state.dir, "start-"));
+        await mkdir(join(worktreePath, "docker/pdf"), { recursive: true });
+        await writeFile(join(worktreePath, PDF_COMPOSE), "services: {}\n");
+        const spin = meta({ slug: "fresh", worktreePath });
+
+        expect(await enablePdf(spin)).toBe(true);
+        const port = spin.ports.gotenberg;
+        expect(OVERFLOW_PORTS).toContain(port);
+        expect(serviceIds(spin)).toContain("gotenberg");
+        expect(await enablePdf(spin)).toBe(true);
+        expect(spin.ports.gotenberg).toBe(port);
+    });
+
+    it("starts without it on a checkout that predates the service", async () => {
+        const worktreePath = await mkdtemp(join(state.dir, "old-"));
+        const spin = meta({ slug: "old", worktreePath });
+        expect(await enablePdf(spin)).toBe(false);
+        expect(spin.withPdf).toBeUndefined();
+        expect(serviceIds(spin)).not.toContain("gotenberg");
     });
 });

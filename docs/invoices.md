@@ -817,13 +817,14 @@ The QR encodes the full link. It is printed on the PDF only, never on the web pa
     (on the `api` service only; `GOTENBERG_URL=` in `.env` turns PDFs off)
   - `deploy.sh` starts it (`pdf_up`) after the release is live and recorded, with a time limit: the image is ~700 MB, and a slow or failed pull must not hold up or fail a release. `bootstrap.sh` leaves it out of its own (fatal) pull for the same reason.
   - RUNBOOK section: "PDF service", covering a restart, the failure metric and the memory cap. Prometheus rule `PdfRendersFailing`.
-- **Spin (opt-in `--with-pdf`, because Chromium costs 200–450 MB while rendering and the dev machine is RAM-tight):**
+- **Spin (every spin runs it since 2026-12-22, owner's call: invoice PDFs are business logic; it shipped as opt-in `--with-pdf` because Chromium costs 200–450 MB):**
   - The lite profile keeps every catalog category except `observability`, so a plain `tooling` entry would run in every lite spin and its health probe would fail when not opted in. `ServiceDef` therefore gains an opt-in field (`optIn?: "pdf"`), and `servicesForSpin(meta)` (was `servicesForProfile`) drops opt-in services unless the spin's meta enables them.
   - `withPdf` is **persisted in `SpinMeta`**, not only a run option (unlike `--with-mcp` today), because `composeFiles(meta)` also drives `compose down`: a flag that only lives for one run would leave the container behind on `spin stop`.
   - New compose file `docker/pdf/docker-compose.gotenberg.yml`, added by `composeFiles()` when `meta.withPdf`.
   - Port role `gotenberg` from the overflow pool, published on `127.0.0.1` only (the API runs on the host). `env-render.ts` writes `GOTENBERG_URL`.
   - A real upgrade path: `spin upgrade <slug> --with-pdf` (and `just spin-upgrade --with-pdf`) sets `meta.withPdf`, picks the port, adds the compose file, starts that container alone (the profile stays, nothing else is recreated) and rewrites `apps/api/.env`. A checkout without the compose file is refused. It prints that the API must be restarted to pick up `GOTENBERG_URL` and does not restart it itself.
-  - Spin tests: lite without the flag has no gotenberg; with it, the service, the port and the env line exist; `stop` includes the file; upgrade adds it.
+  - `start` and `local` call `enablePdf` on every bring-up (a checkout without the compose file starts without it); `upgrade --with-pdf` adds it to a spin that is running without it.
+  - Spin tests: a meta without `withPdf` has no gotenberg; with it, the service, the port and the env line exist; `stop` includes the file; upgrade adds it.
 - **Env (`start/env.ts`):** `GOTENBERG_URL` (optional; unset → PDF unavailable), `GOTENBERG_TIMEOUT_MS` (default 40000).
 
 ### 8.6 Failure modes

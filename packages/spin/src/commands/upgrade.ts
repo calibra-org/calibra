@@ -2,7 +2,7 @@ import type { Command } from "commander";
 
 import { observabilityComposeServices } from "../core/catalog";
 import { composeRemove, composeUp } from "../core/compose";
-import { buildComposeOptions } from "../core/compose-assembly";
+import { buildComposeOptions, pdfComposeFile } from "../core/compose-assembly";
 import { writeApiEnv } from "../core/env-render";
 import { printHandoffCard } from "../core/handoff";
 import { enablePdf, ensureMarketingPort, ensureMcpPort, loadMetaOrFail, writeMeta } from "../core/meta";
@@ -58,13 +58,14 @@ export async function runUpgrade(
 }
 
 /**
- * `upgrade --with-pdf`: adds the PDF service to a spin of either profile and touches nothing else. The
+ * `upgrade --with-pdf`: adds the PDF service to a running spin that came up without it (every start
+ * runs it now), and touches nothing else. The
  * profile stays, no other container is recreated and no host process restarts, so a spin somebody is
  * using keeps running; the api reads its new `GOTENBERG_URL` when it is next restarted.
  */
 async function addPdfService(slug: string): Promise<void> {
     const meta = await loadMetaOrFail(slug);
-    await enablePdf(meta);
+    if (!(await enablePdf(meta))) throw new Error(`${pdfComposeFile(meta)} is missing: update the spin's branch first`);
     log.step(`spin ${slug} — adding the PDF service on :${meta.ports.gotenberg}`);
     await composeUp(buildComposeOptions(meta), ["gotenberg"]);
     await waitForPdfService(meta);
@@ -107,7 +108,7 @@ export function registerUpgrade(program: Command): void {
         .option("--with-web", "no-op: the storefront restarts by default (kept for old scripts)")
         .option("--with-marketing", "also run the raayti.com marketing site (next dev, off by default)")
         .option("--with-mcp", "also run the MCP server for AI apps (apps/mcp, off by default)")
-        .option("--with-pdf", "only add the PDF service for sales invoices (Gotenberg); the profile stays as it is")
+        .option("--with-pdf", "only add the PDF service to a spin running without it, restarting nothing (every start runs it)")
         .action(async (slug: string, opts: { web?: boolean; withMarketing?: boolean; withMcp?: boolean; withPdf?: boolean }) => {
             await runUpgrade(slug, opts);
         });
