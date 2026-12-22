@@ -2,9 +2,10 @@
 
 import { Radio as BaseRadio } from "@base-ui/react/radio";
 import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
-import { type ComponentProps, createContext, type ReactNode, useContext, useLayoutEffect, useRef } from "react";
+import { type ComponentProps, createContext, type ReactNode, useContext, useId, useLayoutEffect, useRef } from "react";
 
 import { cn } from "../lib/cn";
+import { Tooltip, TooltipContent, TooltipTrigger, useTapTooltip } from "../tooltip";
 
 type SegmentedControlVariant = "neutral" | "primary";
 type SegmentedControlSize = "sm" | "md";
@@ -131,12 +132,39 @@ SegmentedControl.displayName = "SegmentedControl";
 
 export interface SegmentedControlItemProps extends Omit<ComponentProps<typeof BaseRadio.Root>, "className"> {
     className?: string;
+    /** Why this segment cannot be chosen: disables it and shows the reason on hover and tap. */
+    disabledReason?: ReactNode;
 }
 
 /**
  * One segment. Text segments take a short label; icon-only segments must pass `aria-label`.
  */
-export function SegmentedControlItem({ className, children, ...props }: SegmentedControlItemProps) {
+export function SegmentedControlItem({ disabledReason, ...props }: SegmentedControlItemProps) {
+    const { open, onOpenChange, openFrom } = useTapTooltip();
+    const reasonId = useId();
+    if (disabledReason === undefined || disabledReason === null || disabledReason === "") return <Segment {...props} />;
+    return (
+        <Tooltip open={open} onOpenChange={onOpenChange}>
+            <TooltipTrigger
+                closeOnClick={false}
+                /** Captured: a disabled radio swallows its own click. */
+                onClickCapture={openFrom}
+                render={
+                    <Segment {...props} disabled aria-describedby={reasonId}>
+                        {props.children}
+                        <span id={reasonId} hidden>
+                            {disabledReason}
+                        </span>
+                    </Segment>
+                }
+            />
+            <TooltipContent className="max-w-64 whitespace-normal text-start leading-relaxed">{disabledReason}</TooltipContent>
+        </Tooltip>
+    );
+}
+SegmentedControlItem.displayName = "SegmentedControlItem";
+
+function Segment({ className, children, ...props }: Omit<SegmentedControlItemProps, "disabledReason">) {
     const { size } = useContext(AppearanceContext);
     return (
         <BaseRadio.Root
@@ -159,4 +187,3 @@ export function SegmentedControlItem({ className, children, ...props }: Segmente
         </BaseRadio.Root>
     );
 }
-SegmentedControlItem.displayName = "SegmentedControlItem";

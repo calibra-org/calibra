@@ -40,6 +40,23 @@ Sizes: `xs` (24px) / `sm` (28px — top bar, page header, toolbars) / `md` (32px
 </Button>
 ```
 
+## Unavailable: say why
+
+`disabledReason` makes the button unavailable **and** explains it: a tooltip on hover, on keyboard focus and on tap. Pass the reason or nothing; there is no separate `disabled` to repeat.
+
+```tsx
+<Button variant="primary" type="submit" isLoading={create.isPending} disabledReason={nameMissing ? t("enterName") : undefined}>
+    {t("create")}
+</Button>
+```
+
+- The button carries `aria-disabled="true"` instead of the native attribute (a native disabled button gets no pointer events and no focus). Clicks, Enter / Space and form submission are blocked, including Enter in one of the form's fields. A `form.requestSubmit()` in your own code is not a click: guard it yourself.
+- It looks exactly like a disabled button and answers no hover. It drops `render`: an unavailable link is a plain button.
+- Assistive tech reads the reason through `aria-describedby`. `IconButton` shows it under its label, in the same tooltip.
+- `isLoading` wins: a busy button shows no reason.
+- Always pass the prop (`disabledReason={reason}` with an empty reason when available) rather than spreading it conditionally: the button then keeps its element, and its focus, as the reason comes and goes.
+- Plain `disabled` is only for a request in flight and a self-evident end (previous / next, zoom limits). `raayti/disabled-says-why` enforces this in `apps/admin`.
+
 ## Accessibility
 
 - Default `type="button"` — never accidentally submits a form. With `render` the rendered element controls its own `type`.

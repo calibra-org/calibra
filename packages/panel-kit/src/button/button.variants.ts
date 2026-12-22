@@ -25,6 +25,8 @@ export const buttonVariants = tv({
         "transition-colors duration-150 hover:duration-0 motion-reduce:transition-none",
         "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
         "disabled:pointer-events-none disabled:opacity-60",
+        /** Twins of the `disabled:` looks for a button that explains itself (`disabledReason`): it must keep pointer events. */
+        "aria-disabled:cursor-default aria-disabled:opacity-60",
         "aria-invalid:border-danger aria-invalid:ring-danger/20",
         "[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
     ],
@@ -33,11 +35,13 @@ export const buttonVariants = tv({
             primary: [
                 "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-hover",
                 "disabled:border disabled:border-border-strong disabled:bg-card disabled:text-disabled disabled:opacity-100",
+                "aria-disabled:border aria-disabled:border-border-strong aria-disabled:bg-card aria-disabled:text-disabled aria-disabled:opacity-100",
             ],
             /** @deprecated Renamed `primary`. Kept as an alias for one release. */
             default: [
                 "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-hover",
                 "disabled:border disabled:border-border-strong disabled:bg-card disabled:text-disabled disabled:opacity-100",
+                "aria-disabled:border aria-disabled:border-border-strong aria-disabled:bg-card aria-disabled:text-disabled aria-disabled:opacity-100",
             ],
             secondary: "bg-secondary text-secondary-foreground hover:bg-secondary-hover data-[popup-open]:bg-secondary-hover",
             outline:

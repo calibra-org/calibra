@@ -23,7 +23,7 @@ Icons in menu items go through `#/icons` — never `lucide-react` directly.
 | Part | Notes |
 |---|---|
 | `DropdownMenuContent` | `align` / `side` / `sideOffset`; `anchor` places it against another element when no `DropdownMenuTrigger` should open it on press (a drag handle that opens a menu on click, a menu opened from the keyboard) |
-| `DropdownMenuItem` | `variant="danger"` for destructive rows |
+| `DropdownMenuItem` | `variant="danger"` for destructive rows; `disabledReason` disables the row and writes why under its label |
 | `DropdownMenuShortcut` | trailing `<kbd>` hint, pushed to the inline end |
 | `DropdownMenuCheckboxItem` | many choices: a checkbox box at the inline start; stays open on click |
 | `DropdownMenuRadioGroup` / `DropdownMenuRadioItem` | one choice: a check at the inline END and a `font-medium` label, no dot; closes on pick |

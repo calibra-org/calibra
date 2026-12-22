@@ -1,7 +1,7 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { Check, ChevronEnd } from "../icons";
 import { Kbd } from "../kbd";
@@ -75,9 +75,19 @@ DropdownMenuContent.displayName = "DropdownMenuContent";
 export interface DropdownMenuItemProps extends ComponentProps<typeof Menu.Item> {
     /** `danger` paints the row in the danger tone — for destructive actions (delete, revoke). */
     variant?: "default" | "danger";
+    /** Why the row cannot be chosen: disables it and writes the reason under its label (a row has no tooltip). */
+    disabledReason?: ReactNode;
 }
 
-export function DropdownMenuItem({ className, variant = "default", ...props }: DropdownMenuItemProps) {
+export function DropdownMenuItem({
+    className,
+    variant = "default",
+    disabledReason,
+    disabled,
+    children,
+    ...props
+}: DropdownMenuItemProps) {
+    const blocked = disabledReason !== undefined && disabledReason !== null && disabledReason !== "";
     return (
         <Menu.Item
             data-slot="dropdown-menu-item"
@@ -86,10 +96,22 @@ export function DropdownMenuItem({ className, variant = "default", ...props }: D
                 ITEM_CLASS,
                 variant === "danger" &&
                     "text-danger data-[highlighted]:bg-danger-subtle data-[highlighted]:text-danger [&_svg]:text-danger",
+                blocked && "h-auto max-w-72 flex-wrap gap-y-0.5 py-1.5 pointer-coarse:h-auto",
                 className,
             )}
+            disabled={blocked || disabled}
             {...props}
-        />
+        >
+            {children}
+            {blocked && (
+                <span
+                    data-slot="dropdown-menu-item-reason"
+                    className="w-full whitespace-normal text-meta text-muted-foreground [svg~&]:ps-6"
+                >
+                    {disabledReason}
+                </span>
+            )}
+        </Menu.Item>
     );
 }
 DropdownMenuItem.displayName = "DropdownMenuItem";

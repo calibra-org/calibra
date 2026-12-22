@@ -16,4 +16,5 @@ Tier-2 pick-one control for a handful of mutually exclusive options shown side b
 - Labels keep one weight in both states, so selecting never reflows the neighbours.
 - `variant="primary"` puts a brand-coloured pill on a muted track (dashboard heatmap metric).
 - `size="md"` (36px) sits beside `h-9` inputs; the default `sm` (32px) matches `h-8` toolbar controls.
+- `disabledReason` on an item disables it and says why in a tooltip (hover, tap).
 - Icon-only segments need an `aria-label` (and give them `px-0 aspect-square` via `className`).

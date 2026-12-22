@@ -6,7 +6,7 @@ import { useEffect } from "react";
 declare const process: { env: { NODE_ENV?: string } };
 
 /** Enabled primaries, by the rank `Button` writes into `data-variant`. */
-export const PRIMARY_SELECTOR = '[data-slot="button"][data-variant="primary"]:not(:disabled)';
+export const PRIMARY_SELECTOR = '[data-slot="button"][data-variant="primary"]:not(:disabled, [aria-disabled="true"])';
 
 /** Subtrees that are their own scope (popovers, menus) or not on screen. */
 const IGNORED_SUBTREES = '[data-slot$="-popup"], [data-slot="popover-content"], [inert], [hidden]';
