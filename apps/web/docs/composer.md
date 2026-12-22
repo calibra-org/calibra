@@ -625,7 +625,7 @@ Toolbar (Base UI `Toolbar` + `Tooltip` + `Menu`): drag handle · ↑ · ↓ · h
 
 ### 7.10 Device preview
 
-Toggle sets the iframe width: desktop = canvas width (min 1024, scaled down with CSS `zoom`/transform when the window is narrower), phone = 390 × device frame chrome. Same composition; hidden sections render collapsed + striped with "پنهان در گوشی/دسکتاپ" in that device so they stay selectable.
+Toggle sets the iframe width: desktop = canvas width (min 1024, scaled down with CSS `zoom`/transform when the window is narrower), phone = a 390 × 844 iPhone (status bar, home bar, no scrollbar) scaled down as a whole to fit. Same composition; hidden sections render collapsed + striped with "پنهان در گوشی/دسکتاپ" in that device so they stay selectable.
 
 ### 7.11 Inline text editing
 

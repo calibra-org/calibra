@@ -112,8 +112,23 @@ export function toolbarTop(box: Box, toolbarHeight: number, viewportHeight: numb
 }
 
 /**
- * The iframe's size and scale for a device preview in `available` overlay pixels. A phone is a
- * fixed 390px frame; a desktop preview is never narrower than the template's desktop step
+ * The previewed iPhone in its own CSS pixels: the screen, the rim around it (metal + bezel), the
+ * status bar above the page, the home bar strip under it, and how far the side buttons stick out.
+ */
+export const PHONE_DEVICE = { width: 390, height: 844, rim: 14, status: 54, home: 24, button: 3 } as const;
+/** Below this the page is unreadable; a very short window then crops the phone instead. */
+const PHONE_MIN_SCALE = 0.5;
+
+/** The page's size inside the phone and the scale that fits the whole device in `available`. */
+export function phonePlacement(available: { width: number; height: number }): { width: number; height: number; scale: number } {
+    const { width, height, rim, status, home, button } = PHONE_DEVICE;
+    const fit = Math.min(1, available.width / (width + 2 * (rim + button)), available.height / (height + 2 * rim));
+    return { width, height: height - status - home, scale: Math.max(PHONE_MIN_SCALE, fit) };
+}
+
+/**
+ * The iframe's size and scale for a device preview in `available` overlay pixels. A phone here
+ * is the bare page of a phone-sized editor (the framed one is {@link phonePlacement}); a desktop preview is never narrower than the template's desktop step
  * (`minDesktop`, so it renders the desktop layout) and is scaled down to fit when the canvas is.
  */
 export function framePlacement(

@@ -21,6 +21,7 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { routes } from "#/lib/routes";
 
 import { Announcer } from "./a11y/announcer";
+import { Blocked, BLOCKED, useReadOnlyReason } from "./a11y/blocked";
 import { useLabel } from "./a11y/labels";
 import { Canvas } from "./canvas/canvas";
 import { DeviceToggle } from "./device/device-toggle";
@@ -350,13 +351,16 @@ function TopBar({
     const label = useLabel();
     const store = useEditorStore();
     const ui = useEditorUi();
-    const writable = useEditor((s) => s.lock.held && !s.lock.lost && !s.pageTarget?.gone);
+    const readOnly = useReadOnlyReason();
     const publishing = useEditor((s) => s.publishing);
     const onPage = useEditor((s) => s.pageTarget !== null);
     /** A content page can always be published (it may be hidden, or ship the design's pending changes). */
     const canPublish = useEditor(
         (s) => s.hasUnpublished || s.designHasUnpublished || s.saveState !== "saved" || s.pageTarget !== null,
     );
+    const canDiscard = useEditor((s) => s.hasUnpublished || s.saveState !== "saved");
+    const publishBlocked = readOnly ?? (canPublish ? null : t("nothingToPublish"));
+    const discardBlocked = readOnly ?? (canDiscard ? null : t("nothingToDiscard"));
     const [discardOpen, setDiscardOpen] = useState(false);
     const openTranslations = useOpenTranslations();
     const panels = registeredPanels();
@@ -369,7 +373,7 @@ function TopBar({
     };
 
     const menuItem =
-        "flex h-10 w-full cursor-default items-center gap-3 rounded-control px-3 text-body text-foreground outline-none select-none data-highlighted:bg-muted data-disabled:opacity-50";
+        "flex h-10 w-full cursor-default items-center gap-3 rounded-control px-3 text-body text-foreground outline-none select-none data-highlighted:bg-muted data-disabled:cursor-not-allowed data-disabled:text-muted-foreground/60 data-disabled:data-highlighted:bg-transparent";
 
     return (
         <header className="flex h-14 shrink-0 items-center gap-1.5 border-b border-border bg-surface px-2 sm:gap-2 sm:px-3">
@@ -490,14 +494,17 @@ function TopBar({
                                     {t("viewShop")}
                                 </BaseMenu.Item>
                                 <BaseMenu.Separator className="my-1 h-px bg-divider" />
-                                <BaseMenu.Item
-                                    className={cn(menuItem, "text-danger-ink")}
-                                    disabled={!writable}
-                                    onClick={() => setDiscardOpen(true)}
-                                >
-                                    <Undo aria-hidden="true" className="size-4" />
-                                    {t("discard")}
-                                </BaseMenu.Item>
+                                <Blocked reason={discardBlocked} side="inline-start">
+                                    <BaseMenu.Item
+                                        className={cn(menuItem, "text-danger-ink")}
+                                        disabled={discardBlocked !== null}
+                                        data-testid="composer-discard"
+                                        onClick={() => setDiscardOpen(true)}
+                                    >
+                                        <Undo aria-hidden="true" className="size-4" />
+                                        {t("discard")}
+                                    </BaseMenu.Item>
+                                </Blocked>
                                 <BaseMenu.Item className={menuItem} onClick={() => void exit()} data-testid="composer-exit">
                                     <LogOut aria-hidden="true" className="size-4 rtl:-scale-x-100" />
                                     {t("exit")}
@@ -506,21 +513,23 @@ function TopBar({
                         </BaseMenu.Positioner>
                     </BaseMenu.Portal>
                 </BaseMenu.Root>
-                <Button
-                    size="sm"
-                    loading={publishing}
-                    disabled={!writable || !canPublish}
-                    iconStart={<Rocket aria-hidden="true" className="size-4 rtl:-scale-x-100" />}
-                    onClick={() => ui.setPublishOpen(true)}
-                    data-testid="composer-publish"
-                    data-tour="publish"
-                    aria-label={publishing ? t("publishing") : onPage ? t("publishPage") : t("publish")}
-                    className="shrink-0 px-3 max-sm:px-2.5"
-                >
-                    <span className="max-sm:sr-only">
-                        {publishing ? t("publishing") : onPage ? t("publishPage") : t("publish")}
-                    </span>
-                </Button>
+                <Blocked reason={publishing ? null : publishBlocked}>
+                    <Button
+                        size="sm"
+                        loading={publishing}
+                        aria-disabled={publishBlocked !== null || undefined}
+                        iconStart={<Rocket aria-hidden="true" className="size-4 rtl:-scale-x-100" />}
+                        onClick={() => publishBlocked === null && ui.setPublishOpen(true)}
+                        data-testid="composer-publish"
+                        data-tour="publish"
+                        aria-label={publishing ? t("publishing") : onPage ? t("publishPage") : t("publish")}
+                        className={cn("shrink-0 px-3 max-sm:px-2.5", BLOCKED, "aria-disabled:hover:bg-accent")}
+                    >
+                        <span className="max-sm:sr-only">
+                            {publishing ? t("publishing") : onPage ? t("publishPage") : t("publish")}
+                        </span>
+                    </Button>
+                </Blocked>
             </div>
             <DiscardDialog open={discardOpen} onOpenChange={setDiscardOpen} />
         </header>

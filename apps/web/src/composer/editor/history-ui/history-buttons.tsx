@@ -4,8 +4,9 @@ import { Redo2, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useAnnounce } from "../a11y/announcer";
+import { Blocked, BLOCKED, useReadOnlyReason } from "../a11y/blocked";
 import { useEditor, useEditorStore } from "../state/context";
-import { iconButtonClasses, Tooltip } from "../ui";
+import { cn, iconButtonClasses } from "../ui";
 
 /** The labels of the next undo / redo steps, for tooltips and announcements. */
 export function useHistoryLabels() {
@@ -45,52 +46,47 @@ export function useHistoryActions() {
 
 export function HistoryButtons() {
     const t = useTranslations("composer.shell");
-    const writable = useEditor((s) => s.lock.held && !s.lock.lost);
+    const announce = useTranslations("composer.editor.announce");
+    const readOnly = useReadOnlyReason();
     const labels = useHistoryLabels();
     const actions = useHistoryActions();
     const mod = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
-    const canUndo = writable && labels.undo !== null;
-    const canRedo = writable && labels.redo !== null;
+    const undoBlocked = readOnly ?? (labels.undo === null ? announce("nothingToUndo") : null);
+    const redoBlocked = readOnly ?? (labels.redo === null ? announce("nothingToRedo") : null);
     return (
         <div className="flex items-center">
-            <Tooltip
-                content={
-                    canUndo && labels.undo ? `${t("undo")}: ${actions.label(labels.undo)} (${mod}+Z)` : `${t("undo")} (${mod}+Z)`
-                }
-                side="bottom"
+            <Blocked
+                reason={undoBlocked}
+                label={labels.undo ? `${t("undo")}: ${actions.label(labels.undo)} (${mod}+Z)` : `${t("undo")} (${mod}+Z)`}
             >
                 <button
                     type="button"
                     aria-label={t("undo")}
                     aria-keyshortcuts="Control+Z Meta+Z"
-                    disabled={!canUndo}
-                    onClick={actions.undo}
+                    aria-disabled={undoBlocked !== null || undefined}
+                    onClick={() => undoBlocked === null && actions.undo()}
                     data-testid="composer-undo"
-                    className={iconButtonClasses({ size: "sm", className: "disabled:opacity-35" })}
+                    className={iconButtonClasses({ size: "sm", className: cn(BLOCKED, "aria-disabled:opacity-35") })}
                 >
                     <Undo2 aria-hidden="true" className="size-4 rtl:-scale-x-100" />
                 </button>
-            </Tooltip>
-            <Tooltip
-                content={
-                    canRedo && labels.redo
-                        ? `${t("redo")}: ${actions.label(labels.redo)} (${mod}+⇧+Z)`
-                        : `${t("redo")} (${mod}+⇧+Z)`
-                }
-                side="bottom"
+            </Blocked>
+            <Blocked
+                reason={redoBlocked}
+                label={labels.redo ? `${t("redo")}: ${actions.label(labels.redo)} (${mod}+⇧+Z)` : `${t("redo")} (${mod}+⇧+Z)`}
             >
                 <button
                     type="button"
                     aria-label={t("redo")}
                     aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
-                    disabled={!canRedo}
-                    onClick={actions.redo}
+                    aria-disabled={redoBlocked !== null || undefined}
+                    onClick={() => redoBlocked === null && actions.redo()}
                     data-testid="composer-redo"
-                    className={iconButtonClasses({ size: "sm", className: "disabled:opacity-35" })}
+                    className={iconButtonClasses({ size: "sm", className: cn(BLOCKED, "aria-disabled:opacity-35") })}
                 >
                     <Redo2 aria-hidden="true" className="size-4 rtl:-scale-x-100" />
                 </button>
-            </Tooltip>
+            </Blocked>
         </div>
     );
 }

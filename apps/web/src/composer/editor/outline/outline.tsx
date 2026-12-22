@@ -23,6 +23,7 @@ import { Eye, EyeOff, GripVertical, Lock, Plus, SlidersHorizontal, Settings2 } f
 import { useTranslations } from "next-intl";
 import { type KeyboardEvent, memo, useEffect, useMemo, useRef, useState } from "react";
 
+import { useReadOnlyReason } from "../a11y/blocked";
 import { useLabel, useSectionName } from "../a11y/labels";
 import { SectionIcon } from "../gallery/section-icon";
 import { type HintTone, sectionHintView, type ShownHint } from "../hints-ui/collect";
@@ -33,7 +34,7 @@ import { setOutlineDrop } from "../panels/outline-drop";
 import { useEditor, useEditorStore } from "../state/context";
 import type { EditorState } from "../state/store";
 import { useSectionCommands } from "../toolbar/use-section-commands";
-import { cn, FOCUS_RING, ScrollArea, Sheet } from "../ui";
+import { cn, FOCUS_RING, ScrollArea, Sheet, Tooltip } from "../ui";
 
 import { useFlip } from "./use-flip";
 
@@ -313,6 +314,7 @@ const Row = memo(function Row({ section }: { section: SectionInstance }) {
     const device = useEditor((s) => s.device);
     const selected = useEditor((s) => s.selection === section.id);
     const hovered = useEditor((s) => s.hover === section.id);
+    const readOnly = useReadOnlyReason();
     const writable = useEditor((s) => s.lock.held && !s.lock.lost);
     const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
         id: section.id,
@@ -378,21 +380,23 @@ const Row = memo(function Row({ section }: { section: SectionInstance }) {
             onPointerEnter={() => store.hover(section.id)}
             onPointerLeave={() => store.hover(null)}
         >
-            <button
-                ref={setActivatorNodeRef}
-                type="button"
-                {...attributes}
-                {...listeners}
-                tabIndex={-1}
-                aria-label={t("outline.handle", { name })}
-                disabled={!writable}
-                className={cn(
-                    "grid h-9 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-control text-muted-foreground opacity-60 group-hover/row:opacity-100 active:cursor-grabbing disabled:cursor-default disabled:opacity-30",
-                    FOCUS_RING,
-                )}
-            >
-                <GripVertical aria-hidden="true" className="size-4" />
-            </button>
+            <Tooltip content={readOnly} side="inline-end">
+                <button
+                    ref={setActivatorNodeRef}
+                    type="button"
+                    {...attributes}
+                    {...listeners}
+                    tabIndex={-1}
+                    aria-label={t("outline.handle", { name })}
+                    aria-disabled={!writable || undefined}
+                    className={cn(
+                        "grid h-9 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-control text-muted-foreground opacity-60 group-hover/row:opacity-100 active:cursor-grabbing aria-disabled:cursor-not-allowed aria-disabled:opacity-30!",
+                        FOCUS_RING,
+                    )}
+                >
+                    <GripVertical aria-hidden="true" className="size-4" />
+                </button>
+            </Tooltip>
             <button
                 ref={mainRef}
                 type="button"
@@ -424,27 +428,29 @@ const Row = memo(function Row({ section }: { section: SectionInstance }) {
                 {hints.length > 0 ? <HintBadge hints={hints} /> : null}
             </button>
             {definition?.deviceVisibility ? (
-                <button
-                    type="button"
-                    tabIndex={-1}
-                    aria-pressed={hiddenBoth}
-                    aria-label={t(hiddenBoth ? "outline.show" : "outline.hide", { name })}
-                    title={t(hiddenBoth ? "outline.show" : "outline.hide", { name })}
-                    disabled={!writable}
-                    data-testid="composer-outline-visibility"
-                    onClick={() => commands.setHidden(section.id, "both", !hiddenBoth)}
-                    className={cn(
-                        "grid size-8 shrink-0 place-items-center rounded-control text-muted-foreground transition-opacity hover:bg-surface hover:text-foreground focus-visible:opacity-100 disabled:pointer-events-none pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100",
-                        (selected || hiddenBoth) && "pointer-fine:opacity-100",
-                        FOCUS_RING,
-                    )}
-                >
-                    {hiddenBoth ? (
-                        <EyeOff aria-hidden="true" className="size-4" />
-                    ) : (
-                        <Eye aria-hidden="true" className="size-4" />
-                    )}
-                </button>
+                <Tooltip content={readOnly} side="top">
+                    <button
+                        type="button"
+                        tabIndex={-1}
+                        aria-pressed={hiddenBoth}
+                        aria-label={t(hiddenBoth ? "outline.show" : "outline.hide", { name })}
+                        title={readOnly ? undefined : t(hiddenBoth ? "outline.show" : "outline.hide", { name })}
+                        aria-disabled={!writable || undefined}
+                        data-testid="composer-outline-visibility"
+                        onClick={() => writable && commands.setHidden(section.id, "both", !hiddenBoth)}
+                        className={cn(
+                            "grid size-8 shrink-0 place-items-center rounded-control text-muted-foreground transition-opacity hover:bg-surface hover:text-foreground focus-visible:opacity-100 aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground/50 aria-disabled:hover:bg-transparent pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100",
+                            (selected || hiddenBoth) && "pointer-fine:opacity-100",
+                            FOCUS_RING,
+                        )}
+                    >
+                        {hiddenBoth ? (
+                            <EyeOff aria-hidden="true" className="size-4" />
+                        ) : (
+                            <Eye aria-hidden="true" className="size-4" />
+                        )}
+                    </button>
+                </Tooltip>
             ) : null}
             <button
                 type="button"

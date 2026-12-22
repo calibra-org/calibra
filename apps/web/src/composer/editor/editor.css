@@ -32,6 +32,120 @@
     }
 }
 
+/*
+ * The iPhone around the phone preview (`canvas/phone-frame.tsx`). Every length is the device's own
+ * pixel times `--phone-scale`; the numbers mirror `PHONE_DEVICE` in `canvas/geometry.ts`.
+ */
+.cmp-phone {
+    --px: calc(var(--phone-scale) * 1px);
+    padding: calc(68 * var(--px)) calc(14 * var(--px)) calc(38 * var(--px));
+    border-radius: calc(69 * var(--px));
+    /* Graphite metal: lit from both long edges. */
+    background: linear-gradient(90deg, #8b8b92, #3b3b41 3%, #57575e 50%, #3b3b41 97%, #8b8b92);
+    box-shadow:
+        inset 0 0 0 calc(1 * var(--px)) rgb(255 255 255 / 0.18),
+        0 calc(2 * var(--px)) calc(6 * var(--px)) rgb(20 20 30 / 0.12),
+        0 calc(28 * var(--px)) calc(56 * var(--px)) calc(-20 * var(--px)) rgb(20 20 30 / 0.35);
+}
+
+.cmp-phone-screen {
+    position: absolute;
+    inset: calc(4 * var(--px));
+    border: calc(10 * var(--px)) solid #050506;
+    border-radius: calc(65 * var(--px));
+    background: var(--color-surface);
+}
+
+/* The page, cut to the screen's round corners (they reach a little above the home bar strip). */
+.cmp-phone-page {
+    clip-path: inset(calc(-54 * var(--px)) 0 calc(-24 * var(--px)) round calc(55 * var(--px)));
+}
+
+.cmp-phone-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: calc(54 * var(--px));
+    padding-inline: calc(26 * var(--px));
+    color: var(--color-foreground);
+}
+
+.cmp-phone-time,
+.cmp-phone-icons {
+    display: flex;
+    width: calc(84 * var(--px));
+    align-items: center;
+    justify-content: center;
+    gap: calc(5 * var(--px));
+}
+
+.cmp-phone-time {
+    font-size: calc(17 * var(--px));
+    font-weight: 600;
+    line-height: 1;
+}
+
+.cmp-phone-island {
+    width: calc(122 * var(--px));
+    height: calc(35 * var(--px));
+    border-radius: 9999px;
+    background: #050506;
+}
+
+.cmp-phone-signal {
+    height: calc(12 * var(--px));
+}
+
+.cmp-phone-wifi {
+    height: calc(12.5 * var(--px));
+}
+
+.cmp-phone-battery {
+    height: calc(13 * var(--px));
+}
+
+.cmp-phone-home {
+    position: absolute;
+    bottom: calc(22 * var(--px));
+    left: 50%;
+    width: calc(136 * var(--px));
+    height: calc(5 * var(--px));
+    border-radius: 9999px;
+    background: var(--color-foreground);
+    translate: -50% 0;
+}
+
+.cmp-phone-button {
+    position: absolute;
+    left: calc(-3 * var(--px));
+    width: calc(4 * var(--px));
+    border-radius: calc(2 * var(--px)) 0 0 calc(2 * var(--px));
+    background: linear-gradient(90deg, #77777e, #3b3b41);
+}
+
+.cmp-phone-button[data-button="action"] {
+    top: calc(168 * var(--px));
+    height: calc(32 * var(--px));
+}
+
+.cmp-phone-button[data-button="volume-up"] {
+    top: calc(228 * var(--px));
+    height: calc(62 * var(--px));
+}
+
+.cmp-phone-button[data-button="volume-down"] {
+    top: calc(304 * var(--px));
+    height: calc(62 * var(--px));
+}
+
+.cmp-phone-button[data-button="power"] {
+    top: calc(256 * var(--px));
+    right: calc(-3 * var(--px));
+    left: auto;
+    height: calc(100 * var(--px));
+    rotate: 180deg;
+}
+
 /* A section hidden on the previewed device: diagonal stripes over its collapsed box, still selectable. */
 .cmp-veil {
     background-image: repeating-linear-gradient(

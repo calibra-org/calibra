@@ -46,7 +46,8 @@ import { useSectionCommands } from "../toolbar/use-section-commands";
 import { cn, Spinner, useToast } from "../ui";
 
 import { flowDrop, flowSeam, flowsInline, moveSteps, type Seam, type Step } from "./flow";
-import { autoScrollStep, type Box, framePlacement, toolbarTop } from "./geometry";
+import { autoScrollStep, type Box, framePlacement, phonePlacement, toolbarTop } from "./geometry";
+import { PhoneBottom, PhoneTop } from "./phone-frame";
 import { RichBridge } from "./rich-bridge";
 import { type FrameScroll, useFrameView } from "./use-frame-view";
 
@@ -65,13 +66,12 @@ import { type FrameScroll, useFrameView } from "./use-frame-view";
  * drag re-renders only its own layer (line + ghost), never the canvas.
  *
  * A desktop preview narrower than the template's desktop step keeps the desktop width and is
- * scaled down; the phone preview is a 390px device frame, or the full width with no frame when the
+ * scaled down; the phone preview is an iPhone (`phone-frame.tsx`) scaled down as a whole to fit, or the full width with no frame when the
  * editor itself is phone-sized (then the section actions dock in a bottom bar with 44px targets).
  * Labels drawn over the page (section names, locks, "hidden") follow the PAGE's direction, not the
  * editor's: an English preview in a Persian editor labels its sections from the left.
  */
 
-const PHONE = 390;
 const MIN_DESKTOP = 1024;
 
 interface DragStart {
@@ -210,9 +210,22 @@ export function Canvas({
         return () => observer.disconnect();
     }, []);
 
-    const placement = framePlacement(device, available, { phone: narrow ? available.width : PHONE, minDesktop: MIN_DESKTOP });
+    const framed = device === "mobile" && !narrow;
+    const placement = framed
+        ? phonePlacement(available)
+        : framePlacement(device, available, { phone: available.width, minDesktop: MIN_DESKTOP });
     const scale = placement.scale;
     const stage = { width: placement.width * scale, height: placement.height * scale };
+
+    /** A phone has no scrollbar column: a desktop browser's would push the page aside and narrow it. */
+    useEffect(() => {
+        const apply = () => {
+            const root = frameEl?.contentDocument?.documentElement;
+            if (root) root.style.scrollbarWidth = device === "mobile" ? "none" : "";
+        };
+        apply();
+        return store.frame.on("ready", apply);
+    }, [device, frameEl, store]);
 
     /** The chrome layer follows the frame's scroll in the frame's own scroll event: a transform, no render. */
     useLayoutEffect(() => {
@@ -495,208 +508,218 @@ export function Canvas({
                 ref={containerRef}
                 className={cn(
                     "relative min-h-0 min-w-0 flex-1 overflow-hidden bg-muted",
-                    narrow ? "p-0" : device === "mobile" ? "px-4 py-5" : "p-3",
+                    narrow ? "p-0" : framed ? "px-4 py-6" : "p-3",
                 )}
                 data-tour="select"
             >
                 <div
-                    className={cn(
-                        "cmp-stage-enter relative mx-auto overflow-hidden bg-surface",
-                        narrow && "rounded-none shadow-none ring-0",
-                        !narrow &&
-                            (device === "mobile"
-                                ? "rounded-[2.25rem] shadow-float ring-[10px] ring-foreground"
-                                : "rounded-card shadow-card-hover ring-1 ring-border"),
-                    )}
-                    style={{ width: stage.width, height: stage.height }}
+                    className={cn("cmp-stage-enter relative mx-auto w-fit", framed && "cmp-phone")}
+                    style={framed ? ({ "--phone-scale": scale } as CSSProperties) : undefined}
                     data-device={device}
                 >
-                    <iframe
-                        ref={(node) => {
-                            store.frame.attach(node);
-                            setFrameEl(node);
-                        }}
-                        key={src}
-                        src={src}
-                        title={t("canvas.label")}
-                        data-testid="composer-canvas"
-                        className="absolute top-0 block border-0 bg-surface"
-                        style={{
-                            left: 0,
-                            width: placement.width,
-                            height: placement.height,
-                            transform: scale === 1 ? undefined : `scale(${scale})`,
-                            transformOrigin: "0 0",
-                        }}
-                    />
-                    {!view.ready ? (
-                        <div className="absolute inset-0 grid place-items-center bg-surface/80 text-body-sm text-muted-foreground motion-popover">
-                            <span className="flex items-center gap-2">
-                                <Spinner className="size-4" />
-                                {t("canvas.loading")}
-                            </span>
-                        </div>
-                    ) : null}
+                    {framed ? <PhoneTop rtl={rtl} /> : null}
                     <div
-                        ref={overlayRef}
-                        dir={rtl ? "rtl" : "ltr"}
-                        className="pointer-events-none absolute inset-0 overflow-hidden"
-                        data-testid="composer-overlay"
+                        className={cn(
+                            "relative overflow-hidden bg-surface",
+                            framed && "cmp-phone-page",
+                            !narrow && !framed && "rounded-card shadow-card-hover ring-1 ring-border",
+                        )}
+                        style={{ width: stage.width, height: stage.height }}
                     >
-                        <div ref={layerRef} className="absolute inset-0 will-change-transform" data-testid="composer-layer">
-                            {footerBox ? (
-                                <LockBadge
-                                    zone="footer"
-                                    top={footerBox.top + 6}
-                                    style={edge(footerBox, "end", stage.width, rtl)}
-                                    label={t("canvas.locked.footer")}
-                                />
-                            ) : null}
-                            {veils.map((veil) => (
-                                <div
-                                    key={veil.id}
-                                    className="cmp-veil absolute rounded-control"
-                                    style={{
-                                        top: veil.box.top,
-                                        left: veil.box.left,
-                                        width: veil.box.width,
-                                        height: veil.box.height,
-                                    }}
-                                >
-                                    <span className="absolute start-2 top-2 rounded-pill bg-foreground px-2 py-0.5 text-caption font-medium text-background">
-                                        {veil.label}
-                                    </span>
-                                </div>
-                            ))}
-                            {dimmedBox ? (
-                                <div
-                                    aria-hidden="true"
-                                    className="absolute rounded-control bg-surface/60 outline-1 outline-accent/50 outline-dashed"
-                                    style={{
-                                        top: dimmedBox.top,
-                                        left: dimmedBox.left,
-                                        width: dimmedBox.width,
-                                        height: dimmedBox.height,
-                                    }}
-                                    data-testid="composer-drag-source"
-                                />
-                            ) : null}
-                            {flashBox ? (
-                                <div
-                                    key={flash?.seq}
-                                    aria-hidden="true"
-                                    className="cmp-flash-ring absolute rounded-control"
-                                    style={{
-                                        top: flashBox.top,
-                                        left: flashBox.left,
-                                        width: flashBox.width,
-                                        height: flashBox.height,
-                                    }}
-                                />
-                            ) : null}
-                            {hoverBox && hoverId ? (
-                                <Outline
-                                    top={hoverBox.top}
-                                    left={hoverBox.left}
-                                    width={hoverBox.width}
-                                    height={hoverBox.height}
-                                    kind="hover"
-                                    label={nameOf(sections.get(hoverId)?.section ?? hoverId)}
-                                    stageWidth={stage.width}
-                                    rtl={rtl}
-                                    icon={iconOf(sections.get(hoverId)?.section.type)}
-                                />
-                            ) : null}
-                            {selectedBox && selection && !drag ? (
-                                <Outline
-                                    top={selectedBox.top}
-                                    left={selectedBox.left}
-                                    width={selectedBox.width}
-                                    height={selectedBox.height}
-                                    kind="selected"
-                                    label={nameOf(sections.get(selection)?.section ?? selection)}
-                                    stageWidth={stage.width}
-                                    rtl={rtl}
-                                    icon={iconOf(sections.get(selection)?.section.type)}
-                                />
-                            ) : null}
-                            {slots.map((slot) => (
-                                <InsertSlot
-                                    key={slot.key}
-                                    seam={slot.seam}
-                                    scale={scale}
-                                    label={t("slot.addHere")}
-                                    onEnter={() => setOverlayHover(hoverId)}
-                                    onLeave={() => setOverlayHover(null)}
-                                    onClick={() => ui.openGallery({ zone: slot.zone, index: slot.index })}
-                                />
-                            ))}
-                            {insertMarker ? (
-                                <div
-                                    aria-hidden="true"
-                                    className="pointer-events-none absolute top-0 z-10 motion-popover"
-                                    style={seamStyle(insertMarker.seam, scale)}
-                                    data-testid="composer-insert-marker"
-                                    data-axis={insertMarker.seam.axis}
-                                >
-                                    <div className="size-full rounded-pill bg-accent ring-4 ring-accent/20" />
-                                    <div className="absolute inset-0 flex items-center justify-center">
-                                        <span className="flex items-center gap-1 rounded-pill bg-accent px-2.5 py-1 text-caption font-bold whitespace-nowrap text-accent-foreground shadow-popover">
-                                            <Plus aria-hidden="true" className="size-3.5" />
-                                            {t("gallery.marker")}
+                        <iframe
+                            ref={(node) => {
+                                store.frame.attach(node);
+                                setFrameEl(node);
+                            }}
+                            key={src}
+                            src={src}
+                            title={t("canvas.label")}
+                            data-testid="composer-canvas"
+                            className="absolute top-0 block border-0 bg-surface"
+                            style={{
+                                left: 0,
+                                width: placement.width,
+                                height: placement.height,
+                                transform: scale === 1 ? undefined : `scale(${scale})`,
+                                transformOrigin: "0 0",
+                            }}
+                        />
+                        {!view.ready ? (
+                            <div className="absolute inset-0 grid place-items-center bg-surface/80 text-body-sm text-muted-foreground motion-popover">
+                                <span className="flex items-center gap-2">
+                                    <Spinner className="size-4" />
+                                    {t("canvas.loading")}
+                                </span>
+                            </div>
+                        ) : null}
+                        <div
+                            ref={overlayRef}
+                            dir={rtl ? "rtl" : "ltr"}
+                            className="pointer-events-none absolute inset-0 overflow-hidden"
+                            data-testid="composer-overlay"
+                        >
+                            <div ref={layerRef} className="absolute inset-0 will-change-transform" data-testid="composer-layer">
+                                {footerBox ? (
+                                    <LockBadge
+                                        zone="footer"
+                                        top={footerBox.top + 6}
+                                        style={edge(footerBox, "end", stage.width, rtl)}
+                                        label={t("canvas.locked.footer")}
+                                    />
+                                ) : null}
+                                {veils.map((veil) => (
+                                    <div
+                                        key={veil.id}
+                                        className="cmp-veil absolute rounded-control"
+                                        style={{
+                                            top: veil.box.top,
+                                            left: veil.box.left,
+                                            width: veil.box.width,
+                                            height: veil.box.height,
+                                        }}
+                                    >
+                                        <span className="absolute start-2 top-2 rounded-pill bg-foreground px-2 py-0.5 text-caption font-medium text-background">
+                                            {veil.label}
                                         </span>
                                     </div>
-                                </div>
-                            ) : null}
-                            {outlineLine ? (
-                                <div
-                                    className="absolute top-0 rounded-pill bg-accent transition-transform duration-100 ease-out"
-                                    style={seamStyle(outlineLine, scale)}
-                                    data-axis={outlineLine.axis}
-                                    data-testid="composer-outline-drop-line"
-                                />
-                            ) : null}
-                        </div>
-                        <HeaderBadge scroll={scroll} scale={scale} stage={stage} rtl={rtl} label={t("canvas.locked.header")} />
-                        {selection && selectedBox && !drag && !narrow ? (
-                            <FloatingToolbar
-                                key={selection}
-                                id={selection}
-                                box={selectedBox}
+                                ))}
+                                {dimmedBox ? (
+                                    <div
+                                        aria-hidden="true"
+                                        className="absolute rounded-control bg-surface/60 outline-1 outline-accent/50 outline-dashed"
+                                        style={{
+                                            top: dimmedBox.top,
+                                            left: dimmedBox.left,
+                                            width: dimmedBox.width,
+                                            height: dimmedBox.height,
+                                        }}
+                                        data-testid="composer-drag-source"
+                                    />
+                                ) : null}
+                                {flashBox ? (
+                                    <div
+                                        key={flash?.seq}
+                                        aria-hidden="true"
+                                        className="cmp-flash-ring absolute rounded-control"
+                                        style={{
+                                            top: flashBox.top,
+                                            left: flashBox.left,
+                                            width: flashBox.width,
+                                            height: flashBox.height,
+                                        }}
+                                    />
+                                ) : null}
+                                {hoverBox && hoverId ? (
+                                    <Outline
+                                        top={hoverBox.top}
+                                        left={hoverBox.left}
+                                        width={hoverBox.width}
+                                        height={hoverBox.height}
+                                        kind="hover"
+                                        label={nameOf(sections.get(hoverId)?.section ?? hoverId)}
+                                        stageWidth={stage.width}
+                                        rtl={rtl}
+                                        icon={iconOf(sections.get(hoverId)?.section.type)}
+                                    />
+                                ) : null}
+                                {selectedBox && selection && !drag ? (
+                                    <Outline
+                                        top={selectedBox.top}
+                                        left={selectedBox.left}
+                                        width={selectedBox.width}
+                                        height={selectedBox.height}
+                                        kind="selected"
+                                        label={nameOf(sections.get(selection)?.section ?? selection)}
+                                        stageWidth={stage.width}
+                                        rtl={rtl}
+                                        icon={iconOf(sections.get(selection)?.section.type)}
+                                    />
+                                ) : null}
+                                {slots.map((slot) => (
+                                    <InsertSlot
+                                        key={slot.key}
+                                        seam={slot.seam}
+                                        scale={scale}
+                                        label={t("slot.addHere")}
+                                        onEnter={() => setOverlayHover(hoverId)}
+                                        onLeave={() => setOverlayHover(null)}
+                                        onClick={() => ui.openGallery({ zone: slot.zone, index: slot.index })}
+                                    />
+                                ))}
+                                {insertMarker ? (
+                                    <div
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute top-0 z-10 motion-popover"
+                                        style={seamStyle(insertMarker.seam, scale)}
+                                        data-testid="composer-insert-marker"
+                                        data-axis={insertMarker.seam.axis}
+                                    >
+                                        <div className="size-full rounded-pill bg-accent ring-4 ring-accent/20" />
+                                        <div className="absolute inset-0 flex items-center justify-center">
+                                            <span className="flex items-center gap-1 rounded-pill bg-accent px-2.5 py-1 text-caption font-bold whitespace-nowrap text-accent-foreground shadow-popover">
+                                                <Plus aria-hidden="true" className="size-3.5" />
+                                                {t("gallery.marker")}
+                                            </span>
+                                        </div>
+                                    </div>
+                                ) : null}
+                                {outlineLine ? (
+                                    <div
+                                        className="absolute top-0 rounded-pill bg-accent transition-transform duration-100 ease-out"
+                                        style={seamStyle(outlineLine, scale)}
+                                        data-axis={outlineLine.axis}
+                                        data-testid="composer-outline-drop-line"
+                                    />
+                                ) : null}
+                            </div>
+                            <HeaderBadge
                                 scroll={scroll}
                                 scale={scale}
                                 stage={stage}
                                 rtl={rtl}
-                                steps={selectionSteps}
-                                onEnter={() => setOverlayHover(null)}
+                                label={t("canvas.locked.header")}
                             />
-                        ) : null}
+                            {selection && selectedBox && !drag && !narrow ? (
+                                <FloatingToolbar
+                                    key={selection}
+                                    id={selection}
+                                    box={selectedBox}
+                                    scroll={scroll}
+                                    scale={scale}
+                                    stage={stage}
+                                    rtl={rtl}
+                                    steps={selectionSteps}
+                                    onEnter={() => setOverlayHover(null)}
+                                />
+                            ) : null}
+                            {drag ? (
+                                <DragLayer
+                                    start={drag}
+                                    zoneBoxes={zoneBoxesRef}
+                                    overlayRef={overlayRef}
+                                    frame={frameEl}
+                                    scroll={scroll}
+                                    scale={scale}
+                                    rtl={rtl}
+                                    dropRef={dropRef}
+                                    label={nameOf(sections.get(drag.id)?.section ?? drag.id)}
+                                    icon={iconOf(sections.get(drag.id)?.section.type)}
+                                />
+                            ) : null}
+                        </div>
                         {drag ? (
-                            <DragLayer
-                                start={drag}
-                                zoneBoxes={zoneBoxesRef}
-                                overlayRef={overlayRef}
-                                frame={frameEl}
-                                scroll={scroll}
-                                scale={scale}
-                                rtl={rtl}
-                                dropRef={dropRef}
-                                label={nameOf(sections.get(drag.id)?.section ?? drag.id)}
-                                icon={iconOf(sections.get(drag.id)?.section.type)}
+                            <div
+                                className="absolute inset-0 z-30 cursor-grabbing"
+                                onWheel={(event) => frameEl?.contentWindow?.scrollBy(0, event.deltaY)}
                             />
                         ) : null}
                     </div>
-                    {drag ? (
-                        <div
-                            className="absolute inset-0 z-30 cursor-grabbing"
-                            onWheel={(event) => frameEl?.contentWindow?.scrollBy(0, event.deltaY)}
-                        />
-                    ) : null}
+                    {framed ? <PhoneBottom /> : null}
                 </div>
                 {narrow && selection && !drag && !stale && !writing ? (
                     <SectionToolbar key={`docked-${selection}`} id={selection} docked />
                 ) : null}
-                {scale < 1 ? (
+                {scale < 1 && !framed ? (
                     <p className="pointer-events-none absolute bottom-1 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 rounded-pill bg-surface/90 px-2 text-caption text-muted-foreground">
                         {t("canvas.frameNote", { width: MIN_DESKTOP })}
                     </p>

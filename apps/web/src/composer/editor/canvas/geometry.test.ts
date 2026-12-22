@@ -6,6 +6,7 @@ import {
     type Box,
     dropTarget,
     framePlacement,
+    phonePlacement,
     seamAt,
     spanOf,
     toFrameY,
@@ -67,4 +68,10 @@ test("a narrow desktop preview keeps the desktop width and scales down", () => {
     assert.deepEqual(framePlacement("desktop", { width: 512, height: 400 }), { width: 1024, height: 800, scale: 0.5 });
     assert.deepEqual(framePlacement("mobile", { width: 1200, height: 800 }), { width: 390, height: 800, scale: 1 });
     assert.deepEqual(framePlacement("mobile", { width: 360, height: 800 }), { width: 360, height: 800, scale: 1 });
+});
+
+test("the framed phone keeps its proportions and scales as a whole", () => {
+    assert.deepEqual(phonePlacement({ width: 1200, height: 1000 }), { width: 390, height: 766, scale: 1 });
+    assert.deepEqual(phonePlacement({ width: 1200, height: 436 * 1.5 }), { width: 390, height: 766, scale: 0.75 });
+    assert.equal(phonePlacement({ width: 0, height: 0 }).scale, 0.5);
 });

@@ -22,7 +22,9 @@
         "previewEn": "English preview",
         "skipToCanvas": "Skip to the shop preview",
         "publishPage": "Publish page",
-        "translations": "Translations on this page"
+        "translations": "Translations on this page",
+        "nothingToPublish": "Everything is published. Change something first.",
+        "nothingToDiscard": "There is no draft to discard."
     },
     "save": {
         "saved": "Saved",
@@ -614,5 +616,11 @@
         "removeLink": "Remove link",
         "nearLimit": "{chars} of {max} characters",
         "blockHint": "Shortcut: {keys}"
+    },
+    "blocked": {
+        "elsewhere": "You are only viewing here. First choose “Edit here” in the yellow bar.",
+        "someoneElse": "Someone else is editing. First take over from the yellow bar.",
+        "preparing": "The editor is getting ready.",
+        "pageGone": "This page no longer exists."
     }
 }
