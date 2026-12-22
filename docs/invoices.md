@@ -1,6 +1,6 @@
 # Sales invoices and proformas (فاکتور / پیش‌فاکتور): design (v1)
 
-Status: design, not built. Owner decisions from the Q&A of 2026-12-21 are final and are restated in §0. Everything else here is a decision made for review. Each one gives a short reason and lists the rejected alternatives in one line each.
+Status: built (slices S1 to S10); §15 has the implementation notes and what is still to check on staging. Owner decisions from the Q&A of 2026-12-21 are final and are restated in §0. Everything else here is a design decision. Each one gives a short reason and lists the rejected alternatives in one line each.
 
 Code this design was checked against: `apps/api/app/services/{order_factory,order_finalizer,order_state_machine,payment_service,inventory_service,tax_calculator,rounding,tenant_numbering_service,settings_groups,media_references}.ts`, `apps/api/app/enums/order_status.ts`, `apps/api/app/middleware/{tenant_context_middleware,idempotency_middleware}.ts`, `apps/api/app/controllers/checkout/pay_link_controller.ts`, `apps/api/app/controllers/admin/{orders_controller,order_edit_controller,customers_controller}.ts`, `apps/api/app/services/account/phone_account_service.ts`, `apps/api/app/services/payments/payment_urls.ts`, `apps/api/app/services/messaging/{messaging_service,order_notifications,templates,shop_urls,sms_account,quiet_hours,phone}.ts`, `apps/api/app/authz/{capabilities,mcp_policy}.ts`, `apps/api/start/{events,schedules}.ts`, `apps/api/start/routes/{checkout,admin_mcp}.ts`, `apps/api/app/services/reports/analytics_service.ts`, `apps/api/database/migrations/1747500000000_create_orders_table.ts`, `apps/api/Dockerfile`, `apps/api/commands/payments_reconcile.ts`, `deploy/compose.yaml`, `deploy/caddy/Caddyfile`, `deploy/cron/crontab`, `packages/spin/src/core/{catalog,compose-assembly,pipeline,meta}.ts`, `apps/admin/src/views/orders/{new,print,list,detail}/*`, `apps/admin/src/components/nav/nav-config.ts`, `apps/web/src/composer/runtime/bff.ts`, `apps/web/src/lib/audience/user-agent.ts`, and `apps/web/AGENTS.md` (templates, route parity, cached shells, holes).
 
@@ -898,7 +898,7 @@ It is added to the header table in `schedules.ts`.
 | --- | --- |
 | Token entropy | 128 bits from `crypto.randomBytes`. Brute force is infeasible: 2¹²⁸ candidates, with every guess 404ing and counting double on the per-IP limiter (which keys on the real client IP, §5.2). The format check rejects other shapes before SQL. |
 | Enumeration | Unknown, rotated and draft tokens give the identical 404 body. The public route is refused on the public `api.` host (Caddy), so only the shop's server can call it. Document ids never appear publicly. |
-| Token at rest | sha256 for lookup; chacha20 ciphertext for re-display. Never in the Redis route cache: the proxy rewrites `/i/<token>` to the fixed `/i` route and the token is read only inside a live hole (§7.1). Logs: add `token` path params to the logger redaction, and make the access log print `/i/:token` and the API route pattern instead of raw URLs for these paths. The SMS link lives in the encrypted `secret_payload`, wiped once terminal. |
+| Token at rest | sha256 for lookup; chacha20 ciphertext for re-display. Never in the Redis route cache: the proxy rewrites `/i/<token>` to the fixed `/i` route and the token is read only inside a live hole (§7.1). Logs: the API's access log and error reports strip it (`#lib/secret_paths`), and Caddy's access and error logs write `REDACTED` for it. The SMS link lives in the encrypted `secret_payload`, wiped once terminal. |
 | Token leakage | `Referrer-Policy: no-referrer` on `/i`; no analytics beacon on `/i`; no third-party scripts on the page. The QR is in the PDF only. |
 | Link previews | Messenger preview bots fetch the link. They see only a neutral title and description (shop name and document type; no buyer name, no amount), and they do not count as views (§2.4). |
 | What a link holder can do | Read the document, download its PDF, add the delivery address **once** if it is missing, and pay. They cannot edit lines or totals, change an address already set (409 `E_SALES_INVOICE_ADDRESS_LOCKED`, so a forwarded link cannot redirect a delivery the buyer already gave), see other documents, see internal notes, staff names or stock numbers, or reach the order through the checkout pay link (refused, §4.2). The shop can rotate the link. |
@@ -978,3 +978,22 @@ All four were answered yes on 2026-12-21: `uqr`, the `@raayti/invoicing` package
 4. **Persian page numbers in the PDF footer** need one extra font file (Vazirmatn with Persian digits, the same free OFL font the PDF already uses). Add it, or keep Latin digits («Page 2/3» in Latin numerals) in the footer only? The recommendation is to add it.
 
 Everything else above is decided. Reply only if you disagree with a decision in §0–§13.
+
+---
+
+## 15. Implementation notes
+
+All ten slices are built. Each slice corrected the sections above where the build settled something differently; if the text and the code still disagree, the code is right. The working rules for each app are in the "Sales invoices" sections of `apps/api/AGENTS.md` and `apps/admin/AGENTS.md`, and in "Sales invoice pay page" in `apps/web/AGENTS.md`. The easiest differences to miss:
+
+- **The Persian-digit footer font was approved but not added.** Page numbers use the page's own font through a CSS margin box (§8.2).
+- **A draft save is checked by `expected_updated_at`,** because a draft's `version` never moves (§5.1).
+- **The payment attempt's key is not the page's key.** It is a hash of the document and the page's key, plus the order and a try number, so a retry after a failed payment starts a new attempt (§4.4).
+- **Send and PDF budgets are consumed inside the service,** once the send or render is about to happen (§5.1, §5.2).
+- **The order's print route opens the document's PDF,** so every print path (order page, list row, bulk, command palette) gives the same paper (§6.1).
+
+Still to check on staging, because the local spin could not show it:
+
+- The gateway's own redirect back to `/i/<token>` on a real shop domain. Locally the same path and query were replayed by hand.
+- A PDF downloaded from the pay page. That page was only run without Gotenberg.
+- The HTTP status of an unknown link in a production build. The dev server shows the shop's 404 page with status 200.
+- The MCP eval tasks for the four tools against a live model. They were only validated offline.
