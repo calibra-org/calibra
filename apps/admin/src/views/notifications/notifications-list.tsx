@@ -7,7 +7,7 @@ import { parseAsArrayOf, parseAsString, parseAsStringEnum } from "nuqs";
 import { useCallback, useMemo, useState } from "react";
 
 import { CountTabs } from "#/components/CountTabs";
-import { entityHref, notificationIcon } from "#/components/NotificationBell";
+import { entityHref, NotificationGlyph, notificationIcon } from "#/components/NotificationBell";
 import { PageHeader } from "#/components/PageHeader";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
@@ -406,12 +406,7 @@ function NotificationCard({ item, locale }: { item: AdminNotification; locale: L
     const unread = item.read_at === null;
     return (
         <div className="flex items-start gap-3">
-            <span
-                aria-hidden="true"
-                className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground [&>svg]:size-3.5"
-            >
-                {notificationIcon(item.type)}
-            </span>
+            <NotificationGlyph type={item.type} />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className={cn("truncate", unread ? "font-semibold" : "font-medium")}>{item.title}</span>
                 {item.body !== null ? <span className="line-clamp-2 text-muted-foreground text-meta">{item.body}</span> : null}

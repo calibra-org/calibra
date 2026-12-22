@@ -67,6 +67,50 @@ export function notificationIcon(type: string): ReactNode {
     return ICONS[type] ?? <Package />;
 }
 
+type GlyphTone = "success" | "warning" | "danger" | "neutral";
+
+/** What a notification reports, in colour: a good outcome, something to look at, something lost. */
+const TONES: Partial<Record<string, GlyphTone>> = {
+    "sales_invoice.paid": "success",
+    "support.solved": "success",
+    "support.feature_shipped": "success",
+    "ai.connected": "success",
+    "sales_invoice.stock_blocked": "warning",
+    "product.low_stock": "warning",
+    "support.awaiting_you": "warning",
+    "support.incident_update": "warning",
+    "ai.budget_hit": "warning",
+    "ai.approval_requested": "warning",
+    "ai.connection_revoked": "danger",
+};
+
+const TONE_CLASS: Record<GlyphTone, string> = {
+    success: "text-success",
+    warning: "text-warning",
+    danger: "text-danger",
+    neutral: "text-muted-foreground",
+};
+
+/**
+ * A notification's glyph in a white hairline disc. The disc is the card colour on every row, so it
+ * reads the same on a plain row and on an unread row's violet tint (a grey fill fought the tint);
+ * the glyph's colour carries the meaning.
+ */
+export function NotificationGlyph({ type, className }: { type: string; className?: string }) {
+    return (
+        <span
+            aria-hidden="true"
+            className={cn(
+                "grid size-7 shrink-0 place-items-center rounded-full border border-border bg-card [&>svg]:size-3.5",
+                TONE_CLASS[TONES[type] ?? "neutral"],
+                className,
+            )}
+        >
+            {notificationIcon(type)}
+        </span>
+    );
+}
+
 /** An AI plan's handle (`mpl_…`): the approval page's id, carried in the notification's `params.plan`. */
 const PLAN_HANDLE_RE = /^mpl_[A-Za-z0-9_-]+$/;
 
@@ -393,12 +437,7 @@ function NotificationRow({ item, locale, unreadLabel, onLinkClick, onActionClick
     const content = (
         <>
             {unread && <span aria-hidden="true" className="absolute start-2.5 top-4 size-1.5 rounded-full bg-unread-dot" />}
-            <span
-                aria-hidden="true"
-                className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground [&>svg]:size-3.5"
-            >
-                {notificationIcon(item.type)}
-            </span>
+            <NotificationGlyph type={item.type} />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className={cn("truncate text-ui", unread ? "font-semibold" : "font-medium")}>
                     {unread && <span className="sr-only">{`${unreadLabel}: `}</span>}

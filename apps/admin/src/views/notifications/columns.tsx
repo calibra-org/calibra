@@ -2,7 +2,7 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 
-import { notificationIcon } from "#/components/NotificationBell";
+import { NotificationGlyph } from "#/components/NotificationBell";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { type ColumnDef } from "#/components/ui/data-grid";
@@ -135,12 +135,7 @@ function NotificationCell({ item, unreadLabel }: { item: AdminNotification; unre
                     className="absolute start-0 top-1/2 size-1.5 -translate-y-1/2 rounded-full bg-unread-dot"
                 />
             ) : null}
-            <span
-                aria-hidden="true"
-                className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground [&>svg]:size-3.5"
-            >
-                {notificationIcon(item.type)}
-            </span>
+            <NotificationGlyph type={item.type} />
             <span className="flex min-w-0 flex-col">
                 <span className={cn("truncate", unread ? "font-semibold" : "font-medium")} title={item.title}>
                     {unread ? <span className="sr-only">{`${unreadLabel}: `}</span> : null}
