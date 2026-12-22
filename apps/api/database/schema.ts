@@ -4586,6 +4586,23 @@ export class SalesInvoiceSchema extends BaseModel {
   declare windowStartedAt: DateTime | null
 }
 
+export class SampleRecordSchema extends BaseModel {
+  static $columns = ['createdAt', 'entityId', 'entityKind', 'fingerprint', 'id', 'tenantId'] as const
+  $columns = SampleRecordSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare entityId: bigint | number
+  @column()
+  declare entityKind: string
+  @column()
+  declare fingerprint: string | null
+  @column({ isPrimary: true })
+  declare id: bigint | number
+  @column()
+  declare tenantId: bigint | number
+}
+
 export class SearchTermsDailySchema extends BaseModel {
   static $columns = ['day', 'searches', 'tenantId', 'term', 'zeroResults'] as const
   $columns = SearchTermsDailySchema.$columns

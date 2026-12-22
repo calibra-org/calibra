@@ -14,6 +14,8 @@ const LOCALIZED_ORDER_CODES: Record<string, string> = {
     E_PAYMENT_REQUIRED: "messages.errors.orders.payment_required",
     E_ORDER_EMPTY: "messages.errors.orders.empty",
     E_PRICE_CHANGED: "messages.errors.orders.price_changed",
+    E_SAMPLE_ORDER: "messages.errors.orders.sample_order",
+    E_SAMPLE_PRODUCT: "messages.errors.orders.sample_product",
     E_EMAIL_TAKEN: "messages.errors.account.email_taken",
     E_ALREADY_SIGNED_IN: "messages.errors.account.already_signed_in",
     E_GUEST_ACCOUNT_DISABLED: "messages.errors.account.guest_account_disabled",

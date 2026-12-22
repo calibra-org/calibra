@@ -1,0 +1,157 @@
+import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
+
+import { mediaUsageCounts } from "#services/media_references";
+import { type EditableSampleKind, sampleFingerprints } from "#services/samples/sample_fingerprints";
+import { SAMPLE_ORDER_SOURCE } from "#services/samples/sample_kinds";
+import { currentTenantId, currentTrx } from "#services/tenant_context";
+
+const bigints = (ids: readonly number[]): string[] => ids.map(String);
+
+async function pluckIds(trx: TransactionClientContract, sql: string, bindings: unknown[]): Promise<Set<number>> {
+    const result = await trx.rawQuery<{ rows: Array<{ id: string | number }> }>(sql, bindings as never);
+    return new Set(result.rows.map((row) => Number(row.id)));
+}
+
+/** The marked rows of a kind that still are exactly what was seeded. */
+export async function untouchedSampleIds(
+    kind: EditableSampleKind,
+    ids?: readonly number[],
+): Promise<{ untouched: number[]; edited: number[] }> {
+    const trx = currentTrx();
+    const query = trx
+        .from("sample_records")
+        .where("tenant_id", String(currentTenantId()))
+        .where("entity_kind", kind)
+        .select("entity_id", "fingerprint");
+    if (ids) query.whereIn("entity_id", bigints(ids));
+    const markers = (await query) as Array<{ entity_id: string | number; fingerprint: string | null }>;
+    const current = await sampleFingerprints(
+        kind,
+        markers.map((marker) => Number(marker.entity_id)),
+        trx,
+    );
+    const untouched: number[] = [];
+    const edited: number[] = [];
+    for (const marker of markers) {
+        const id = Number(marker.entity_id);
+        const fingerprint = current.get(id);
+        if (fingerprint === undefined) continue;
+        (fingerprint === marker.fingerprint ? untouched : edited).push(id);
+    }
+    return { untouched, edited };
+}
+
+/** Hard-deletes every sample order of the current shop. */
+export async function deleteSampleOrders(): Promise<number> {
+    const trx = currentTrx();
+    const rows = (await trx
+        // oxlint-disable-next-line raayti/orders-listed-scope -- sample orders only, the ones the seeder made
+        .from("orders")
+        .where({ tenant_id: String(currentTenantId()), created_via: SAMPLE_ORDER_SOURCE })
+        .select("id")) as Array<{ id: string | number }>;
+    const ids = rows.map((row) => String(row.id));
+    if (ids.length > 0) {
+        /** The only children that do not go with the order; a read-only order has none of its own. */
+        await trx.from("order_documents").whereIn("order_id", ids).delete();
+        await trx.from("coupon_redemptions").whereIn("order_id", ids).delete();
+        // oxlint-disable-next-line raayti/orders-listed-scope -- the sample orders selected above
+        await trx.from("orders").whereIn("id", ids).delete();
+    }
+    await trx.from("sample_records").where("tenant_id", String(currentTenantId())).where("entity_kind", "order").delete();
+    return ids.length;
+}
+
+/**
+ * Hard-deletes the sample customers nobody edited and nothing real points at (an order, an invoice, a
+ * coupon use, a merge). Call after {@link deleteSampleOrders}. Returns the deleted ids; the kept ones
+ * lose their marker, they are the merchant's now.
+ */
+export async function deleteSampleCustomers(): Promise<number[]> {
+    const trx = currentTrx();
+    const { untouched } = await untouchedSampleIds("customer");
+    const used = await pluckIds(
+        trx,
+        // oxlint-disable-next-line raayti/orders-listed-scope -- any order at all keeps the customer row its foreign key needs
+        `SELECT c.id FROM customers c WHERE c.id = ANY(?::bigint[]) AND (
+            EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)
+            OR EXISTS (SELECT 1 FROM sales_invoices s WHERE s.customer_id = c.id)
+            OR EXISTS (SELECT 1 FROM coupon_redemptions r WHERE r.customer_id = c.id)
+            OR EXISTS (SELECT 1 FROM return_requests q WHERE q.customer_id = c.id)
+            OR EXISTS (SELECT 1 FROM customer_merge_history m WHERE m.primary_customer_id = c.id))`,
+        [bigints(untouched)],
+    );
+    const doomed = untouched.filter((id) => !used.has(id));
+    if (doomed.length > 0) await trx.from("customers").whereIn("id", bigints(doomed)).delete();
+    await trx.from("sample_records").where("tenant_id", String(currentTenantId())).where("entity_kind", "customer").delete();
+    return doomed;
+}
+
+/**
+ * Hard-deletes the sample products nobody edited, trashed ones included (their slugs would stay taken
+ * otherwise). One that a real order or a sales document names is kept, so no sale loses its product.
+ * A checkout that was never submitted is not a sale: it keeps the name snapshot.
+ */
+export async function deleteSampleProducts(): Promise<{ deleted: number[]; kept: number }> {
+    const trx = currentTrx();
+    const { untouched, edited } = await untouchedSampleIds("product");
+    const used = await pluckIds(
+        trx,
+        // oxlint-disable-next-line raayti/orders-listed-scope -- an unpaid document order also keeps its product
+        `SELECT li.product_id AS id FROM order_line_items li JOIN orders o ON o.id = li.order_id
+          WHERE li.product_id = ANY(?::bigint[]) AND o.created_via <> '${SAMPLE_ORDER_SOURCE}'
+            AND NOT (o.created_via = 'checkout' AND o.status = 'draft')
+         UNION
+         SELECT product_id FROM sales_invoice_lines WHERE product_id = ANY(?::bigint[])`,
+        [bigints(untouched), bigints(untouched)],
+    );
+    const deleted = untouched.filter((id) => !used.has(id));
+    if (deleted.length > 0) {
+        const ids = bigints(deleted);
+        /** The two references that refuse a delete; everything else goes with the product. */
+        await trx
+            .from("inventory_movements")
+            .whereIn("inventory_item_id", trx.from("inventory_items").whereIn("product_id", ids).select("id"))
+            .delete();
+        await trx.from("cart_items").whereIn("product_id", ids).delete();
+        await trx.from("products").whereIn("id", ids).delete();
+    }
+    return { deleted, kept: edited.length + used.size };
+}
+
+/** Hard-deletes the sample categories nobody edited that hold no product and no subcategory any more. */
+export async function deleteSampleCategories(): Promise<{ deleted: number[]; kept: number }> {
+    const trx = currentTrx();
+    const { untouched, edited } = await untouchedSampleIds("category");
+    const used = await pluckIds(
+        trx,
+        `SELECT c.id FROM product_categories c WHERE c.id = ANY(?::bigint[]) AND (
+            EXISTS (SELECT 1 FROM product_category_links l WHERE l.category_id = c.id)
+            OR EXISTS (SELECT 1 FROM product_categories k WHERE k.parent_id = c.id))`,
+        [bigints(untouched)],
+    );
+    const deleted = untouched.filter((id) => !used.has(id));
+    if (deleted.length > 0) await trx.from("product_categories").whereIn("id", bigints(deleted)).delete();
+    return { deleted, kept: edited.length + used.size };
+}
+
+/** Deletes the sample photos nothing uses any more and returns their rows, so the files can go after the commit. */
+export async function deleteSampleMedia(): Promise<Array<{ url: string; attributes: unknown }>> {
+    const trx = currentTrx();
+    const markers = (await trx
+        .from("sample_records")
+        .where("tenant_id", String(currentTenantId()))
+        .where("entity_kind", "media")
+        .select("entity_id")) as Array<{
+        entity_id: string | number;
+    }>;
+    const ids = markers.map((marker) => Number(marker.entity_id));
+    const usage = await mediaUsageCounts(ids);
+    const unused = ids.filter((id) => !usage.get(id));
+    if (unused.length === 0) return [];
+    const rows = (await trx.from("media").whereIn("id", bigints(unused)).select("url", "attributes")) as Array<{
+        url: string;
+        attributes: unknown;
+    }>;
+    await trx.from("media").whereIn("id", bigints(unused)).delete();
+    return rows;
+}

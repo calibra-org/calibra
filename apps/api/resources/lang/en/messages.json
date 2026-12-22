@@ -46,7 +46,9 @@
             "use_mark_paid": "Use “Mark as paid” to move this order to processing.",
             "use_refund": "An order becomes refunded only through a refund.",
             "refund_first": "This order is paid; refund it before cancelling.",
-            "not_editable": "This order's items can no longer be edited; refund a paid order instead."
+            "not_editable": "This order's items can no longer be edited; refund a paid order instead.",
+            "sample_order": "This is a sample order, so it cannot be changed. It goes when you remove the sample data.",
+            "sample_product": "This is a sample product and is not for sale yet. Please remove it from your cart."
         },
         "refunds": {
             "input_invalid": "Refund body must contain either amount_minor or line_items, never both.",
