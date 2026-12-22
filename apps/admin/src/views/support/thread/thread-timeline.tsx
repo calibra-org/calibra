@@ -1,5 +1,6 @@
 "use client";
 
+import { glideIntoView } from "@raayti/panel-kit/glide";
 import { OverlayTarget } from "@raayti/panel-kit/motion";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
@@ -120,6 +121,7 @@ export function ThreadTimeline({ ticket }: { ticket: SupportTicket }) {
     /**
      * Open where the reader should start, once: the «پیام‌های تازه» divider when something arrived
      * since their last visit, else the latest message (its top, so a long reply reads from its start).
+     * The page glides there rather than jumping, so the reader sees there is more above.
      * Later refetches never move the page. The scroll margin keeps the anchor clear of the sticky header.
      */
     const list = useRef<HTMLOListElement>(null);
@@ -133,7 +135,7 @@ export function ThreadTimeline({ ticket }: { ticket: SupportTicket }) {
             root.querySelector<HTMLElement>("[data-thread-anchor=unread]") ??
             [...root.querySelectorAll<HTMLElement>("[data-thread-anchor=message]")].at(-1) ??
             null;
-        anchor?.scrollIntoView({ block: "start", behavior: "instant" });
+        if (anchor !== null) glideIntoView(anchor);
     }, [items.length]);
 
     return (

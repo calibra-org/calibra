@@ -1,6 +1,7 @@
 "use client";
 
 import { RadioCard, RadioGroup } from "@raayti/panel-kit";
+import { glideIntoView } from "@raayti/panel-kit/glide";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -589,7 +590,7 @@ function Timeline({ ticket, t, locale }: { ticket: SupportTicket; t: SupportT; l
     const endRef = useRef<HTMLDivElement>(null);
     const count = items.length;
     useEffect(() => {
-        if (count > 0) endRef.current?.scrollIntoView({ block: "nearest" });
+        if (count > 0 && endRef.current !== null) glideIntoView(endRef.current, { block: "nearest" });
     }, [count]);
     const [now] = useState(() => new Date());
     const rows: ReactNode[] = [];

@@ -17,6 +17,10 @@
             "types": "./src/icons/index.ts",
             "import": "./src/icons/index.ts"
         },
+        "./glide": {
+            "types": "./src/lib/glide.ts",
+            "import": "./src/lib/glide.ts"
+        },
         "./motion": {
             "types": "./src/lib/motion.ts",
             "import": "./src/lib/motion.ts"

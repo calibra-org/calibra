@@ -2,6 +2,7 @@
 
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup as RadioGroupRoot } from "@base-ui/react/radio-group";
+import { glideIntoView } from "@raayti/panel-kit/glide";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
@@ -70,7 +71,7 @@ export function CsatCard({ ticket, onReplyInstead }: { ticket: SupportTicket; on
         const url = new URL(window.location.href);
         url.searchParams.delete("rate");
         window.history.replaceState(window.history.state, "", url);
-        sectionRef.current?.scrollIntoView({ block: "center" });
+        if (sectionRef.current !== null) glideIntoView(sectionRef.current, { block: "center" });
         const linked = FACES.find((item) => item.face === link)?.face ?? null;
         if (linked === null || !editable || linked === ticket.csat.face) return;
         setFace(linked);
