@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useEditingLocale } from "#/components/localized";
 import { localizedRowText } from "#/components/localized/translation-rows";
 import { PageHeader } from "#/components/PageHeader";
+import { SubtitleLoading } from "#/components/subtitle-loading";
 import {
     AlertDialog,
     AlertDialogContent,
@@ -23,7 +24,7 @@ import { formatNumber } from "#/lib/format";
 import type { AdminBrand } from "#/lib/types";
 
 import { notifyMutationError } from "../_shared/taxonomy-mutations";
-import { TaxonomyErrorState, TaxonomyWorkbenchSkeleton } from "../_shared/taxonomy-states";
+import { TaxonomyErrorState } from "../_shared/taxonomy-states";
 import { WorkbenchAside, workbenchGridClass } from "../_shared/workbench-layout";
 
 import { type AdminBrandDraft, BrandInspector } from "./brand-inspector";
@@ -46,15 +47,17 @@ const SORT_COMPARATORS: Record<BrandSortKey, (a: AdminBrand, b: AdminBrand, loca
     productCount: (a, b) => a.productCount - b.productCount,
 };
 
+/** One identity while the list loads, so nothing derived from it reruns. */
+const NO_ROWS: AdminBrand[] = [];
+
 /**
- * Page entry point. Fetches the brand list client-side via React Query and renders a workbench
- * skeleton while in flight / a retry-able error state on failure before mounting the workbench.
+ * Page entry point. Fetches the brand list client-side via React Query. The workbench is
+ * there from the start and its list draws loading rows; a failure shows a retry-able error state.
  */
 export function BrandsView() {
     const { data, isPending, refetch } = useBrandsList({ limit: 200 });
-    if (isPending) return <TaxonomyWorkbenchSkeleton />;
-    if (data === undefined) return <TaxonomyErrorState onRetry={() => void refetch()} />;
-    return <BrandsWorkbench rows={data.data} />;
+    if (data === undefined && !isPending) return <TaxonomyErrorState onRetry={() => void refetch()} />;
+    return <BrandsWorkbench rows={data?.data ?? NO_ROWS} isLoading={isPending} />;
 }
 
 /**
@@ -66,7 +69,7 @@ export function BrandsView() {
  * hierarchy and the brand validator rejects unknown fields. Treat this surface like Tags, not
  * Categories. Adding hierarchy is a separate effort that needs an API migration first.
  */
-function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
+function BrandsWorkbench({ rows, isLoading }: { rows: AdminBrand[]; isLoading: boolean }) {
     const editingLocale = useEditingLocale().editingLocale as Locale;
     const t = useTranslations("Brands");
     const tCommon = useTranslations("Common");
@@ -279,11 +282,24 @@ function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
         <FillPage className="gap-3">
             <PageHeader
                 title={t("title")}
-                subtitle={t("subtitleStats", {
-                    total: formatNumber(stats.total, locale),
-                    attachments: formatNumber(stats.totalAttachments, locale),
-                    unused: formatNumber(stats.empty, locale),
-                })}
+                subtitle={
+                    isLoading ? (
+                        <SubtitleLoading
+                            label={tCommon("loading")}
+                            sample={t("subtitleStats", {
+                                total: formatNumber(100, locale),
+                                attachments: formatNumber(100, locale),
+                                unused: formatNumber(100, locale),
+                            })}
+                        />
+                    ) : (
+                        t("subtitleStats", {
+                            total: formatNumber(stats.total, locale),
+                            attachments: formatNumber(stats.totalAttachments, locale),
+                            unused: formatNumber(stats.empty, locale),
+                        })
+                    )
+                }
                 help={<BrandsHelp />}
                 primaryAction={
                     /** Swaps with the inspector commit instead of stacking two primaries (design-system spec §5.1 (4)). */
@@ -309,6 +325,7 @@ function BrandsWorkbench({ rows }: { rows: AdminBrand[] }) {
                 </WorkbenchAside>
 
                 <BrandsList
+                    isLoading={isLoading}
                     rows={rows}
                     visibleRows={visibleRows}
                     selectedId={selectedId}

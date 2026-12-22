@@ -1,7 +1,8 @@
 import { setRequestLocale } from "next-intl/server";
 
 import { tabMetadata } from "#/lib/tab/metadata";
-import { StockView } from "#/views/analytics/stock/stock-view";
+
+import { AnalyticsStockScreen } from "./screen";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
@@ -15,5 +16,5 @@ export default async function AnalyticsStockPage({ params, searchParams }: PageP
     const { locale } = await params;
     setRequestLocale(locale);
     const { status } = await searchParams;
-    return <StockView initialStatus={typeof status === "string" ? status : undefined} />;
+    return <AnalyticsStockScreen status={typeof status === "string" ? status : undefined} />;
 }

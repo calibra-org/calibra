@@ -8,6 +8,8 @@ import { cn } from "#/lib/utils";
 import type { PaginationMeta } from "./types";
 
 interface DataTablePaginationProps {
+    /** The numbers are last time's: hold their room, but show bars instead of them. */
+    isLoading?: boolean;
     meta: PaginationMeta;
     limitOptions: readonly number[];
     onPageChange: (page: number) => void;
@@ -37,6 +39,7 @@ interface DataTablePaginationProps {
  * systems (the matching CSS rule lives in `styles/globals.css`).
  */
 export function DataTablePagination({
+    isLoading = false,
     meta,
     limitOptions,
     onPageChange,
@@ -47,8 +50,10 @@ export function DataTablePagination({
 }: DataTablePaginationProps) {
     const from = meta.total === 0 ? 0 : (meta.page - 1) * meta.limit + 1;
     const to = Math.min(meta.page * meta.limit, meta.total);
-    const canPrev = meta.page > 1;
-    const canNext = meta.page < meta.lastPage;
+    const canPrev = !isLoading && meta.page > 1;
+    const canNext = !isLoading && meta.page < meta.lastPage;
+
+    const numberClass = isLoading ? "skeleton-shimmer rounded-md text-transparent" : undefined;
 
     return (
         <div
@@ -59,7 +64,7 @@ export function DataTablePagination({
                 {selectedCount !== undefined && selectedCount > 0 ? (
                     <span className="font-medium text-foreground">{labels.selectedOf(selectedCount, meta.total)}</span>
                 ) : (
-                    <span>{labels.showing(from, to, meta.total)}</span>
+                    <span className={numberClass}>{labels.showing(from, to, meta.total)}</span>
                 )}
                 <div className="flex items-center gap-2">
                     <span>{labels.rowsPerPage}</span>
@@ -78,7 +83,9 @@ export function DataTablePagination({
                 </div>
             </div>
             <div className="flex items-center gap-1">
-                <span className="me-2 font-medium text-foreground">{labels.pageOf(meta.page, meta.lastPage)}</span>
+                <span className={cn("me-2 font-medium text-foreground", numberClass)}>
+                    {labels.pageOf(meta.page, meta.lastPage)}
+                </span>
                 <PaginationIconButton disabled={!canPrev} onClick={() => onPageChange(1)} ariaLabel={labels.first}>
                     <ChevronsLeft className="size-4" />
                 </PaginationIconButton>

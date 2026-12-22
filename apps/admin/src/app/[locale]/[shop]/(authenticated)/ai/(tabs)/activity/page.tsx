@@ -1,9 +1,9 @@
 import { setRequestLocale } from "next-intl/server";
 
 import { requireCapability, shopCapabilities } from "#/lib/auth";
-import { ClientMessages } from "#/lib/i18n/client-messages";
 import { tabMetadata } from "#/lib/tab/metadata";
-import { AiActivityView } from "#/views/ai/activity/ai-activity-view";
+
+import { AiActivityScreen } from "./screen";
 
 interface PageProps {
     params: Promise<{ locale: string; shop: string }>;
@@ -19,9 +19,5 @@ export default async function AiActivityPage({ params }: PageProps) {
     const { locale, shop } = await params;
     setRequestLocale(locale);
     requireCapability(await shopCapabilities(locale, shop), "ai.connect");
-    return (
-        <ClientMessages namespaces={["ai.activity", "ai.common"]}>
-            <AiActivityView />
-        </ClientMessages>
-    );
+    return <AiActivityScreen />;
 }

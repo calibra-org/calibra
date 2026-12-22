@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useEditingLocale } from "#/components/localized";
 import { localizedRowText } from "#/components/localized/translation-rows";
 import { PageHeader } from "#/components/PageHeader";
+import { SubtitleLoading } from "#/components/subtitle-loading";
 import {
     AlertDialog,
     AlertDialogContent,
@@ -23,7 +24,7 @@ import { formatNumber } from "#/lib/format";
 import type { AdminTag } from "#/lib/types";
 
 import { notifyMutationError } from "../_shared/taxonomy-mutations";
-import { TaxonomyErrorState, TaxonomyWorkbenchSkeleton } from "../_shared/taxonomy-states";
+import { TaxonomyErrorState } from "../_shared/taxonomy-states";
 import { WorkbenchAside, workbenchGridClass } from "../_shared/workbench-layout";
 
 import { useBulkDeleteTags, useCreateTag, useDeleteTag, useTagsList, useUpdateTag } from "./queries";
@@ -54,15 +55,17 @@ const SORT_COMPARATORS: Record<TagSortKey, (a: AdminTag, b: AdminTag, locale: Lo
     productCount: (a, b) => a.productCount - b.productCount,
 };
 
+/** One identity while the list loads, so nothing derived from it reruns. */
+const NO_ROWS: AdminTag[] = [];
+
 /**
- * Page entry point. Fetches the tag list client-side via React Query and renders a workbench
- * skeleton while in flight / a retry-able error state on failure before mounting the workbench.
+ * Page entry point. Fetches the tag list client-side via React Query. The workbench is
+ * there from the start and its list draws loading rows; a failure shows a retry-able error state.
  */
 export function TagsView() {
     const { data, isPending, refetch } = useTagsList({ limit: 200 });
-    if (isPending) return <TaxonomyWorkbenchSkeleton />;
-    if (data === undefined) return <TaxonomyErrorState onRetry={() => void refetch()} />;
-    return <TagsWorkbench rows={data.data} />;
+    if (data === undefined && !isPending) return <TaxonomyErrorState onRetry={() => void refetch()} />;
+    return <TagsWorkbench rows={data?.data ?? NO_ROWS} isLoading={isPending} />;
 }
 
 /**
@@ -70,7 +73,7 @@ export function TagsView() {
  * fires the React Query mutations, and shows a confirm dialog for destructive actions. The
  * product counts arrive from the index `used_count` through {@link useTagsList}.
  */
-function TagsWorkbench({ rows }: { rows: AdminTag[] }) {
+function TagsWorkbench({ rows, isLoading }: { rows: AdminTag[]; isLoading: boolean }) {
     const editingLocale = useEditingLocale().editingLocale as Locale;
     const t = useTranslations("Tags");
     const tCommon = useTranslations("Common");
@@ -278,11 +281,24 @@ function TagsWorkbench({ rows }: { rows: AdminTag[] }) {
         <FillPage className="gap-3">
             <PageHeader
                 title={t("title")}
-                subtitle={t("subtitleStats", {
-                    total: formatNumber(stats.total, locale),
-                    attachments: formatNumber(stats.totalAttachments, locale),
-                    unused: formatNumber(stats.unused, locale),
-                })}
+                subtitle={
+                    isLoading ? (
+                        <SubtitleLoading
+                            label={tCommon("loading")}
+                            sample={t("subtitleStats", {
+                                total: formatNumber(100, locale),
+                                attachments: formatNumber(100, locale),
+                                unused: formatNumber(100, locale),
+                            })}
+                        />
+                    ) : (
+                        t("subtitleStats", {
+                            total: formatNumber(stats.total, locale),
+                            attachments: formatNumber(stats.totalAttachments, locale),
+                            unused: formatNumber(stats.unused, locale),
+                        })
+                    )
+                }
                 help={<TagsHelp />}
                 primaryAction={
                     /**
@@ -312,6 +328,7 @@ function TagsWorkbench({ rows }: { rows: AdminTag[] }) {
                 </WorkbenchAside>
 
                 <TagsList
+                    isLoading={isLoading}
                     rows={rows}
                     visibleRows={visibleRows}
                     selectedId={selectedId}

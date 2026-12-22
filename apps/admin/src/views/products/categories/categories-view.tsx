@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useEditingLocale } from "#/components/localized";
 import { localizedRowText } from "#/components/localized/translation-rows";
 import { PageHeader } from "#/components/PageHeader";
+import { SubtitleLoading } from "#/components/subtitle-loading";
 import {
     AlertDialog,
     AlertDialogContent,
@@ -22,6 +23,7 @@ import { Button, IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { EmptyState } from "#/components/ui/empty-state";
 import { HelperTooltip } from "#/components/ui/helper-tooltip";
+import { Skeleton } from "#/components/ui/skeleton";
 import { flattenTree, useSortableTree } from "#/components/ui/sortable-tree";
 import { toast } from "#/components/ui/toast";
 import { formatNumber } from "#/lib/format";
@@ -29,8 +31,9 @@ import type { AdminCategory } from "#/lib/types";
 import { cn } from "#/lib/utils";
 
 import { notifyMutationError } from "../_shared/taxonomy-mutations";
-import { TaxonomyErrorState, TaxonomyWorkbenchSkeleton } from "../_shared/taxonomy-states";
+import { TaxonomyErrorState } from "../_shared/taxonomy-states";
 import { WorkbenchAside, workbenchGridClass, workbenchListClass } from "../_shared/workbench-layout";
+import { useWorkbenchLoading } from "../_shared/workbench-loading";
 import { WorkbenchListHeader } from "../_taxonomy-shared/workbench-list-parts";
 
 import { sumSubtreeProducts } from "./build-tree";
@@ -54,12 +57,16 @@ import { MAX_TREE_DEPTH } from "./types";
  */
 export function CategoriesView() {
     const { data, isPending, refetch } = useCategoriesList({ limit: 200 });
-    if (isPending) return <TaxonomyWorkbenchSkeleton />;
-    if (data === undefined) return <TaxonomyErrorState onRetry={() => void refetch()} />;
-    return <CategoriesWorkbench key={data.data.length} initialRows={data.data} />;
+    if (data === undefined && !isPending) return <TaxonomyErrorState onRetry={() => void refetch()} />;
+    return <CategoriesWorkbench key={data?.data.length ?? "loading"} initialRows={data?.data ?? NO_ROWS} isLoading={isPending} />;
 }
 
+/** One identity while the list loads, so nothing derived from it reruns. */
+const NO_ROWS: AdminCategory[] = [];
+
 interface CategoriesWorkbenchProps {
+    /** The first load: the toolbar over loading rows. */
+    isLoading: boolean;
     initialRows: AdminCategory[];
 }
 
@@ -83,7 +90,7 @@ type FilterMode = "all" | "topLevel" | "withProducts" | "empty";
  *   - The parent {@link CategoriesView} hands us the React Query-loaded rows as the tree's
  *     initial state; mutations invalidate the list cache so a later refetch re-seeds the tree.
  */
-function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
+function CategoriesWorkbench({ initialRows, isLoading }: CategoriesWorkbenchProps) {
     const editingLocale = useEditingLocale().editingLocale as Locale;
     const t = useTranslations("Categories");
     const tCommon = useTranslations("Common");
@@ -376,15 +383,30 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
 
     const allVisibleChecked = visibleIds.length > 0 && visibleIds.every((id) => checkedIds.has(id));
 
+    const { rows: loadingRows } = useWorkbenchLoading(isLoading, search.length > 0 || filter !== "all", filteredFlatRows.length);
+
     return (
         <FillPage className="gap-3">
             <PageHeader
                 title={t("title")}
-                subtitle={t("subtitleStats", {
-                    total: formatNumber(stats.total, locale),
-                    topLevel: formatNumber(stats.topLevel, locale),
-                    products: formatNumber(stats.totalProducts, locale),
-                })}
+                subtitle={
+                    isLoading ? (
+                        <SubtitleLoading
+                            label={tCommon("loading")}
+                            sample={t("subtitleStats", {
+                                total: formatNumber(100, locale),
+                                topLevel: formatNumber(100, locale),
+                                products: formatNumber(100, locale),
+                            })}
+                        />
+                    ) : (
+                        t("subtitleStats", {
+                            total: formatNumber(stats.total, locale),
+                            topLevel: formatNumber(stats.topLevel, locale),
+                            products: formatNumber(stats.totalProducts, locale),
+                        })
+                    )
+                }
                 help={<CategoriesHelp />}
                 primaryAction={
                     /** Swaps with the inspector commit instead of stacking two primaries (design-system spec §5.1 (4)). */
@@ -423,7 +445,7 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                         onFilterChange={setFilter}
                         onExpandAll={tree.expandAll}
                         onCollapseAll={tree.collapseAll}
-                        stats={stats}
+                        stats={isLoading ? undefined : stats}
                         locale={locale}
                     />
 
@@ -439,10 +461,10 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                         onDelete={handleBulkDelete}
                     />
 
-                    {filteredFlatRows.length > 0 && (
+                    {(isLoading ? loadingRows : filteredFlatRows.length) > 0 && (
                         <TreeSelectionHeader
                             allChecked={allVisibleChecked}
-                            visibleCount={filteredFlatRows.length}
+                            visibleCount={isLoading ? loadingRows : filteredFlatRows.length}
                             locale={locale}
                             onToggleAll={handleToggleAllChecked}
                         />
@@ -460,7 +482,9 @@ function CategoriesWorkbench({ initialRows }: CategoriesWorkbenchProps) {
                             "in-fill-page:max-h-none xl:fill-page:min-h-0 xl:fill-page:flex-1",
                         )}
                     >
-                        {filteredFlatRows.length === 0 ? (
+                        {isLoading ? (
+                            <TreeLoadingRows count={loadingRows} />
+                        ) : filteredFlatRows.length === 0 ? (
                             <EmptyTreeState hasSearch={search.length > 0} onClear={() => setSearch("")} />
                         ) : (
                             <CategoryTree
@@ -513,17 +537,17 @@ interface ToolbarProps {
     onFilterChange: (value: FilterMode) => void;
     onExpandAll: () => void;
     onCollapseAll: () => void;
-    stats: TreeStats;
+    stats: TreeStats | undefined;
     locale: Locale;
 }
 
 function Toolbar({ search, onSearchChange, filter, onFilterChange, onExpandAll, onCollapseAll, stats, locale }: ToolbarProps) {
     const t = useTranslations("Categories.toolbar");
-    const filters: { key: FilterMode; label: string; count: number }[] = [
-        { key: "all", label: t("filters.all"), count: stats.total },
-        { key: "topLevel", label: t("filters.topLevel"), count: stats.topLevel },
-        { key: "withProducts", label: t("filters.withProducts"), count: stats.withProducts },
-        { key: "empty", label: t("filters.empty"), count: stats.empty },
+    const filters: { key: FilterMode; label: string; count: number | undefined }[] = [
+        { key: "all", label: t("filters.all"), count: stats?.total },
+        { key: "topLevel", label: t("filters.topLevel"), count: stats?.topLevel },
+        { key: "withProducts", label: t("filters.withProducts"), count: stats?.withProducts },
+        { key: "empty", label: t("filters.empty"), count: stats?.empty },
     ];
 
     return (
@@ -548,6 +572,21 @@ function Toolbar({ search, onSearchChange, filter, onFilterChange, onExpandAll, 
                 </div>
             }
         />
+    );
+}
+
+/** The tree's first load: rows of the real height, checkbox and name in place. */
+function TreeLoadingRows({ count }: { count: number }) {
+    return (
+        <div aria-busy="true">
+            {Array.from({ length: Math.min(count, 24) }, (_, row) => (
+                // oxlint-disable-next-line react/no-array-index-key -- deterministic skeleton order
+                <div key={row} aria-hidden="true" className="flex h-10 items-center gap-3 ps-2">
+                    <Skeleton className="size-4 rounded-sm" />
+                    <Skeleton className={cn("h-3", row % 3 === 0 ? "w-40" : "w-28")} />
+                </div>
+            ))}
+        </div>
     );
 }
 

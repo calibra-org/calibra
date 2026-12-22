@@ -24,7 +24,6 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { NumberField } from "#/components/ui/number-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
-import { Skeleton } from "#/components/ui/skeleton";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
@@ -185,17 +184,7 @@ export function TaxRatesView({ header }: { header: Pick<PageHeaderProps, "title"
                 />
             )}
 
-            {rates.data !== undefined && rates.data.length > 1 ? (
-                <p className="text-muted-foreground text-meta">{classId === null ? t("reorderPickClass") : t("reorderHint")}</p>
-            ) : null}
-
-            {rates.isPending || classes.isPending ? (
-                <div className="flex flex-col gap-3">
-                    {["a", "b", "c"].map((row) => (
-                        <Skeleton key={row} className="h-12 w-full rounded-md" />
-                    ))}
-                </div>
-            ) : rates.isError || rates.data === undefined ? (
+            {!(rates.isPending || classes.isPending) && (rates.isError || rates.data === undefined) ? (
                 <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card py-10 text-center">
                     <p className="text-muted-foreground text-ui">{commonT("errorLoading")}</p>
                     <Button variant="outline" size="sm" onClick={() => rates.refetch()}>
@@ -204,6 +193,7 @@ export function TaxRatesView({ header }: { header: Pick<PageHeaderProps, "title"
                 </div>
             ) : (
                 <DataTable<AdminTaxRate>
+                    isLoading={rates.isPending || classes.isPending}
                     isRefetching={rates.isPlaceholderData}
                     columns={[
                         {
@@ -312,6 +302,11 @@ export function TaxRatesView({ header }: { header: Pick<PageHeaderProps, "title"
                     }
                 />
             )}
+
+            {/** Under the table: it appears with the rows, and would push them down from above. */}
+            {rates.data !== undefined && rates.data.length > 1 ? (
+                <p className="text-muted-foreground text-meta">{classId === null ? t("reorderPickClass") : t("reorderHint")}</p>
+            ) : null}
 
             <OverlayTarget target={editing}>
                 {(target, { open }) =>

@@ -21,6 +21,7 @@ import { cn } from "#/lib/utils";
 
 import { SortHeader } from "../_shared/sort-header";
 import { workbenchListClass, workbenchScrollClass } from "../_shared/workbench-layout";
+import { useWorkbenchLoading, WorkbenchLoadingColumns, WorkbenchLoadingRows } from "../_shared/workbench-loading";
 import { SlugChip } from "../_taxonomy-shared/slug-chip";
 import {
     WorkbenchEmptyList,
@@ -34,7 +35,19 @@ import {
 
 import type { AttributeSortKey } from "./attributes-view";
 
+/** The real row's cells, for the loading rows. */
+const ROW_CELLS = [
+    "w-10 ps-4 pe-2",
+    "max-w-0 px-3",
+    "hidden max-w-0 px-3 sm:table-cell",
+    "hidden px-3 sm:table-cell",
+    "whitespace-nowrap px-3",
+    "w-px whitespace-nowrap ps-2 pe-4 text-end",
+];
+
 interface AttributesListProps {
+    /** The first load: the header over loading rows, as many as the list held last time. */
+    isLoading: boolean;
     rows: AdminAttribute[];
     visibleRows: AdminAttribute[];
     selectedId: number | null;
@@ -62,6 +75,7 @@ interface AttributesListProps {
  * never fans out a terms request, which is the whole point of the de-RSC refactor.
  */
 export function AttributesList({
+    isLoading,
     rows,
     visibleRows,
     selectedId,
@@ -87,6 +101,8 @@ export function AttributesList({
     const tOrderBy = useTranslations("Attributes.orderBy");
     const tBulk = useTranslations("Attributes.bulk");
     const [expandedId, setExpandedId] = useState<number | null>(null);
+    const { headRef, rows: loadingRows, widths } = useWorkbenchLoading(isLoading, search.length > 0, rows.length);
+    const shownRows = isLoading ? loadingRows : visibleRows.length;
     const allVisibleSelected = visibleRows.length > 0 && visibleRows.every((row) => selectedIds.has(row.id));
 
     return (
@@ -111,19 +127,22 @@ export function AttributesList({
                 onDelete={onBulkDelete}
             />
 
-            {visibleRows.length === 0 ? (
-                <EmptyList
-                    hasSearch={search.length > 0}
-                    totalAttributes={rows.length}
-                    onClear={() => {
-                        onSearchChange("");
-                    }}
-                />
+            {(isLoading ? loadingRows : visibleRows.length) === 0 ? (
+                <div className={cn("contents", isLoading && "invisible")}>
+                    <EmptyList
+                        hasSearch={search.length > 0}
+                        totalAttributes={rows.length}
+                        onClear={() => {
+                            onSearchChange("");
+                        }}
+                    />
+                </div>
             ) : (
                 <div className={workbenchScrollClass}>
-                    <table className="w-full text-ui">
+                    <table className={cn("w-full text-ui", widths !== undefined && "table-fixed")}>
+                        <WorkbenchLoadingColumns widths={widths} />
                         <thead>
-                            <tr>
+                            <tr ref={headRef}>
                                 <TableHead className="w-10 ps-4 pe-2">
                                     <Checkbox
                                         aria-label={tToolbar("selectAll")}
@@ -151,119 +170,130 @@ export function AttributesList({
                                 </TableHead>
                             </tr>
                         </thead>
-                        {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- delegated row click; each row keeps its focusable name button for keyboard users */}
-                        <tbody onClick={workbenchRowOpen(onSelectRow)}>
-                            {visibleRows.map((row) => {
-                                const isSelected = selectedIds.has(row.id);
-                                const isActive = selectedId === row.id;
-                                const isExpanded = expandedId === row.id;
-                                const rowName = row.name[mainLocale] || tTable("untitled");
-                                return (
-                                    <Fragment key={row.id}>
-                                        <tr
-                                            data-row-id={row.id}
-                                            aria-selected={isActive || undefined}
-                                            className={cn(workbenchRowClass(isActive || isSelected), isExpanded && "border-b-0")}
-                                        >
-                                            <td className="w-10 ps-4 pe-2">
-                                                <Checkbox
-                                                    aria-label={tToolbar("selectRow", { name: rowName })}
-                                                    checked={isSelected}
-                                                    onCheckedChange={() => onToggleSelected(row.id)}
-                                                />
-                                            </td>
-                                            <td className="max-w-0 px-3">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => onSelectRow(row.id)}
-                                                    title={rowName}
-                                                    className={workbenchNameButtonClass}
-                                                >
-                                                    {rowName}
-                                                </button>
-                                            </td>
-                                            <td className="hidden max-w-0 px-3 sm:table-cell">
-                                                {/**
-                                                 * A Latin code (what the form slugifies to) is a muted code chip; an imported code
-                                                 * with Persian letters stays plain LTR text, since a monospace font breaks Persian joins.
-                                                 */}
-                                                {isLatinCode(row.code) ? (
-                                                    <DataGridCellCode value={row.code} />
-                                                ) : (
-                                                    <SlugChip value={row.code} />
+                        {isLoading ? (
+                            <WorkbenchLoadingRows count={loadingRows} cells={ROW_CELLS} />
+                        ) : (
+                            // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- delegated row click; each row keeps its focusable name button for keyboard users
+                            <tbody onClick={workbenchRowOpen(onSelectRow)}>
+                                {visibleRows.map((row) => {
+                                    const isSelected = selectedIds.has(row.id);
+                                    const isActive = selectedId === row.id;
+                                    const isExpanded = expandedId === row.id;
+                                    const rowName = row.name[mainLocale] || tTable("untitled");
+                                    return (
+                                        <Fragment key={row.id}>
+                                            <tr
+                                                data-row-id={row.id}
+                                                aria-selected={isActive || undefined}
+                                                className={cn(
+                                                    workbenchRowClass(isActive || isSelected),
+                                                    isExpanded && "border-b-0",
                                                 )}
-                                            </td>
-                                            <td className="hidden px-3 sm:table-cell">
-                                                <span className="text-muted-foreground text-meta">{tOrderBy(row.orderBy)}</span>
-                                            </td>
-                                            <td className="whitespace-nowrap px-3">
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setExpandedId((current) => (current === row.id ? null : row.id))
-                                                    }
-                                                    aria-expanded={isExpanded}
-                                                    className="inline-flex items-center gap-1 rounded-sm text-muted-foreground text-ui outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
-                                                >
-                                                    {isExpanded ? (
-                                                        <ChevronDown
-                                                            className="size-3.5 text-muted-foreground"
-                                                            aria-hidden="true"
-                                                        />
-                                                    ) : (
-                                                        <ChevronRight
-                                                            className="size-3.5 text-muted-foreground"
-                                                            data-rtl-flip
-                                                            aria-hidden="true"
-                                                        />
-                                                    )}
-                                                    {tTable("termsPreview")}
-                                                </button>
-                                            </td>
-                                            <td className="w-px whitespace-nowrap ps-2 pe-4 text-end">
-                                                <WorkbenchRowActions
-                                                    pinned={isActive}
-                                                    editLabel={tTable("editAria", { name: rowName })}
-                                                    deleteLabel={tTable("deleteAria", { name: rowName })}
-                                                    onEdit={() => onEdit(row.id)}
-                                                    onDelete={() => onDelete(row.id)}
-                                                >
-                                                    <IconButton
-                                                        size="xs"
-                                                        aria-label={tTable("termsAria", { name: rowName })}
-                                                        // oxlint-disable-next-line typescript/no-explicit-any -- Link href is locale-aware
-                                                        render={
-                                                            <Link
-                                                                href={routes.products.attribute.generate({ id: row.id }) as any}
-                                                            />
-                                                        }
+                                            >
+                                                <td className="w-10 ps-4 pe-2">
+                                                    <Checkbox
+                                                        aria-label={tToolbar("selectRow", { name: rowName })}
+                                                        checked={isSelected}
+                                                        onCheckedChange={() => onToggleSelected(row.id)}
+                                                    />
+                                                </td>
+                                                <td className="max-w-0 px-3">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => onSelectRow(row.id)}
+                                                        title={rowName}
+                                                        className={workbenchNameButtonClass}
                                                     >
-                                                        <Settings2 aria-hidden="true" />
-                                                    </IconButton>
-                                                </WorkbenchRowActions>
-                                            </td>
-                                        </tr>
-                                        {isExpanded && (
-                                            <tr className="border-border-subtle border-b bg-inset last:border-b-0">
-                                                <td colSpan={6} className="px-4 py-2">
-                                                    <TermsRow attributeId={row.id} attributeName={rowName} locale={locale} />
+                                                        {rowName}
+                                                    </button>
+                                                </td>
+                                                <td className="hidden max-w-0 px-3 sm:table-cell">
+                                                    {/**
+                                                     * A Latin code (what the form slugifies to) is a muted code chip; an imported code
+                                                     * with Persian letters stays plain LTR text, since a monospace font breaks Persian joins.
+                                                     */}
+                                                    {isLatinCode(row.code) ? (
+                                                        <DataGridCellCode value={row.code} />
+                                                    ) : (
+                                                        <SlugChip value={row.code} />
+                                                    )}
+                                                </td>
+                                                <td className="hidden px-3 sm:table-cell">
+                                                    <span className="text-muted-foreground text-meta">
+                                                        {tOrderBy(row.orderBy)}
+                                                    </span>
+                                                </td>
+                                                <td className="whitespace-nowrap px-3">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setExpandedId((current) => (current === row.id ? null : row.id))
+                                                        }
+                                                        aria-expanded={isExpanded}
+                                                        className="inline-flex items-center gap-1 rounded-sm text-muted-foreground text-ui outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+                                                    >
+                                                        {isExpanded ? (
+                                                            <ChevronDown
+                                                                className="size-3.5 text-muted-foreground"
+                                                                aria-hidden="true"
+                                                            />
+                                                        ) : (
+                                                            <ChevronRight
+                                                                className="size-3.5 text-muted-foreground"
+                                                                data-rtl-flip
+                                                                aria-hidden="true"
+                                                            />
+                                                        )}
+                                                        {tTable("termsPreview")}
+                                                    </button>
+                                                </td>
+                                                <td className="w-px whitespace-nowrap ps-2 pe-4 text-end">
+                                                    <WorkbenchRowActions
+                                                        pinned={isActive}
+                                                        editLabel={tTable("editAria", { name: rowName })}
+                                                        deleteLabel={tTable("deleteAria", { name: rowName })}
+                                                        onEdit={() => onEdit(row.id)}
+                                                        onDelete={() => onDelete(row.id)}
+                                                    >
+                                                        <IconButton
+                                                            size="xs"
+                                                            aria-label={tTable("termsAria", { name: rowName })}
+                                                            // oxlint-disable-next-line typescript/no-explicit-any -- Link href is locale-aware
+                                                            render={
+                                                                <Link
+                                                                    href={
+                                                                        routes.products.attribute.generate({ id: row.id }) as any
+                                                                    }
+                                                                />
+                                                            }
+                                                        >
+                                                            <Settings2 aria-hidden="true" />
+                                                        </IconButton>
+                                                    </WorkbenchRowActions>
                                                 </td>
                                             </tr>
-                                        )}
-                                    </Fragment>
-                                );
-                            })}
-                        </tbody>
+                                            {isExpanded && (
+                                                <tr className="border-border-subtle border-b bg-inset last:border-b-0">
+                                                    <td colSpan={6} className="px-4 py-2">
+                                                        <TermsRow attributeId={row.id} attributeName={rowName} locale={locale} />
+                                                    </td>
+                                                </tr>
+                                            )}
+                                        </Fragment>
+                                    );
+                                })}
+                            </tbody>
+                        )}
                     </table>
                 </div>
             )}
 
-            <WorkbenchFooterCount total={rows.length}>
-                {visibleRows.length === rows.length
-                    ? t("footerCount.total", { total: formatNumber(rows.length, locale) })
+            <WorkbenchFooterCount total={isLoading ? loadingRows : rows.length}>
+                {shownRows === (isLoading ? loadingRows : rows.length)
+                    ? t("footerCount.total", { total: formatNumber(isLoading ? loadingRows : rows.length, locale) })
                     : t("footerCount.partial", {
-                          visible: formatNumber(visibleRows.length, locale),
-                          total: formatNumber(rows.length, locale),
+                          visible: formatNumber(shownRows, locale),
+                          total: formatNumber(isLoading ? loadingRows : rows.length, locale),
                       })}
             </WorkbenchFooterCount>
         </div>

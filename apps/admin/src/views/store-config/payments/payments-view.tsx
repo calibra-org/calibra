@@ -8,7 +8,6 @@ import { EmptyState } from "#/components/empty-state";
 import { Button, IconButton } from "#/components/ui/button";
 import { BooleanMark, DataGridCellCode, DataGridCellEntity, DataGridCellStatus } from "#/components/ui/data-grid/cells";
 import { ProviderLogo } from "#/components/ui/provider-logo";
-import { Skeleton } from "#/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "#/components/ui/tooltip";
 import { Info, Pencil } from "#/icons";
 import { Link, useRouter } from "#/lib/i18n/navigation";
@@ -45,17 +44,7 @@ export function PaymentsView() {
     const stubBadge = t("stub.badge");
     const stubTooltip = t("stub.tooltip");
 
-    if (isPending) {
-        return (
-            <div className="flex flex-col gap-3">
-                {["a", "b", "c", "d", "e", "f"].map((row) => (
-                    <Skeleton key={row} className="h-12 w-full rounded-md" />
-                ))}
-            </div>
-        );
-    }
-
-    if (data === undefined) {
+    if (data === undefined && !isPending) {
         return (
             <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card py-10 text-center">
                 <p className="text-muted-foreground text-ui">{commonT("errorLoading")}</p>
@@ -70,6 +59,7 @@ export function PaymentsView() {
         <TooltipProvider>
             <p className="mb-3 text-muted-foreground text-meta">{sortableT("hint")}</p>
             <DataTable<AdminPaymentGateway>
+                isLoading={isPending}
                 onRowOpen={(row) => router.push(routes.payments.gateway.generate({ code: row.code }) as never)}
                 columns={[
                     {

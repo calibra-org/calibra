@@ -9,6 +9,7 @@ import { DataTable } from "#/components/DataTable";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
+import { useExpectedRows } from "#/components/ui/data-grid/expected-rows";
 import { EmptyState } from "#/components/ui/empty-state";
 import { toast } from "#/components/ui/toast";
 import { KeyRound, ShieldCheck, Sparkles } from "#/icons";
@@ -63,6 +64,12 @@ export function ConnectionsList({ kind, scope, emptyAction, whenEmpty, after }: 
         }
     };
 
+    const loadedEmpty = !list.isPending && !list.isPlaceholderData && !list.isError && list.items.length === 0;
+    const expected = useExpectedRows(
+        `connections-${kind}`,
+        list.isPending || list.isPlaceholderData || list.isError ? null : { rows: list.items.length, total: list.items.length },
+    );
+
     if (list.isError && list.items.length === 0) {
         return (
             <EmptyState
@@ -77,8 +84,15 @@ export function ConnectionsList({ kind, scope, emptyAction, whenEmpty, after }: 
         );
     }
 
-    const loadedEmpty = !list.isPending && !list.isPlaceholderData && list.items.length === 0;
     if (whenEmpty !== undefined && loadedEmpty) return whenEmpty;
+    /** Empty last time: what replaces the table holds its room, unseen, instead of a table that then vanishes. */
+    if (whenEmpty !== undefined && list.isPending && expected?.rows === 0) {
+        return (
+            <div inert className="invisible">
+                {whenEmpty}
+            </div>
+        );
+    }
 
     return (
         <div className="flex flex-col gap-3">

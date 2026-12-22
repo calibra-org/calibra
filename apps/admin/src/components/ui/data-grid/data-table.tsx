@@ -51,8 +51,9 @@ import { clampWidth, measureColumnContent, resolveKeyboardResize, type WidthBoun
 import { BulkBarOpenContext } from "./data-table-bulk-bar";
 import { DataTableEmpty, resolveGridEmpty } from "./data-table-empty";
 import { DataTablePagination } from "./data-table-pagination";
-import { DataTableSkeleton } from "./data-table-skeleton";
+import { DataTableSkeletonCards, DataTableSkeletonRows, type SkeletonColumn } from "./data-table-skeleton";
 import type { FilterChip } from "./empty-filters";
+import { useExpectedRows } from "./expected-rows";
 import { dataGridFeatures } from "./features";
 import { DataTableCard, isRowOpenClick } from "./row-open";
 import { bodyRowPropsEqual, keepInRange } from "./row-window";
@@ -333,9 +334,6 @@ export interface DataTableProps<TData extends RowData> {
     /** Locale-aware number formatter (Persian digits in `fa`). */
     formatNumber: (value: number) => string;
 
-    /** Skeleton column widths so the loading state mirrors the real column layout. */
-    skeletonColumnWidths?: number[];
-
     /** Optional helper rendered when filters yielded no rows; called by the empty state's secondary button. */
     onClearFilters?: () => void;
     hasActiveFilters?: boolean;
@@ -460,7 +458,6 @@ export function DataTable<TData extends RowData>({
     onCardOpen,
     labels,
     formatNumber,
-    skeletonColumnWidths,
     onClearFilters,
     hasActiveFilters,
     onRowOpen,
@@ -782,6 +779,19 @@ export function DataTable<TData extends RowData>({
         if (el !== null) el.scrollTop = 0;
     }, [viewKey]);
 
+    /** The loading state takes the size the list had last time, so the data lands in place. */
+    const settled = !isLoading && !isError && !isRefetching && hasActiveFilters !== true;
+    const expected = useExpectedRows(caption, settled ? { rows: visibleRows.length, total: meta.total } : null);
+    /** Empty last time: its empty state holds the room, unseen, so an empty list never flashes rows. */
+    const loadingEmpty = isLoading && expected?.rows === 0;
+    const skeletonRowCount = Math.min(meta.limit, expected === undefined ? meta.limit : expected.rows);
+    const skeletonColumns = effectiveColumnOrder
+        .filter((id) => visibilityState[id] !== false)
+        .map<SkeletonColumn>((id) => {
+            const columnMeta = columns.find((column) => column.id === id)?.meta as DataGridColumnMeta | undefined;
+            return { id, align: columnMeta?.align, twoLines: columnMeta?.lines === 2 };
+        });
+
     const showRefetch = isRefetching && !isLoading && visibleRows.length > 0;
 
     /**
@@ -934,7 +944,7 @@ export function DataTable<TData extends RowData>({
              */}
             <div
                 role="presentation"
-                data-empty={settledEmpty ? "" : undefined}
+                data-empty={settledEmpty || loadingEmpty ? "" : undefined}
                 className={cn("relative overflow-hidden rounded-lg border border-border bg-card", fillGrowClass)}
                 onKeyDown={onTableKeyDown}
             >
@@ -967,7 +977,7 @@ export function DataTable<TData extends RowData>({
                                 /** Room under the last row for the bulk bar docked over the card's foot. */
                                 bulkBarDocked && "fill-page:pb-16",
                                 /** Nothing to scroll to sideways when there are no rows: only the empty state shows. */
-                                settledEmpty && "overflow-x-hidden",
+                                (settledEmpty || loadingEmpty) && "overflow-x-hidden",
                             )}
                             style={SCROLL_VIEWPORT_STYLES[density]}
                         >
@@ -1074,27 +1084,16 @@ export function DataTable<TData extends RowData>({
                                                 </TableRow>
                                             )}
 
-                                            {isLoading ? (
-                                                <TableRow>
-                                                    <TableCell
-                                                        colSpan={table.getVisibleLeafColumns().length}
-                                                        className="p-0 [&]:px-0 [&]:py-0"
-                                                    >
-                                                        <div
-                                                            className={VIEWPORT_CELL_CONTENT_CLASS}
-                                                            style={VIEWPORT_CELL_CONTENT_STYLE}
-                                                        >
-                                                            <DataTableSkeleton
-                                                                columnWidths={
-                                                                    skeletonColumnWidths ??
-                                                                    table.getVisibleLeafColumns().map(() => 1)
-                                                                }
-                                                                rowHeightClass={rowHeightClass}
-                                                            />
-                                                        </div>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ) : visibleRows.length === 0 ? (
+                                            {isLoading && !loadingEmpty ? (
+                                                <DataTableSkeletonRows
+                                                    columns={skeletonColumns}
+                                                    rowCount={skeletonRowCount}
+                                                    rowHeight={rowHeight}
+                                                    rowHeightClass={rowHeightClass}
+                                                    cellClass={cellClass}
+                                                    stickyPlan={stickyPlan}
+                                                />
+                                            ) : loadingEmpty || visibleRows.length === 0 ? (
                                                 /** Not a row anyone acts on: no hover tint (only its buttons are interactive). */
                                                 <TableRow className="hover:bg-transparent">
                                                     <TableCell
@@ -1104,6 +1103,7 @@ export function DataTable<TData extends RowData>({
                                                         <div
                                                             className={cn(
                                                                 VIEWPORT_CELL_CONTENT_CLASS,
+                                                                loadingEmpty && "invisible",
                                                                 "fill-page:flex fill-page:min-h-[calc(var(--dt-viewport-height,0px)-var(--dt-head-height,2.5rem))] fill-page:flex-col fill-page:justify-center",
                                                             )}
                                                             style={VIEWPORT_CELL_CONTENT_STYLE}
@@ -1169,8 +1169,12 @@ export function DataTable<TData extends RowData>({
                      */}
                     {renderCard !== undefined && isMobile && (
                         <div className="flex flex-col divide-y divide-border-subtle md:hidden">
-                            {visibleRows.length === 0 && !isLoading ? (
-                                <DataTableEmpty {...emptyProps} size={emptySize} />
+                            {isLoading && !loadingEmpty ? (
+                                <DataTableSkeletonCards count={Math.min(skeletonRowCount, SKELETON_CARDS_MAX)} />
+                            ) : loadingEmpty || visibleRows.length === 0 ? (
+                                <div className={cn(loadingEmpty && "invisible")}>
+                                    <DataTableEmpty {...emptyProps} size={emptySize} />
+                                </div>
                             ) : (
                                 visibleRows.map((row) => (
                                     <DataTableCard
@@ -1185,9 +1189,10 @@ export function DataTable<TData extends RowData>({
                     )}
                 </div>
 
-                {hidePagination || settledEmpty ? null : (
+                {hidePagination || settledEmpty || loadingEmpty ? null : (
                     <DataTablePagination
-                        meta={meta}
+                        isLoading={isLoading}
+                        meta={isLoading ? loadingMeta(meta, expected?.total) : meta}
                         limitOptions={limitOptions}
                         onPageChange={onPageChange}
                         onLimitChange={onLimitChange}
@@ -1303,6 +1308,14 @@ const SCROLL_VIEWPORT_STYLES = Object.fromEntries(
 
 /** Pages longer than this render windowed (the 100-row page size; 50 and below render in full). */
 const VIRTUALIZE_MIN_ROWS = 60;
+
+/** Phone cards drawn while loading: about one screen. */
+const SKELETON_CARDS_MAX = 8;
+
+/** The pager's numbers while the list loads: last time's total, so its text already has its width. */
+function loadingMeta(meta: PaginationMeta, total: number = meta.limit): PaginationMeta {
+    return { ...meta, total, lastPage: Math.max(1, Math.ceil(total / meta.limit)) };
+}
 
 /**
  * Row-height class → its content clamp (density × line count), so a body row can size its clamp

@@ -158,12 +158,10 @@ export function StockView({ initialStatus }: { initialStatus?: string }) {
                             {STATUS_FILTERS.map((value) => (
                                 <SegmentedControlItem key={value} value={value}>
                                     {t(`stockFilter.${value}` as never)}
-                                    {/** Each tab carries its count (the old totals footer), so the filter shows how many it holds. */}
-                                    {counts ? (
-                                        <span className="ms-1.5 text-faint tabular-nums">
-                                            {num(value === "all" ? counts.total : counts[value])}
-                                        </span>
-                                    ) : null}
+                                    {/** Each tab carries its count (the old totals footer), so the filter shows how many it holds. Its room is kept while loading. */}
+                                    <span className="ms-1.5 inline-block min-w-[3ch] text-start text-faint tabular-nums">
+                                        {counts ? num(value === "all" ? counts.total : counts[value]) : null}
+                                    </span>
                                 </SegmentedControlItem>
                             ))}
                         </SegmentedControl>

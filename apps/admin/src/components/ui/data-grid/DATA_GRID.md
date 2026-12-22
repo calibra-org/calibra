@@ -161,6 +161,7 @@ Pages over 60 rows (the 100-row page size) keep only the rows near the viewport 
 
 - **Empty under filters** names every active filter as a removable chip (`activeFilterChips={buildFilterChips({ q, facets, facetValues, toggles, … })}` — the same state the toolbar takes) and leads with "Clear filters". With no filters, `emptyAction` (e.g. "Add product") leads.
 - **Reloading a view** (`isRefetching`, typically the query's `isPlaceholderData`) keeps the previous rows on screen, dims them after a beat and runs a slim bar under the headings — no skeleton swap, no reflow. `isLoading` stays the cold-load skeleton.
+- **A cold load has the settled table's exact size.** The loading rows are real rows in the real columns (order, widths, pins, density), as many as the list held last time (`expected-rows.ts`, remembered in this browser per shop, address with its query, and table), else a full page. A list that was empty last time keeps its empty state's room, unseen, instead of flashing rows. `#/components/DataTable` does the same: pass `isLoading`, never swap the table for your own bars. The pager keeps its place with last time's numbers under a shimmer. Nothing to configure: don't pass widths or hand-write a table skeleton.
 - **`viewKey`** (filters + sort + page) scrolls the body back to the top when it changes.
 - **Truncated cell parts** (`truncate` / `data-truncate`) get their full text as a native tooltip on hover, only while they actually overflow — one delegated listener for the whole grid.
 

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useEditingLocale } from "#/components/localized";
 import { PageHeader } from "#/components/PageHeader";
+import { SubtitleLoading } from "#/components/subtitle-loading";
 import {
     AlertDialog,
     AlertDialogContent,
@@ -23,7 +24,7 @@ import { useAttributesList } from "#/lib/queries/attributes";
 import type { AdminAttribute } from "#/lib/types";
 
 import { notifyMutationError } from "../_shared/taxonomy-mutations";
-import { TaxonomyErrorState, TaxonomyWorkbenchSkeleton } from "../_shared/taxonomy-states";
+import { TaxonomyErrorState } from "../_shared/taxonomy-states";
 import { WorkbenchAside, workbenchGridClass } from "../_shared/workbench-layout";
 
 import { type AdminAttributeDraft, AttributeInspector } from "./attribute-inspector";
@@ -41,16 +42,17 @@ const SORT_COMPARATORS: Record<AttributeSortKey, (a: AdminAttribute, b: AdminAtt
     slug: (a, b) => a.code.localeCompare(b.code, "en"),
 };
 
+/** One identity while the list loads, so nothing derived from it reruns. */
+const NO_ROWS: AdminAttribute[] = [];
+
 /**
- * Page entry point. Fetches the attribute list client-side via React Query and renders a
- * workbench skeleton while in flight / a retry-able error state on failure before mounting the
- * workbench.
+ * Page entry point. Fetches the attribute list client-side via React Query. The workbench is
+ * there from the start and its list draws loading rows; a failure shows a retry-able error state.
  */
 export function AttributesView() {
     const { data, isPending, refetch } = useAttributesList({ limit: 200 });
-    if (isPending) return <TaxonomyWorkbenchSkeleton />;
-    if (data === undefined) return <TaxonomyErrorState onRetry={() => void refetch()} />;
-    return <AttributesWorkbench rows={data} />;
+    if (data === undefined && !isPending) return <TaxonomyErrorState onRetry={() => void refetch()} />;
+    return <AttributesWorkbench rows={data ?? NO_ROWS} isLoading={isPending} />;
 }
 
 /**
@@ -59,7 +61,7 @@ export function AttributesView() {
  * actions. Term counts / names are NOT fetched eagerly — the list lazy-loads a row's terms on
  * expand (see {@link AttributesList}), so the index render is a single request with no fan-out.
  */
-function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
+function AttributesWorkbench({ rows, isLoading }: { rows: AdminAttribute[]; isLoading: boolean }) {
     const editingLocale = useEditingLocale().editingLocale as Locale;
     const t = useTranslations("Attributes");
     const tCommon = useTranslations("Common");
@@ -260,7 +262,16 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
         <FillPage className="gap-3">
             <PageHeader
                 title={t("title")}
-                subtitle={t("subtitleCount", { total: formatNumber(stats.total, locale) })}
+                subtitle={
+                    isLoading ? (
+                        <SubtitleLoading
+                            label={tCommon("loading")}
+                            sample={t("subtitleCount", { total: formatNumber(100, locale) })}
+                        />
+                    ) : (
+                        t("subtitleCount", { total: formatNumber(stats.total, locale) })
+                    )
+                }
                 help={<AttributesHelp />}
                 primaryAction={
                     /** Swaps with the inspector commit instead of stacking two primaries (design-system spec §5.1 (4)). */
@@ -286,6 +297,7 @@ function AttributesWorkbench({ rows }: { rows: AdminAttribute[] }) {
                 </WorkbenchAside>
 
                 <AttributesList
+                    isLoading={isLoading}
                     rows={rows}
                     visibleRows={visibleRows}
                     selectedId={selectedId}

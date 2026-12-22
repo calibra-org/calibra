@@ -1,6 +1,7 @@
 import { fillFrameClass, pageHeightEstimate, useStableHeight } from "@raayti/panel-kit";
-import type { MouseEvent, ReactNode } from "react";
+import { type MouseEvent, type ReactNode, type RefObject, useRef } from "react";
 
+import { measureHeader, useExpectedRows } from "#/components/ui/data-grid/expected-rows";
 import {
     CELL_CLAMP_CLASS,
     CELL_TYPE_CLASS,
@@ -8,13 +9,13 @@ import {
     type DataTableRowLines,
     ROW_HEIGHTS,
 } from "#/components/ui/data-grid/types";
+import { Skeleton } from "#/components/ui/skeleton";
 import {
     type DataTableSortable,
     SortableHeaderCell,
     SortableStackedRows,
     SortableTableBody,
 } from "#/components/ui/sortable-table";
-import { Spinner } from "#/components/ui/spinner";
 import { TableHead, tableSortGlyphClass } from "#/components/ui/table";
 import { ArrowDown, ArrowUp } from "#/icons";
 import { isRowControlClick } from "#/lib/row-click";
@@ -67,7 +68,7 @@ interface DataTableProps<T> {
      * first use). It sits in the table card, which keeps filling the page (the message centred in it).
      */
     emptyState: ReactNode;
-    /** The first load is still in flight: the card shows a spinner, never the empty state mid-flight. */
+    /** The first load is still in flight: the header and loading rows, sized like the list was last time. */
     isLoading?: boolean;
     /** Below `sm`, render each row as a stacked card (label / value pairs + action row) instead of a scrolling table. */
     stackOnMobile?: boolean;
@@ -170,22 +171,34 @@ export function DataTable<T>({
         hold: rows.length === 0,
     });
 
+    const headRef = useRef<HTMLTableRowElement>(null);
+    const expected = useExpectedRows(
+        columns.map((column) => column.id).join(),
+        isLoading || isRefetching ? null : { rows: rows.length, total: page?.total ?? rows.length },
+        () => measureHeader(headRef.current),
+    );
+
     return (
         <div ref={ref} data-slot="data-table-frame" className={cn("flex flex-col", fillFrameClass)}>
-            {rows.length === 0 ? (
+            {isLoading && rows.length === 0 && expected?.rows !== 0 ? (
+                <DataTableLoading
+                    columns={columns}
+                    count={expected === undefined ? (page?.limit ?? LOADING_ROWS) : expected.rows}
+                    widths={expected?.widths}
+                    stackOnMobile={stackOnMobile}
+                    hasGrip={sortable !== undefined}
+                    sort={sort}
+                />
+            ) : rows.length === 0 ? (
                 /** On a fill page the empty card takes the room that is left and centres its message. */
                 <div className="flex items-center justify-center rounded-lg border border-border bg-card fill-page:min-h-0 fill-page:flex-1">
-                    {isLoading ? (
-                        <div className="grid min-h-80 place-items-center" aria-busy="true">
-                            <Spinner className="text-faint" />
-                        </div>
-                    ) : (
-                        emptyState
-                    )}
+                    {/** Empty last time: the empty state holds its room, unseen, so an empty list never flashes rows. */}
+                    {isLoading ? <div className="invisible">{emptyState}</div> : emptyState}
                 </div>
             ) : (
                 <DataTableRows
                     key={generation}
+                    headRef={headRef}
                     columns={columns}
                     rows={rows}
                     getRowKey={getRowKey}
@@ -202,6 +215,7 @@ export function DataTable<T>({
 
 /** The table (and its stacked phone layout) for a non-empty page; remounted per settled view. */
 function DataTableRows<T>({
+    headRef,
     columns,
     rows,
     getRowKey,
@@ -211,6 +225,7 @@ function DataTableRows<T>({
     onRowOpen,
     sort,
 }: Pick<DataTableProps<T>, "columns" | "rows" | "getRowKey" | "sortable" | "onRowOpen" | "sort"> & {
+    headRef: RefObject<HTMLTableRowElement | null>;
     stackOnMobile: boolean;
     isRefetching: boolean;
 }) {
@@ -288,7 +303,7 @@ function DataTableRows<T>({
             >
                 <table className="w-full text-ui">
                     <thead>
-                        <tr>
+                        <tr ref={headRef}>
                             {sortable === undefined ? null : <SortableHeaderCell className="sticky top-0 z-[11] py-0" />}
                             {columns.map((column) => (
                                 <TableHead
@@ -300,14 +315,7 @@ function DataTableRows<T>({
                                     )}
                                     aria-sort={ariaSortOf(sort, column.id)}
                                 >
-                                    {sort?.column === column.id ? (
-                                        <span className="inline-flex items-center gap-1.5 align-middle [th.text-end_&]:flex-row-reverse">
-                                            {column.header}
-                                            <SortGlyph direction={sort.direction} />
-                                        </span>
-                                    ) : (
-                                        column.header
-                                    )}
+                                    <HeadLabel column={column} sort={sort} />
                                 </TableHead>
                             ))}
                         </tr>
@@ -333,6 +341,120 @@ function DataTableRows<T>({
                 </table>
             </div>
         </>
+    );
+}
+
+/** Loading rows for a list never seen here that has no page size. */
+const LOADING_ROWS = 5;
+
+const LOADING_BARS = ["w-3/5", "w-4/5", "w-1/2", "w-2/3"];
+
+/**
+ * The first load: the real header over rows of the real height, so nothing moves when the data lands.
+ * These columns size to their content, so last time's widths hold them in place.
+ */
+function DataTableLoading<T>({
+    columns,
+    count,
+    widths,
+    stackOnMobile,
+    hasGrip,
+    sort,
+}: Pick<DataTableProps<T>, "columns" | "sort"> & {
+    count: number;
+    widths: readonly number[] | undefined;
+    stackOnMobile: boolean;
+    hasGrip: boolean;
+}) {
+    const lines = rowLinesOf(columns);
+    const offset = hasGrip ? 1 : 0;
+    const known = widths?.length === columns.length + offset ? widths : undefined;
+    const rows = Array.from({ length: count }, (_, row) => row);
+    return (
+        <>
+            {stackOnMobile ? (
+                <ul className="flex flex-col gap-3 sm:hidden" aria-busy="true">
+                    {rows.slice(0, LOADING_ROWS).map((row) => (
+                        <li key={row} className="flex flex-col gap-3.5 rounded-lg border border-border bg-card p-4">
+                            <Skeleton className="h-4 w-1/2" />
+                            {columns
+                                .filter((column) => column.card === undefined)
+                                .map((column) => (
+                                    <div key={column.id} className="flex justify-between">
+                                        <Skeleton className="h-3 w-16" />
+                                        <Skeleton className="h-3 w-24" />
+                                    </div>
+                                ))}
+                        </li>
+                    ))}
+                </ul>
+            ) : null}
+            <div
+                aria-busy="true"
+                className={cn(
+                    "relative overflow-x-hidden rounded-lg border border-border bg-card fill-page:min-h-0 fill-page:flex-1 fill-page:overflow-hidden",
+                    stackOnMobile && "hidden sm:block",
+                )}
+            >
+                <table className={cn("w-full text-ui", known !== undefined && "table-fixed")}>
+                    <thead>
+                        <tr>
+                            {hasGrip ? <SortableHeaderCell className="py-0" /> : null}
+                            {columns.map((column, index) => (
+                                <TableHead
+                                    key={column.id}
+                                    className={column.className}
+                                    style={{ width: known?.[index + offset] }}
+                                >
+                                    <HeadLabel column={column} sort={sort} />
+                                </TableHead>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows.map((row) => (
+                            <tr
+                                key={row}
+                                aria-hidden="true"
+                                className={cn("border-border-subtle border-b last:border-b-0", DENSITY_CLASSES.cozy.row[lines])}
+                            >
+                                {hasGrip ? (
+                                    <td className="w-10 ps-2 pe-0 py-1">
+                                        <Skeleton className="mx-auto size-4 rounded-sm" />
+                                    </td>
+                                ) : null}
+                                {columns.map((column, index) => (
+                                    <td
+                                        key={column.id}
+                                        className={cn("px-3 py-1 align-middle first:ps-4 last:pe-4", column.className)}
+                                    >
+                                        {column.revealOnHover ? null : (
+                                            <div className="flex flex-col gap-1.5 [.text-end>&]:items-end">
+                                                <Skeleton
+                                                    className={cn("h-3", LOADING_BARS[(row + index) % LOADING_BARS.length])}
+                                                />
+                                                {column.lines === 2 ? <Skeleton className="h-2.5 w-2/5" /> : null}
+                                            </div>
+                                        )}
+                                    </td>
+                                ))}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </>
+    );
+}
+
+/** A header's text, with the arrow of the order the rows arrive in. */
+function HeadLabel<T>({ column, sort }: { column: Column<T>; sort: DataTableProps<T>["sort"] }) {
+    if (sort?.column !== column.id) return column.header;
+    return (
+        <span className="inline-flex items-center gap-1.5 align-middle [th.text-end_&]:flex-row-reverse">
+            {column.header}
+            <SortGlyph direction={sort.direction} />
+        </span>
     );
 }
 

@@ -14,7 +14,6 @@ import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
 import { CellStack, DataGridCellCode, DataGridCellCount, DataGridCellEntity, TypeCircle } from "#/components/ui/data-grid/cells";
 import { ProviderLogo } from "#/components/ui/provider-logo";
-import { Skeleton } from "#/components/ui/skeleton";
 import { toast } from "#/components/ui/toast";
 import { Pencil, Plus, Timer, Trash2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
@@ -107,13 +106,7 @@ export function ShippingMethodsView({ header }: { header: Pick<PageHeaderProps, 
             />
             <SubTabs namespace="Shipping.tabs" tabs={SHIPPING_TABS} />
 
-            {isPending ? (
-                <div className="flex flex-col gap-3">
-                    {["a", "b", "c"].map((row) => (
-                        <Skeleton key={row} className="h-12 w-full rounded-md" />
-                    ))}
-                </div>
-            ) : isError || data === undefined ? (
+            {!isPending && (isError || data === undefined) ? (
                 <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card py-10 text-center">
                     <p className="text-muted-foreground text-ui">{commonT("errorLoading")}</p>
                     <Button variant="outline" size="sm" onClick={() => refetch()}>
@@ -122,6 +115,7 @@ export function ShippingMethodsView({ header }: { header: Pick<PageHeaderProps, 
                 </div>
             ) : (
                 <DataTable<AdminShippingMethod>
+                    isLoading={isPending}
                     sort={{ column: "title", direction: defaultSortFor("admin/shipping_methods").dir }}
                     columns={[
                         {
@@ -238,7 +232,7 @@ export function ShippingMethodsView({ header }: { header: Pick<PageHeaderProps, 
                         },
                     ]}
                     stackOnMobile
-                    rows={data}
+                    rows={data ?? []}
                     getRowKey={(row) => row.id}
                     onRowOpen={(row) => setEditing(row)}
                     emptyState={

@@ -20,9 +20,13 @@ function files(dir: string): string[] {
     });
 }
 
-/** The namespaces a route file ships itself: every `<ClientMessages namespaces={[…]}>` literal in it. */
+/**
+ * The namespaces a route file ships itself: every `<ClientMessages namespaces={[…]}>` literal in it,
+ * or in the `screen.tsx` beside it that `page.tsx` and `loading.tsx` share.
+ */
 function ownNamespaces(file: string): string[] {
-    const text = readFileSync(file, "utf8");
+    let text = readFileSync(file, "utf8");
+    if (text.includes('from "./screen"')) text += readFileSync(path.join(path.dirname(file), "screen.tsx"), "utf8");
     return [...text.matchAll(/<ClientMessages\s+namespaces=\{\[([^\]]*)\]\}/g)].flatMap((m) =>
         [...m[1]!.matchAll(/"([^"]+)"/g)].map((n) => n[1]!),
     );

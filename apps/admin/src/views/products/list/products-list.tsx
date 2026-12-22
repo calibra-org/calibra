@@ -812,7 +812,6 @@ export function ProductsList() {
                 formatNumber={(value) => formatNumber(value, locale)}
                 stickyColumns={ui.columnPinning}
                 onColumnPinningChange={ui.setColumnPinning}
-                skeletonColumnWidths={[2, 1, 2, 6, 3, 3, 3, 3, 2, 3, 1]}
                 bulkActions={(bulk) => (
                     <BulkActions selectedIds={bulk.selectedIds} onClear={bulk.clearSelection} onTrashTab={onlyTrashed} />
                 )}

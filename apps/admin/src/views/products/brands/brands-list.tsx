@@ -14,6 +14,7 @@ import { cn } from "#/lib/utils";
 
 import { SortHeader } from "../_shared/sort-header";
 import { workbenchListClass, workbenchScrollClass } from "../_shared/workbench-layout";
+import { useWorkbenchLoading, WorkbenchLoadingColumns, WorkbenchLoadingRows } from "../_shared/workbench-loading";
 import { SlugChip } from "../_taxonomy-shared/slug-chip";
 import {
     WorkbenchEmptyList,
@@ -27,7 +28,18 @@ import {
 
 import type { BrandFilterMode, BrandSortKey, BrandsStats } from "./brands-view";
 
+/** The real row's cells, for the loading rows. */
+const ROW_CELLS = [
+    "w-10 ps-4 pe-2",
+    "max-w-0 px-3",
+    "hidden max-w-0 px-3 sm:table-cell",
+    "px-3 text-end",
+    "w-px whitespace-nowrap ps-2 pe-4 text-end",
+];
+
 interface BrandsListProps {
+    /** The first load: the header over loading rows, as many as the list held last time. */
+    isLoading: boolean;
     rows: AdminBrand[];
     visibleRows: AdminBrand[];
     selectedId: number | null;
@@ -56,6 +68,7 @@ interface BrandsListProps {
  * (or a placeholder when none is set).
  */
 export function BrandsList({
+    isLoading,
     rows,
     visibleRows,
     selectedId,
@@ -82,12 +95,18 @@ export function BrandsList({
     const tToolbar = useTranslations("Brands.toolbar");
     const tTable = useTranslations("Brands.table");
     const tBulk = useTranslations("Brands.bulk");
+    const {
+        headRef,
+        rows: loadingRows,
+        widths,
+    } = useWorkbenchLoading(isLoading, search.length > 0 || filter !== "all", rows.length);
+    const shownRows = isLoading ? loadingRows : visibleRows.length;
     const allVisibleSelected = visibleRows.length > 0 && visibleRows.every((row) => selectedIds.has(row.id));
 
-    const filters: { key: BrandFilterMode; label: string; count: number }[] = [
-        { key: "all", label: tToolbar("filters.all"), count: stats.total },
-        { key: "withProducts", label: tToolbar("filters.withProducts"), count: stats.withProducts },
-        { key: "empty", label: tToolbar("filters.empty"), count: stats.empty },
+    const filters: { key: BrandFilterMode; label: string; count: number | undefined }[] = [
+        { key: "all", label: tToolbar("filters.all"), count: isLoading ? undefined : stats.total },
+        { key: "withProducts", label: tToolbar("filters.withProducts"), count: isLoading ? undefined : stats.withProducts },
+        { key: "empty", label: tToolbar("filters.empty"), count: isLoading ? undefined : stats.empty },
     ];
 
     return (
@@ -116,20 +135,23 @@ export function BrandsList({
                 onDelete={onBulkDelete}
             />
 
-            {visibleRows.length === 0 ? (
-                <EmptyList
-                    hasSearch={search.length > 0 || filter !== "all"}
-                    totalBrands={rows.length}
-                    onClear={() => {
-                        onSearchChange("");
-                        onFilterChange("all");
-                    }}
-                />
+            {(isLoading ? loadingRows : visibleRows.length) === 0 ? (
+                <div className={cn("contents", isLoading && "invisible")}>
+                    <EmptyList
+                        hasSearch={search.length > 0 || filter !== "all"}
+                        totalBrands={rows.length}
+                        onClear={() => {
+                            onSearchChange("");
+                            onFilterChange("all");
+                        }}
+                    />
+                </div>
             ) : (
                 <div className={workbenchScrollClass}>
-                    <table className="w-full text-ui">
+                    <table className={cn("w-full text-ui", widths !== undefined && "table-fixed")}>
+                        <WorkbenchLoadingColumns widths={widths} />
                         <thead>
-                            <tr>
+                            <tr ref={headRef}>
                                 <TableHead className="w-10 ps-4 pe-2">
                                     <Checkbox
                                         aria-label={tToolbar("selectAll")}
@@ -162,75 +184,79 @@ export function BrandsList({
                                 </TableHead>
                             </tr>
                         </thead>
-                        {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- delegated row click; each row keeps its focusable name button for keyboard users */}
-                        <tbody onClick={workbenchRowOpen(onSelectRow)}>
-                            {visibleRows.map((row) => {
-                                const isSelected = selectedIds.has(row.id);
-                                const isActive = selectedId === row.id;
-                                const name = row.name[mainLocale] || tTable("untitled");
-                                return (
-                                    <tr
-                                        key={row.id}
-                                        data-row-id={row.id}
-                                        aria-selected={isActive || undefined}
-                                        className={workbenchRowClass(isActive || isSelected)}
-                                    >
-                                        <td className="w-10 ps-4 pe-2">
-                                            <Checkbox
-                                                aria-label={tToolbar("selectRow", { name })}
-                                                checked={isSelected}
-                                                onCheckedChange={() => onToggleSelected(row.id)}
-                                            />
-                                        </td>
-                                        <td className="max-w-0 px-3">
-                                            <div className="flex min-w-0 items-center gap-2.5">
-                                                {/** The logo tile (28px, `object-contain` so wide logos sit whole) yields its width on phones. */}
-                                                <span className="hidden sm:contents">
-                                                    <DataGridCellImage
-                                                        src={row.logoUrl}
-                                                        alt={row.name[mainLocale] ?? ""}
-                                                        size={7}
-                                                    />
-                                                </span>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => onSelectRow(row.id)}
-                                                    title={name}
-                                                    className={workbenchNameButtonClass}
-                                                >
-                                                    {name}
-                                                </button>
-                                            </div>
-                                        </td>
-                                        <td className="hidden max-w-0 px-3 sm:table-cell">
-                                            <SlugChip value={row.slug[mainLocale] ?? ""} />
-                                        </td>
-                                        <td className="px-3 text-end">
-                                            <DataGridCellCount value={row.productCount} locale={locale} />
-                                        </td>
-                                        <td className="w-px whitespace-nowrap ps-2 pe-4 text-end">
-                                            <WorkbenchRowActions
-                                                pinned={isActive}
-                                                editLabel={tTable("editAria", { name })}
-                                                deleteLabel={tTable("deleteAria", { name })}
-                                                onEdit={() => onEdit(row.id)}
-                                                onDelete={() => onDelete(row.id)}
-                                            />
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
+                        {isLoading ? (
+                            <WorkbenchLoadingRows count={loadingRows} cells={ROW_CELLS} />
+                        ) : (
+                            // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- delegated row click; each row keeps its focusable name button for keyboard users
+                            <tbody onClick={workbenchRowOpen(onSelectRow)}>
+                                {visibleRows.map((row) => {
+                                    const isSelected = selectedIds.has(row.id);
+                                    const isActive = selectedId === row.id;
+                                    const name = row.name[mainLocale] || tTable("untitled");
+                                    return (
+                                        <tr
+                                            key={row.id}
+                                            data-row-id={row.id}
+                                            aria-selected={isActive || undefined}
+                                            className={workbenchRowClass(isActive || isSelected)}
+                                        >
+                                            <td className="w-10 ps-4 pe-2">
+                                                <Checkbox
+                                                    aria-label={tToolbar("selectRow", { name })}
+                                                    checked={isSelected}
+                                                    onCheckedChange={() => onToggleSelected(row.id)}
+                                                />
+                                            </td>
+                                            <td className="max-w-0 px-3">
+                                                <div className="flex min-w-0 items-center gap-2.5">
+                                                    {/** The logo tile (28px, `object-contain` so wide logos sit whole) yields its width on phones. */}
+                                                    <span className="hidden sm:contents">
+                                                        <DataGridCellImage
+                                                            src={row.logoUrl}
+                                                            alt={row.name[mainLocale] ?? ""}
+                                                            size={7}
+                                                        />
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => onSelectRow(row.id)}
+                                                        title={name}
+                                                        className={workbenchNameButtonClass}
+                                                    >
+                                                        {name}
+                                                    </button>
+                                                </div>
+                                            </td>
+                                            <td className="hidden max-w-0 px-3 sm:table-cell">
+                                                <SlugChip value={row.slug[mainLocale] ?? ""} />
+                                            </td>
+                                            <td className="px-3 text-end">
+                                                <DataGridCellCount value={row.productCount} locale={locale} />
+                                            </td>
+                                            <td className="w-px whitespace-nowrap ps-2 pe-4 text-end">
+                                                <WorkbenchRowActions
+                                                    pinned={isActive}
+                                                    editLabel={tTable("editAria", { name })}
+                                                    deleteLabel={tTable("deleteAria", { name })}
+                                                    onEdit={() => onEdit(row.id)}
+                                                    onDelete={() => onDelete(row.id)}
+                                                />
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        )}
                     </table>
                 </div>
             )}
 
-            <WorkbenchFooterCount total={rows.length}>
-                {visibleRows.length === rows.length
-                    ? t("footerCount.total", { total: formatNumber(rows.length, locale) })
+            <WorkbenchFooterCount total={isLoading ? loadingRows : rows.length}>
+                {shownRows === (isLoading ? loadingRows : rows.length)
+                    ? t("footerCount.total", { total: formatNumber(isLoading ? loadingRows : rows.length, locale) })
                     : t("footerCount.partial", {
-                          visible: formatNumber(visibleRows.length, locale),
-                          total: formatNumber(rows.length, locale),
+                          visible: formatNumber(shownRows, locale),
+                          total: formatNumber(isLoading ? loadingRows : rows.length, locale),
                       })}
             </WorkbenchFooterCount>
         </div>

@@ -48,7 +48,7 @@ export const workbenchNameButtonClass =
     "block max-w-full truncate rounded-sm text-start font-medium text-foreground outline-none underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring";
 
 interface WorkbenchListHeaderProps<K extends string> {
-    tabs?: readonly { key: K; label: string; count: number }[];
+    tabs?: readonly { key: K; label: string; count: number | undefined }[];
     filter?: K;
     onFilterChange?: (next: K) => void;
     filtersLabel?: string;

@@ -690,7 +690,6 @@ export function ReviewsList() {
                     },
                 }}
                 formatNumber={(value) => formatNumber(value, locale)}
-                skeletonColumnWidths={[1, 3, 4, 2, 6, 2, 2, 2, 1]}
                 bulkActions={(bulk) => (
                     <BulkActions selectedIds={bulk.selectedIds} onClear={bulk.clearSelection} tabStatus={status} />
                 )}

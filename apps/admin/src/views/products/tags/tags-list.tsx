@@ -19,12 +19,24 @@ import { cn } from "#/lib/utils";
 
 import { SortHeader } from "../_shared/sort-header";
 import { workbenchListClass, workbenchScrollClass } from "../_shared/workbench-layout";
+import { useWorkbenchLoading, WorkbenchLoadingColumns, WorkbenchLoadingRows } from "../_shared/workbench-loading";
 import { SlugChip } from "../_taxonomy-shared/slug-chip";
 import { WorkbenchEmptyList, workbenchRowOpen } from "../_taxonomy-shared/workbench-list-parts";
 
 import type { TagFilterMode, TagSortKey, TagsStats } from "./tags-view";
 
+/** The real row's cells, for the loading rows. */
+const ROW_CELLS = [
+    "w-10 ps-4 pe-2",
+    "max-w-0 px-3",
+    "hidden max-w-0 px-3 sm:table-cell",
+    "px-3 text-end",
+    "w-px whitespace-nowrap pe-4 ps-2 text-end",
+];
+
 interface TagsListProps {
+    /** The first load: the header over loading rows, as many as the list held last time. */
+    isLoading: boolean;
     rows: AdminTag[];
     visibleRows: AdminTag[];
     selectedId: number | null;
@@ -53,6 +65,7 @@ interface TagsListProps {
  * row clicks without an extra round of mounting and so bulk operations live in one place.
  */
 export function TagsList({
+    isLoading,
     rows,
     visibleRows,
     selectedId,
@@ -79,12 +92,17 @@ export function TagsList({
     const tToolbar = useTranslations("Tags.toolbar");
     const tTable = useTranslations("Tags.table");
     const tBulk = useTranslations("Tags.bulk");
+    const {
+        headRef,
+        rows: loadingRows,
+        widths,
+    } = useWorkbenchLoading(isLoading, search.length > 0 || filter !== "all", rows.length);
     const allVisibleSelected = visibleRows.length > 0 && visibleRows.every((row) => selectedIds.has(row.id));
 
-    const filters: { key: TagFilterMode; label: string; count: number }[] = [
-        { key: "all", label: tToolbar("filters.all"), count: stats.total },
-        { key: "popular", label: tToolbar("filters.popular"), count: stats.popular },
-        { key: "unused", label: tToolbar("filters.unused"), count: stats.unused },
+    const filters: { key: TagFilterMode; label: string; count: number | undefined }[] = [
+        { key: "all", label: tToolbar("filters.all"), count: isLoading ? undefined : stats.total },
+        { key: "popular", label: tToolbar("filters.popular"), count: isLoading ? undefined : stats.popular },
+        { key: "unused", label: tToolbar("filters.unused"), count: isLoading ? undefined : stats.unused },
     ];
 
     return (
@@ -113,20 +131,23 @@ export function TagsList({
                 onDelete={onBulkDelete}
             />
 
-            {visibleRows.length === 0 ? (
-                <EmptyList
-                    hasSearch={search.length > 0 || filter !== "all"}
-                    totalTags={rows.length}
-                    onClear={() => {
-                        onSearchChange("");
-                        onFilterChange("all");
-                    }}
-                />
+            {(isLoading ? loadingRows : visibleRows.length) === 0 ? (
+                <div className={cn("contents", isLoading && "invisible")}>
+                    <EmptyList
+                        hasSearch={search.length > 0 || filter !== "all"}
+                        totalTags={rows.length}
+                        onClear={() => {
+                            onSearchChange("");
+                            onFilterChange("all");
+                        }}
+                    />
+                </div>
             ) : (
                 <div className={workbenchScrollClass}>
-                    <table className="w-full text-ui">
+                    <table className={cn("w-full text-ui", widths !== undefined && "table-fixed")}>
+                        <WorkbenchLoadingColumns widths={widths} />
                         <thead>
-                            <tr>
+                            <tr ref={headRef}>
                                 <TableHead className="w-10 ps-4 pe-2">
                                     <Checkbox
                                         aria-label={tToolbar("selectAll")}
@@ -159,82 +180,91 @@ export function TagsList({
                                 </TableHead>
                             </tr>
                         </thead>
-                        {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- delegated row click; each row keeps its focusable name button for keyboard users */}
-                        <tbody onClick={workbenchRowOpen(onSelectRow)}>
-                            {visibleRows.map((row) => {
-                                const isSelected = selectedIds.has(row.id);
-                                const isActive = selectedId === row.id;
-                                const name = row.name[mainLocale] || tTable("untitled");
-                                return (
-                                    <tr
-                                        key={row.id}
-                                        data-row-id={row.id}
-                                        aria-selected={isActive || undefined}
-                                        className={cn(
-                                            "group/row h-11 cursor-pointer border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:duration-0 [&>td>*]:align-middle",
-                                            isActive || isSelected ? "bg-selected" : "hover:bg-accent",
-                                        )}
-                                    >
-                                        <td className="w-10 ps-4 pe-2">
-                                            <Checkbox
-                                                aria-label={tToolbar("selectRow", { name })}
-                                                checked={isSelected}
-                                                onCheckedChange={() => onToggleSelected(row.id)}
-                                            />
-                                        </td>
-                                        <td className="max-w-0 px-3">
-                                            <button
-                                                type="button"
-                                                onClick={() => onSelectRow(row.id)}
-                                                title={name}
-                                                className="block max-w-full truncate rounded-sm text-start font-medium text-foreground outline-none underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
-                                            >
-                                                {name}
-                                            </button>
-                                        </td>
-                                        <td className="hidden max-w-0 px-3 sm:table-cell">
-                                            <SlugChip value={row.slug[mainLocale] ?? ""} />
-                                        </td>
-                                        <td className="px-3 text-end">
-                                            <DataGridCellCount value={row.productCount} locale={locale} />
-                                        </td>
-                                        <td className="w-px whitespace-nowrap pe-4 ps-2 text-end">
-                                            {/** Row actions stay out of the way until the row is hovered or focused (spec §4.6); touch shows them. */}
-                                            <div
-                                                className={cn(
-                                                    "inline-flex items-center gap-0.5 opacity-0 transition-opacity duration-150 pointer-coarse:opacity-100",
-                                                    "group-focus-within/row:opacity-100 group-hover/row:opacity-100",
-                                                    isActive && "opacity-100",
-                                                )}
-                                            >
-                                                <IconButton
+                        {isLoading ? (
+                            <WorkbenchLoadingRows count={loadingRows} cells={ROW_CELLS} />
+                        ) : (
+                            // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- delegated row click; each row keeps its focusable name button for keyboard users
+                            <tbody onClick={workbenchRowOpen(onSelectRow)}>
+                                {visibleRows.map((row) => {
+                                    const isSelected = selectedIds.has(row.id);
+                                    const isActive = selectedId === row.id;
+                                    const name = row.name[mainLocale] || tTable("untitled");
+                                    return (
+                                        <tr
+                                            key={row.id}
+                                            data-row-id={row.id}
+                                            aria-selected={isActive || undefined}
+                                            className={cn(
+                                                "group/row h-11 cursor-pointer border-border-subtle border-b transition-colors duration-150 last:border-b-0 hover:duration-0 [&>td>*]:align-middle",
+                                                isActive || isSelected ? "bg-selected" : "hover:bg-accent",
+                                            )}
+                                        >
+                                            <td className="w-10 ps-4 pe-2">
+                                                <Checkbox
+                                                    aria-label={tToolbar("selectRow", { name })}
+                                                    checked={isSelected}
+                                                    onCheckedChange={() => onToggleSelected(row.id)}
+                                                />
+                                            </td>
+                                            <td className="max-w-0 px-3">
+                                                <button
                                                     type="button"
-                                                    size="xs"
-                                                    aria-label={tTable("editAria", { name })}
-                                                    onClick={() => onEdit(row.id)}
+                                                    onClick={() => onSelectRow(row.id)}
+                                                    title={name}
+                                                    className="block max-w-full truncate rounded-sm text-start font-medium text-foreground outline-none underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
                                                 >
-                                                    <Pencil aria-hidden="true" />
-                                                </IconButton>
-                                                <IconButton
-                                                    type="button"
-                                                    size="xs"
-                                                    tone="danger"
-                                                    aria-label={tTable("deleteAria", { name })}
-                                                    onClick={() => onDelete(row.id)}
+                                                    {name}
+                                                </button>
+                                            </td>
+                                            <td className="hidden max-w-0 px-3 sm:table-cell">
+                                                <SlugChip value={row.slug[mainLocale] ?? ""} />
+                                            </td>
+                                            <td className="px-3 text-end">
+                                                <DataGridCellCount value={row.productCount} locale={locale} />
+                                            </td>
+                                            <td className="w-px whitespace-nowrap pe-4 ps-2 text-end">
+                                                {/** Row actions stay out of the way until the row is hovered or focused (spec §4.6); touch shows them. */}
+                                                <div
+                                                    className={cn(
+                                                        "inline-flex items-center gap-0.5 opacity-0 transition-opacity duration-150 pointer-coarse:opacity-100",
+                                                        "group-focus-within/row:opacity-100 group-hover/row:opacity-100",
+                                                        isActive && "opacity-100",
+                                                    )}
                                                 >
-                                                    <Trash2 aria-hidden="true" />
-                                                </IconButton>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
+                                                    <IconButton
+                                                        type="button"
+                                                        size="xs"
+                                                        aria-label={tTable("editAria", { name })}
+                                                        onClick={() => onEdit(row.id)}
+                                                    >
+                                                        <Pencil aria-hidden="true" />
+                                                    </IconButton>
+                                                    <IconButton
+                                                        type="button"
+                                                        size="xs"
+                                                        tone="danger"
+                                                        aria-label={tTable("deleteAria", { name })}
+                                                        onClick={() => onDelete(row.id)}
+                                                    >
+                                                        <Trash2 aria-hidden="true" />
+                                                    </IconButton>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        )}
                     </table>
                 </div>
             )}
 
-            <FooterCount visible={visibleRows.length} total={rows.length} locale={locale} t={t} />
+            <FooterCount
+                visible={isLoading ? loadingRows : visibleRows.length}
+                total={isLoading ? loadingRows : rows.length}
+                locale={locale}
+                t={t}
+            />
         </div>
     );
 }

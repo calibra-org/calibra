@@ -13,6 +13,7 @@ import { ListScopeBar, ScopeMedia } from "#/components/list-scope/list-scope-bar
 import { useCouponScopeRecord, useCustomerScopeRecord } from "#/components/list-scope/scope-records";
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { PageHeader } from "#/components/PageHeader";
+import { SubtitleLoading } from "#/components/subtitle-loading";
 import { Button, IconButton } from "#/components/ui/button";
 import {
     buildFilterChips,
@@ -454,7 +455,12 @@ export function OrdersList() {
 
     const renderCard = useCallback((row: Row<AdminOrder>) => <OrderCard order={row.original} locale={locale} />, [locale]);
 
-    const headerSubtitle = data === undefined ? t("loadingTotal") : t("totalOrders", { count: formatNumber(meta.total, locale) });
+    const headerSubtitle =
+        data === undefined ? (
+            <SubtitleLoading label={t("loadingTotal")} sample={t("totalOrders", { count: formatNumber(100, locale) })} />
+        ) : (
+            t("totalOrders", { count: formatNumber(meta.total, locale) })
+        );
 
     const filterChips = useMemo(
         () => buildFilterChips({ q: tv.q, onQChange: tv.setQ, facets, facetValues, onFacetValuesChange: setFacetValues }),
@@ -713,7 +719,6 @@ export function OrdersList() {
                     },
                 }}
                 formatNumber={(value) => formatNumber(value, locale)}
-                skeletonColumnWidths={[1, 2, 2, 2, 3, 2, 2, 2, 1, 1, 2, 2]}
                 bulkActions={(bulk) => <BulkActions selectedIds={bulk.selectedIds} onClear={bulk.clearSelection} />}
             />
 

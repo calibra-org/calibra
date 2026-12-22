@@ -11,7 +11,6 @@ import { Button } from "#/components/ui/button";
 import { CardContent, CardHeader, CardRoot, CardTitle } from "#/components/ui/card";
 import { DataGridCellMoney } from "#/components/ui/data-grid/cells";
 import type { DataTableRowLines } from "#/components/ui/data-grid/types";
-import { Skeleton } from "#/components/ui/skeleton";
 import { Download } from "#/icons";
 import { formatNumber, formatPercent, moneyUnit } from "#/lib/format";
 import { cn } from "#/lib/utils";
@@ -58,7 +57,7 @@ interface ReportTableCardProps<T> extends ReportErrorProps {
 
 /**
  * Card wrapper around {@link DataTable} for report tables: titled header with a CSV export action,
- * per-load skeleton, a totals footer slot, and prev/next pagination driven by the response meta. A
+ * the table's own loading rows, a totals footer slot, and prev/next pagination driven by the response meta. A
  * failed load renders an error with Retry in place of the table, never the "no data" empty state.
  */
 export function ReportTableCard<T>({
@@ -99,9 +98,7 @@ export function ReportTableCard<T>({
                 </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
-                {isLoading ? (
-                    <Skeleton className="h-64 w-full rounded-md" />
-                ) : isError ? (
+                {isError && !isLoading ? (
                     <ReportErrorState onRetry={onRetry} isRetrying={isRetrying} className="h-64" />
                 ) : (
                     <>
@@ -110,6 +107,7 @@ export function ReportTableCard<T>({
                             rows={rows}
                             getRowKey={getRowKey}
                             emptyState={<EmptyState illustration="analytics" intent="no-results" title={t("empty")} />}
+                            isLoading={isLoading}
                             isRefetching={isRefetching}
                             page={meta}
                         />

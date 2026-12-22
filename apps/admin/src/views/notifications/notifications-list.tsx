@@ -24,6 +24,7 @@ import type { FacetedFilterDef } from "#/components/ui/data-grid/types";
 import { toast } from "#/components/ui/toast";
 import { Check, CheckCheck, Mail, Trash2 } from "#/icons";
 import { formatNumber, formatRelativeTime } from "#/lib/format";
+import { useHydrated } from "#/lib/hooks/use-hydrated";
 import { useRouter } from "#/lib/i18n/navigation";
 import { runWithToast } from "#/lib/mutation-toast";
 import { downloadOrderExport } from "#/lib/order-exports/api";
@@ -191,6 +192,8 @@ export function NotificationsList() {
     const clearFilters = useCallback(() => tv.resetFilters({ q: "", tab: "all", kind: [] }), [tv]);
     const meta = list.data?.meta ?? { page: tv.query.page, limit: tv.query.limit, total: 0, lastPage: 1 };
     const unread = counts.data?.unread ?? bell.unread;
+    /** The shell may have the count before this page hydrates; a `disabled` that differs from the server's HTML would stick. */
+    const hydrated = useHydrated();
 
     const renderCard = useCallback(
         (row: Row<AdminNotification>) => <NotificationCard item={row.original} locale={locale} />,
@@ -206,7 +209,7 @@ export function NotificationsList() {
                     <Button
                         variant="outline"
                         size="sm"
-                        disabled={unread === 0 || markAll.isPending}
+                        disabled={(hydrated && unread === 0) || markAll.isPending}
                         onClick={() =>
                             void runWithToast(() => markAll.mutateAsync(), {
                                 success: t("feedback.allRead"),
