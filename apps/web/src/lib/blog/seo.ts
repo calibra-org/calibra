@@ -1,7 +1,16 @@
+import { SHOP_LOCALES } from "@raayti/composer/locales";
 import { postSlugPath } from "@raayti/links";
 import type { StorefrontSchemas } from "@raayti/sdk";
 
-import { absolute, contentLocale, day, localizedPath, type SitemapRow } from "#/lib/content-page/seo";
+import {
+    absolute,
+    contentLocale,
+    day,
+    languageAlternates,
+    localizedPath,
+    localizedRows,
+    type SitemapRow,
+} from "#/lib/content-page/seo";
 import { encodedHref } from "#/lib/routes";
 
 import { publicByline } from "./author";
@@ -104,6 +113,8 @@ export function blogMetadata(input: {
     image?: string | null;
     /** Text after the title of a page past the first («صفحهٔ ۲»). */
     pageLabel?: string | null;
+    /** The languages the shop serves (default: `SHOP_LOCALES`). */
+    locales?: readonly string[];
 }): BlogMetadata {
     const { page, locale } = input;
     const title = page > 1 && input.pageLabel ? `${input.title} – ${input.pageLabel}` : input.title;
@@ -123,7 +134,7 @@ export function blogMetadata(input: {
         const canonical = blogPath(page, locale);
         metadata.metadataBase = new URL(input.baseUrl);
         metadata.alternates.canonical = canonical;
-        metadata.alternates.languages = { fa: blogPath(page, "fa"), en: blogPath(page, "en"), "x-default": blogPath(page, "fa") };
+        metadata.alternates.languages = languageAlternates((lang) => blogPath(page, lang), { has_en: true }, input.locales);
         metadata.openGraph.url = canonical;
     }
     return metadata;
@@ -159,6 +170,8 @@ export function archiveMetadata(input: {
     fallbackDescription?: string | null;
     image?: string | null;
     pageLabel?: string | null;
+    /** The languages the shop serves (default: `SHOP_LOCALES`). */
+    locales?: readonly string[];
 }): BlogMetadata {
     const { kind, archive, page, locale } = input;
     const shown = contentLocale(archive, locale);
@@ -180,12 +193,9 @@ export function archiveMetadata(input: {
     if (archive.noindex) metadata.robots = { index: false, follow: true };
     if (input.baseUrl) {
         const path = (lang: string) => archiveLocalizedPath(kind, archive.slug, page, lang);
-        const languages: Record<string, string> = { fa: path("fa") };
-        if (archive.has_en) languages.en = path("en");
-        languages["x-default"] = languages.fa!;
         metadata.metadataBase = new URL(input.baseUrl);
         metadata.alternates.canonical = path(shown);
-        metadata.alternates.languages = languages;
+        metadata.alternates.languages = languageAlternates(path, archive, input.locales);
         metadata.openGraph.url = path(shown);
     }
     return metadata;
@@ -207,6 +217,8 @@ export function postMetadata(input: {
     image?: string | null;
     /** The shop's name: a byline that is not a person's name ({@link publicByline}) is left out of `article:author`. */
     shopName?: string;
+    /** The languages the shop serves (default: `SHOP_LOCALES`). */
+    locales?: readonly string[];
 }): BlogMetadata {
     const { post, locale } = input;
     const byline = publicByline(post.author_name, input.shopName ?? "");
@@ -233,13 +245,10 @@ export function postMetadata(input: {
     };
     if (post.noindex) metadata.robots = { index: false, follow: true };
     if (input.baseUrl) {
-        const languages: Record<string, string> = { fa: postPath(post.slug, "fa") };
-        if (post.has_en) languages.en = postPath(post.slug, "en");
-        languages["x-default"] = languages.fa!;
         const canonical = postPath(post.slug, shown);
         metadata.metadataBase = new URL(input.baseUrl);
         metadata.alternates.canonical = canonical;
-        metadata.alternates.languages = languages;
+        metadata.alternates.languages = languageAlternates((lang) => postPath(post.slug, lang), post, input.locales);
         metadata.openGraph.url = canonical;
     }
     return metadata;
@@ -471,23 +480,23 @@ export function archiveStructuredData(input: {
 
 /**
  * The blog's `/sitemap.xml` rows: the index, every live, indexable post and the archives the API
- * lists (indexable categories with live posts, tags with at least two), each by its Persian URL plus
- * the English one when it is written in English, with `lastmod`.
+ * lists (indexable categories with live posts, tags with at least two), each in every
+ * language the shop serves and it is written in, with `lastmod`.
  */
-export function blogSitemapRows(sitemap: Schemas["StorefrontPostSitemap"]): SitemapRow[] {
+export function blogSitemapRows(
+    sitemap: Schemas["StorefrontPostSitemap"],
+    locales: readonly string[] = SHOP_LOCALES,
+): SitemapRow[] {
     const rows: SitemapRow[] = [];
     for (const entry of sitemap.entries) {
         const lastmod = day(entry.lastmod);
         if (entry.kind === "index") {
-            rows.push({ loc: absolute(sitemap.base_url, blogPath(1, "fa")), lastmod });
-            rows.push({ loc: absolute(sitemap.base_url, blogPath(1, "en")), lastmod });
+            rows.push(...localizedRows(sitemap.base_url, (locale) => blogPath(1, locale), { has_en: true }, lastmod, locales));
         } else if (entry.kind === "post") {
-            rows.push({ loc: absolute(sitemap.base_url, postPath(entry.slug, "fa")), lastmod });
-            if (entry.has_en) rows.push({ loc: absolute(sitemap.base_url, postPath(entry.slug, "en")), lastmod });
+            rows.push(...localizedRows(sitemap.base_url, (locale) => postPath(entry.slug, locale), entry, lastmod, locales));
         } else {
             const path = (locale: string) => archiveLocalizedPath(entry.kind as ArchiveKind, entry.slug, 1, locale);
-            rows.push({ loc: absolute(sitemap.base_url, path("fa")), lastmod });
-            if (entry.has_en) rows.push({ loc: absolute(sitemap.base_url, path("en")), lastmod });
+            rows.push(...localizedRows(sitemap.base_url, path, entry, lastmod, locales));
         }
     }
     return rows;

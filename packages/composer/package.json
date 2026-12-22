@@ -21,6 +21,10 @@
             "types": "./dist/registry.d.ts",
             "import": "./dist/registry.js"
         },
+        "./locales": {
+            "types": "./dist/locales.d.ts",
+            "import": "./dist/locales.js"
+        },
         "./post": {
             "types": "./dist/post.d.ts",
             "import": "./dist/post.js"

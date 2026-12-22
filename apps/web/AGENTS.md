@@ -277,3 +277,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Shop languages
+
+Every shop is served in Persian only (owner decision, Dec 2026). The one switch is `SHOP_LOCALES` in `@raayti/composer/locales`: routing, the language switch, hreflang, the sitemap, the designer's language toggle and translations view, the publish checks and links in messages all read it. Stored English text, the `en` message files and the translations view stay, so adding `"en"` there turns it back on. Never hardcode a language list or an `/en` prefix; use `SHOP_LOCALES`, `SHOP_IS_MULTILINGUAL` or `shopPathPrefix()`. The dashboard's own interface language is separate and unaffected.

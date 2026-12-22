@@ -1,10 +1,10 @@
-import type { Issue, TextLocale } from "@raayti/composer";
+import { type Issue, SHOP_LOCALES, type TextLocale } from "@raayti/composer";
 
 /** The pure parts of the page publish dialog (`page-publish.tsx`). */
 
-/** The locales a page's publish checks: Persian, plus English only when the page has an English title. */
-export function publishLocales(title: { en?: string | null }): TextLocale[] {
-    return title.en?.trim() ? ["fa", "en"] : ["fa"];
+/** The languages a page's publish checks: those the shop serves, English only when the page has an English title. */
+export function publishLocales(title: { en?: string | null }, served: readonly TextLocale[] = SHOP_LOCALES): TextLocale[] {
+    return served.filter((locale) => locale !== "en" || Boolean(title.en?.trim()));
 }
 
 /** The section an issue points at (`[…, "zones", zone, index, …]`), from the page body. */

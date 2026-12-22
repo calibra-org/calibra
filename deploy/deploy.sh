@@ -373,7 +373,7 @@ warm() {
             req.on("timeout", () => req.destroy());
             req.on("error", done);
         });
-        (async () => { for (const slug of slugs) for (const path of ["/", "/products", "/en"]) await get(slug, path); })();
+        (async () => { for (const slug of slugs) for (const path of ["/", "/products"]) await get(slug, path); })();
     ' "$domain" $slugs >/dev/null 2>&1 || true
     log "warmed $(echo "$slugs" | wc -l) shop(s)"
 }

@@ -1,3 +1,4 @@
+import { shopPathPrefix } from "@raayti/composer/locales";
 import { DateTime } from "luxon";
 import crypto from "node:crypto";
 
@@ -72,7 +73,7 @@ export const emailVerificationService = {
 
         const shop = await shopIdentity(user.tenantId);
         const origin = await storefrontUrlFor(shop);
-        const localePrefix = user.locale === "en" ? "/en" : "";
+        const localePrefix = shopPathPrefix(user.locale);
         const url = `${origin}${localePrefix}/verify-email?token=${encodeURIComponent(token)}`;
         const deliveries = await messagingService.enqueue({
             type: "email_verification",

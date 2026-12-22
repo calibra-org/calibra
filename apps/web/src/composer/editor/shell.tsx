@@ -2,6 +2,7 @@
 
 import { DirectionProvider } from "@base-ui/react/direction-provider";
 import { Menu as BaseMenu } from "@base-ui/react/menu";
+import { SHOP_IS_MULTILINGUAL, SHOP_LOCALES } from "@raayti/composer/locales";
 import { manifestFor } from "@raayti/composer/registry";
 import {
     CircleHelp,
@@ -396,24 +397,26 @@ function TopBar({
             </div>
             <div className="ms-auto flex min-w-0 items-center gap-0.5 sm:gap-1.5">
                 <DeviceToggle />
-                <fieldset className="hidden items-center rounded-control bg-muted p-0.5 lg:flex">
-                    <legend className="sr-only">{t("contentLocale")}</legend>
-                    {(["fa", "en"] as const).map((locale) => (
-                        <button
-                            key={locale}
-                            type="button"
-                            aria-pressed={contentLocale === locale}
-                            onClick={() => onContentLocale(locale)}
-                            className={cn(
-                                "h-7 rounded-control px-2 text-caption font-bold text-muted-foreground transition-colors",
-                                contentLocale === locale && "bg-surface text-foreground shadow-xs",
-                                FOCUS_RING,
-                            )}
-                        >
-                            {locale === "fa" ? "فا" : "EN"}
-                        </button>
-                    ))}
-                </fieldset>
+                {SHOP_IS_MULTILINGUAL ? (
+                    <fieldset className="hidden items-center rounded-control bg-muted p-0.5 lg:flex">
+                        <legend className="sr-only">{t("contentLocale")}</legend>
+                        {SHOP_LOCALES.map((locale) => (
+                            <button
+                                key={locale}
+                                type="button"
+                                aria-pressed={contentLocale === locale}
+                                onClick={() => onContentLocale(locale)}
+                                className={cn(
+                                    "h-7 rounded-control px-2 text-caption font-bold text-muted-foreground transition-colors",
+                                    contentLocale === locale && "bg-surface text-foreground shadow-xs",
+                                    FOCUS_RING,
+                                )}
+                            >
+                                {locale === "fa" ? "فا" : "EN"}
+                            </button>
+                        ))}
+                    </fieldset>
+                ) : null}
                 <span aria-hidden="true" className="hidden h-6 w-px bg-divider md:inline" />
                 <HistoryButtons />
                 <Tooltip content={t("versions")} side="bottom">
@@ -459,28 +462,35 @@ function TopBar({
                                     <History aria-hidden="true" className="size-4" />
                                     {t("versions")}
                                 </BaseMenu.Item>
-                                {(["fa", "en"] as const).map((locale) => (
+                                {SHOP_IS_MULTILINGUAL ? (
+                                    <>
+                                        {SHOP_LOCALES.map((locale) => (
+                                            <BaseMenu.Item
+                                                key={locale}
+                                                className={cn(menuItem, "lg:hidden", contentLocale === locale && "font-bold")}
+                                                onClick={() => onContentLocale(locale)}
+                                                aria-checked={contentLocale === locale}
+                                            >
+                                                <span aria-hidden="true" className="w-4 text-center text-caption font-bold">
+                                                    {locale === "fa" ? "فا" : "EN"}
+                                                </span>
+                                                {t(locale === "fa" ? "previewFa" : "previewEn")}
+                                            </BaseMenu.Item>
+                                        ))}
+                                        <BaseMenu.Separator className="my-1 h-px bg-divider lg:hidden" />
+                                    </>
+                                ) : null}
+                                {SHOP_IS_MULTILINGUAL ? (
                                     <BaseMenu.Item
-                                        key={locale}
-                                        className={cn(menuItem, "lg:hidden", contentLocale === locale && "font-bold")}
-                                        onClick={() => onContentLocale(locale)}
-                                        aria-checked={contentLocale === locale}
+                                        className={menuItem}
+                                        onClick={() => openTranslations({ sectionId: null })}
+                                        data-testid="composer-translations-page"
                                     >
-                                        <span aria-hidden="true" className="w-4 text-center text-caption font-bold">
-                                            {locale === "fa" ? "فا" : "EN"}
-                                        </span>
-                                        {t(locale === "fa" ? "previewFa" : "previewEn")}
+                                        <Languages aria-hidden="true" className="size-4" />
+                                        {t("translations")}
                                     </BaseMenu.Item>
-                                ))}
-                                <BaseMenu.Separator className="my-1 h-px bg-divider lg:hidden" />
-                                <BaseMenu.Item
-                                    className={menuItem}
-                                    onClick={() => openTranslations({ sectionId: null })}
-                                    data-testid="composer-translations-page"
-                                >
-                                    <Languages aria-hidden="true" className="size-4" />
-                                    {t("translations")}
-                                </BaseMenu.Item>
+                                ) : null}
+
                                 <BaseMenu.Item className={menuItem} onClick={() => ui.setTourOpen(true)}>
                                     <CircleHelp aria-hidden="true" className="size-4" />
                                     {t("tour")}

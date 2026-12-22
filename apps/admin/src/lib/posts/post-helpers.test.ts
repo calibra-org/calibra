@@ -32,11 +32,11 @@ describe("addresses", () => {
         expect(postPath("راهنمای-خرید")).toBe("/blog/راهنمای-خرید");
     });
 
-    it("builds the shopper URL once-encoded, with /en for English, never against a bad origin", () => {
+    it("builds the shopper URL once-encoded, with no prefix for a language the shop does not serve, never against a bad origin", () => {
         expect(storefrontPostUrl("https://volta.example.com/x", "راهنما", "fa")).toBe(
             `https://volta.example.com/blog/${encodeURIComponent("راهنما")}`,
         );
-        expect(storefrontPostUrl("https://volta.example.com", "guide", "en")).toBe("https://volta.example.com/en/blog/guide");
+        expect(storefrontPostUrl("https://volta.example.com", "guide", "en")).toBe("https://volta.example.com/blog/guide");
         expect(storefrontPostUrl("", "guide", "fa")).toBeNull();
         expect(storefrontPostUrl("javascript:alert(1)", "guide", "fa")).toBeNull();
         expect(storefrontPostUrl("not a url", "guide", "fa")).toBeNull();

@@ -11,6 +11,7 @@ import {
     SITE_SCOPE,
     type TemplateManifest,
 } from "@raayti/composer";
+import { SHOP_LOCALES } from "@raayti/composer/locales";
 import { escapeLike, isValidPageSlug, nextFreeSlug, normalizePageSlug, pageSlugProblem, refKey } from "@raayti/links";
 import { DateTime } from "luxon";
 
@@ -95,9 +96,9 @@ export function hasEn(page: ShopPage): boolean {
     return Boolean(translationOf(page, "en")?.title?.trim());
 }
 
-/** The locales the page's publish rules check (placeholders): `fa`, plus `en` with an English title. */
+/** The languages the page's publish rules check (placeholders): those the shop serves, `en` only with an English title. */
 export function titleLocales(page: ShopPage): ("fa" | "en")[] {
-    return hasEn(page) ? ["fa", "en"] : ["fa"];
+    return SHOP_LOCALES.filter((locale) => locale !== "en" || hasEn(page));
 }
 
 /** Old slugs of a page, newest first (the current slug excluded). */

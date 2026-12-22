@@ -31,8 +31,13 @@ describe("page publish model", () => {
     });
 
     test("English is checked only with an English title", () => {
-        assert.deepEqual(publishLocales({}), ["fa"]);
-        assert.deepEqual(publishLocales({ en: "  " }), ["fa"]);
-        assert.deepEqual(publishLocales({ en: "About" }), ["fa", "en"]);
+        const both = ["fa", "en"] as const;
+        assert.deepEqual(publishLocales({}, both), ["fa"]);
+        assert.deepEqual(publishLocales({ en: "  " }, both), ["fa"]);
+        assert.deepEqual(publishLocales({ en: "About" }, both), ["fa", "en"]);
+    });
+
+    test("stored English never blocks a publish while the shop serves only Persian", () => {
+        assert.deepEqual(publishLocales({ en: "About" }), ["fa"]);
     });
 });

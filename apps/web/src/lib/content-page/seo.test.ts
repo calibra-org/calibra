@@ -18,6 +18,8 @@ const page = (over: Partial<SeoPage> = {}): SeoPage => ({
 });
 
 const BASE = "https://shop.example";
+/** The shop with English switched on (`SHOP_LOCALES` is Persian only for now). */
+const BOTH = ["fa", "en"];
 
 describe("page metadata", () => {
     it("returns the plain title (the layout adds the shop once) and an absolute override", () => {
@@ -32,15 +34,20 @@ describe("page metadata", () => {
         assert.equal(pageMetadata({ page: page(), locale: "fa", excerpt: "چکیده", baseUrl: BASE }).description, "چکیده");
     });
 
-    it("is self-canonical with hreflang for both locales", () => {
-        const meta = pageMetadata({ page: page(), locale: "en", excerpt: "", baseUrl: BASE });
+    it("is self-canonical, with hreflang once the shop serves both languages", () => {
+        const meta = pageMetadata({ page: page(), locale: "en", excerpt: "", baseUrl: BASE, locales: BOTH });
         assert.equal(meta.alternates?.canonical, "/en/pages/about");
         assert.deepEqual(meta.alternates?.languages, { fa: "/pages/about", en: "/en/pages/about", "x-default": "/pages/about" });
         assert.equal(meta.metadataBase?.toString(), `${BASE}/`);
     });
 
+    it("names no other language while the shop serves only Persian, even for a page written in English", () => {
+        const meta = pageMetadata({ page: page(), locale: "fa", excerpt: "", baseUrl: BASE });
+        assert.deepEqual(meta.alternates, { canonical: "/pages/about" });
+    });
+
     it("points an English URL of a Persian-only page at the Persian one", () => {
-        const meta = pageMetadata({ page: page({ has_en: false }), locale: "en", excerpt: "", baseUrl: BASE });
+        const meta = pageMetadata({ page: page({ has_en: false }), locale: "en", excerpt: "", baseUrl: BASE, locales: BOTH });
         assert.equal(meta.alternates?.canonical, "/pages/about");
         assert.equal(meta.title, "درباره ما");
         assert.ok(!("en" in (meta.alternates?.languages ?? {})));
@@ -104,14 +111,22 @@ describe("structured data", () => {
 });
 
 describe("sitemap and robots", () => {
+    const SITEMAP = {
+        base_url: BASE,
+        entries: [
+            { slug: "about", has_en: true, lastmod: "2026-11-20T10:00:00Z" },
+            { slug: "شرایط", has_en: false, lastmod: "2026-11-21T10:00:00Z" },
+        ],
+    };
+
+    it("offers search engines no English address while the shop serves only Persian", () => {
+        assert.ok(!sitemapXml(SITEMAP).includes(`${BASE}/en`));
+        assert.ok(sitemapXml(SITEMAP).includes(`<loc>${BASE}/pages/about</loc>`));
+        assert.ok(!robotsTxt(BASE).includes("/en/"));
+    });
+
     it("lists the home page and each live page, English only when it exists", () => {
-        const xml = sitemapXml({
-            base_url: BASE,
-            entries: [
-                { slug: "about", has_en: true, lastmod: "2026-11-20T10:00:00Z" },
-                { slug: "شرایط", has_en: false, lastmod: "2026-11-21T10:00:00Z" },
-            ],
-        });
+        const xml = sitemapXml(SITEMAP, [], BOTH);
         assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
         assert.ok(xml.includes(`<loc>${BASE}/</loc>`));
         assert.ok(xml.includes(`<loc>${BASE}/en/pages/about</loc><lastmod>2026-11-20</lastmod>`));
@@ -120,7 +135,7 @@ describe("sitemap and robots", () => {
     });
 
     it("disallows the personal paths in both locales and points at the sitemap", () => {
-        const text = robotsTxt(BASE);
+        const text = robotsTxt(BASE, BOTH);
         for (const path of [
             "/cart",
             "/en/cart",

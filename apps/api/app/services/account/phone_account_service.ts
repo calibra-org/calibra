@@ -1,5 +1,6 @@
 import hash from "@adonisjs/core/services/hash";
 import db from "@adonisjs/lucid/services/db";
+import { shopPathPrefix } from "@raayti/composer/locales";
 import { DateTime } from "luxon";
 import { randomUUID } from "node:crypto";
 
@@ -261,7 +262,7 @@ export const phoneAccountService = {
     async sendWelcome(user: User, phone: string, email: string | null, firstName: string | null): Promise<void> {
         const shop = await shopIdentity(user.tenantId);
         const origin = await storefrontUrlFor(shop);
-        const localePrefix = user.locale === "en" ? "/en" : "";
+        const localePrefix = shopPathPrefix(user.locale);
         await messagingService.enqueue({
             type: "account_welcome",
             to: { phone, email, locale: user.locale },

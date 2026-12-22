@@ -5,12 +5,13 @@ import {
     type LocalizedText,
     publishIssues,
     type TemplateManifest,
-    type TextLocale,
 } from "@raayti/composer";
 import { coerceLink, normalizePageSlug, PAGES_SEGMENT } from "@raayti/links";
 
 import { pageDocument, type PageTarget, splitView } from "../state/page-target";
 import type { PageSummary } from "../state/store";
+
+import { publishLocales } from "./publish-model";
 
 /**
  * The content-page hints the editor adds to the package's rules (docs/pages.md §4.5, §5.4), pure:
@@ -33,9 +34,11 @@ export interface ExtraHint {
 /** The meta the package's content page rules read (`runHints(…, { contentPage })`). */
 export function contentPageMeta(target: PageTarget): ContentPageMeta {
     const description = (locale: "fa" | "en") => target.meta.seo[locale]?.description ?? "";
-    const seoDescription: LocalizedText = { fa: description("fa"), ...(target.meta.title.en ? { en: description("en") } : {}) };
+    /** Stored English is out of sight while the shop does not serve it: no advice about it either. */
+    const english = publishLocales(target.meta.title).includes("en");
+    const seoDescription: LocalizedText = { fa: description("fa"), ...(english ? { en: description("en") } : {}) };
     return {
-        title: target.meta.title,
+        title: english ? target.meta.title : { fa: target.meta.title.fa },
         seoDescription,
         preset: target.meta.preset,
         displayStatus: target.meta.display_status,
@@ -45,7 +48,7 @@ export function contentPageMeta(target: PageTarget): ContentPageMeta {
 function placeholderHints(doc: DesignDocument, manifest: TemplateManifest, target: PageTarget): ExtraHint[] {
     const page = splitView(doc).page;
     if (!page) return [];
-    const locales: TextLocale[] = target.meta.title.en?.trim() ? ["fa", "en"] : ["fa"];
+    const locales = publishLocales(target.meta.title);
     const out: ExtraHint[] = [];
     for (const issue of publishIssues(pageDocument(target.template, page), manifest, locales)) {
         if (issue.code !== "placeholder_left") continue;

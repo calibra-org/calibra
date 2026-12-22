@@ -231,11 +231,9 @@ test.group("Composer content pages", (group) => {
             blocks: [{ t: "p", runs: [{ text: "⟦english blank⟧" }] }],
         };
         (await savePage(editor, withEn.id, fillFa, enDraft.revision)).assertStatus(200);
-        const blocked = await editor.post(`/api/v1/composer/pages/${withEn.id}/publish`, { base_revision: 2 });
-        blocked.assertStatus(422);
-        const issue = (blocked.body().errors[0].issues as { code: string; params?: { locale?: string } }[])[0]!;
-        assert.equal(issue.code, "placeholder_left");
-        assert.equal(issue.params?.locale, "en");
+        /** Stored English is unseen while shops serve only Persian (`SHOP_LOCALES`), so its blanks never block. */
+        const hiddenEnglish = await editor.post(`/api/v1/composer/pages/${withEn.id}/publish`, { base_revision: 2 });
+        hiddenEnglish.assertStatus(200);
     });
 
     test("publishing a hidden page keeps it hidden unless `show: true`; a same-hash republish is a no-op", async ({

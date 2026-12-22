@@ -5,8 +5,10 @@ import {
     type Issue,
     runHints,
     type SectionInstance,
+    SHOP_LOCALES,
     settingsDefaults,
     type TemplateManifest,
+    type TextLocale,
     pageView,
     sectionPathOf,
 } from "@raayti/composer";
@@ -145,13 +147,18 @@ export function collectHints(
     warnings: readonly Issue[],
     dismissed: ReadonlySet<string>,
     /** A content page's meta (its page-wide rules) and the editor's own extra hints (placeholders, footer links). */
-    extra: { contentPage?: ContentPageMeta; hints?: readonly { sectionId: string; hint: Hint }[] } = {},
+    extra: {
+        contentPage?: ContentPageMeta;
+        hints?: readonly { sectionId: string; hint: Hint }[];
+        /** The languages the shop serves (default: `SHOP_LOCALES`). */
+        locales?: readonly TextLocale[];
+    } = {},
 ): PageHints {
     /** A content page with no English title is Persian-only: "translate this" tips would only nag. */
     const persianOnly = extra.contentPage !== undefined && !extra.contentPage.title.en?.trim();
     const result = runHints(doc, manifest, page, undefined, {
         contentPage: extra.contentPage,
-        ...(persianOnly ? { locales: ["fa"] as const } : {}),
+        locales: persianOnly ? ["fa"] : (extra.locales ?? SHOP_LOCALES),
     });
     const raw = new Map<string, Hint[]>();
     const push = (sectionId: string, hint: Hint) => {

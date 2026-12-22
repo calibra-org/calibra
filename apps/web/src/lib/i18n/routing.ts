@@ -1,19 +1,18 @@
-import { isLocale, type Locale, locales } from "@raayti/shared/i18n";
+import { SHOP_LOCALES } from "@raayti/composer/locales";
+import type { Locale } from "@raayti/shared/i18n";
 import { defineRouting } from "next-intl/routing";
 
-function resolveDefaultLocale(): Locale {
-    const fromEnv = process.env.NEXT_PUBLIC_DEFAULT_LOCALE;
-    return fromEnv && isLocale(fromEnv) ? fromEnv : "fa";
-}
+const locales: readonly Locale[] = SHOP_LOCALES;
 
 /**
- * Locale routing for the storefront. Persian is the default and lives at `/`; English lives under
- * `/en/…` (`localePrefix: "as-needed"`). Browser `Accept-Language` is ignored on purpose — the shop's
+ * Locale routing for the storefront. The languages are the shop's (`SHOP_LOCALES`: Persian
+ * only for now, so `/en/…` is a 404); the first lives at `/`, any other under its prefix
+ * (`localePrefix: "as-needed"`). Browser `Accept-Language` is ignored on purpose — the shop's
  * default wins and the header's locale switch is the only way to change it.
  */
 export const routing = defineRouting({
     locales,
-    defaultLocale: resolveDefaultLocale(),
+    defaultLocale: locales[0]!,
     localePrefix: "as-needed",
     localeDetection: false,
 });

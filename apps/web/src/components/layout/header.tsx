@@ -1,3 +1,4 @@
+import { SHOP_IS_MULTILINGUAL } from "@raayti/composer/locales";
 import { CircleUserRound, ShoppingBag } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 
@@ -52,7 +53,7 @@ export async function Header({ tenant }: { tenant: StorefrontTenant }) {
                     </Link>
                     <SearchBox className="order-last w-full md:order-none md:max-w-2xl md:flex-1" />
                     <div className="ms-auto flex items-center gap-0.5 sm:gap-1">
-                        <LocaleSwitch />
+                        {SHOP_IS_MULTILINGUAL ? <LocaleSwitch /> : null}
                         <Link
                             href={me ? routes.account.overview.generate() : routes.login.generate()}
                             className="hidden h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-foreground transition hover:bg-muted md:flex"

@@ -20,3 +20,4 @@ export * from "./core/contact";
 export * from "./core/rich";
 export * from "./core/page";
 export * from "./core/i18n";
+export * from "./locales";

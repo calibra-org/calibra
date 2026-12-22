@@ -1,3 +1,4 @@
+import { SHOP_IS_MULTILINGUAL } from "@raayti/composer/locales";
 import { useTranslations } from "next-intl";
 import { type ReactNode, Suspense } from "react";
 
@@ -33,9 +34,11 @@ export function Footer({ brand, children }: { brand: ShopBrand; children: ReactN
             <Container>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-divider py-3">
                     <p className="text-caption text-muted-foreground">{t("rights", { name: brand.name })}</p>
-                    <Suspense fallback={null}>
-                        <LocaleSwitch />
-                    </Suspense>
+                    {SHOP_IS_MULTILINGUAL ? (
+                        <Suspense fallback={null}>
+                            <LocaleSwitch />
+                        </Suspense>
+                    ) : null}
                 </div>
             </Container>
         </footer>

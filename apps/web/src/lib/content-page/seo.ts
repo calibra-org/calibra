@@ -1,3 +1,4 @@
+import { SHOP_LOCALES } from "@raayti/composer/locales";
 import { pageSlugPath } from "@raayti/links";
 import type { StorefrontSchemas } from "@raayti/sdk";
 
@@ -20,12 +21,39 @@ export interface PageMetadata {
     title: string | { absolute: string };
     description?: string;
     metadataBase?: URL;
-    alternates?: { canonical: string; languages: Record<string, string> };
+    alternates?: { canonical: string; languages?: Record<string, string> };
     robots?: { index: false; follow: true };
     openGraph: { type: "website"; title: string; description?: string; url?: string; images?: { url: string }[] };
 }
 
 const DEFAULT_LOCALE = "fa";
+
+/**
+ * The hreflang alternates of a page: its address in every language the shop serves and it is written
+ * in, the main one as `x-default`. `undefined` when the shop has a single language (nothing to choose).
+ */
+export function languageAlternates(
+    path: (locale: string) => string,
+    written: { has_en: boolean },
+    locales: readonly string[] = SHOP_LOCALES,
+): Record<string, string> | undefined {
+    if (locales.length < 2) return undefined;
+    const shown = locales.filter((locale) => locale !== "en" || written.has_en);
+    return { ...Object.fromEntries(shown.map((locale) => [locale, path(locale)])), "x-default": path(locales[0]!) };
+}
+
+/** A sitemap row per language the shop serves and the page is written in. */
+export function localizedRows(
+    baseUrl: string,
+    path: (locale: string) => string,
+    written: { has_en: boolean },
+    lastmod: string | null,
+    locales: readonly string[] = SHOP_LOCALES,
+): SitemapRow[] {
+    return locales
+        .filter((locale) => locale !== "en" || written.has_en)
+        .map((locale) => ({ loc: absolute(baseUrl, path(locale)), lastmod }));
+}
 
 /** A locale-less `path` in `locale`: the default locale has no prefix (`/blog`, `/en/blog`). */
 export function localizedPath(path: string, locale: string, defaultLocale: string = DEFAULT_LOCALE): string {
@@ -67,6 +95,8 @@ export function pageMetadata(input: {
     baseUrl: string | null;
     /** The Open Graph image: the page's own (its `og_image` resolved through `refs.media`), else the shop logo. */
     image?: string | null;
+    /** The languages the shop serves (default: `SHOP_LOCALES`). */
+    locales?: readonly string[];
 }): PageMetadata {
     const { page, locale } = input;
     const shown = contentLocale(page, locale);
@@ -87,12 +117,10 @@ export function pageMetadata(input: {
     };
     if (page.noindex) metadata.robots = { index: false, follow: true };
     if (input.baseUrl) {
-        const languages: Record<string, string> = { fa: pagePath(page.slug, "fa") };
-        if (page.has_en) languages.en = pagePath(page.slug, "en");
-        languages["x-default"] = languages.fa!;
+        const languages = languageAlternates((locale) => pagePath(page.slug, locale), page, input.locales);
         const canonical = pagePath(page.slug, shown);
         metadata.metadataBase = new URL(input.baseUrl);
-        metadata.alternates = { canonical, languages };
+        metadata.alternates = { canonical, ...(languages ? { languages } : {}) };
         metadata.openGraph.url = canonical;
     }
     return metadata;
@@ -197,20 +225,20 @@ export interface SitemapRow {
 }
 
 /**
- * The shop's `/sitemap.xml`: the home page in Persian and English, then every live, indexable page
- * (its Persian URL, plus the English one when it has English), absolute on the shop's origin, then
+ * The shop's `/sitemap.xml`: the home page, then every live, indexable page, each in every
+ * language the shop serves and the page is written in, absolute on the shop's origin, then
  * the blog's rows (`blogSitemapRows`, read beside the pages). Catalog URLs are not listed yet
  * (docs/pages.md, Later).
  */
-export function sitemapXml(sitemap: Schemas["StorefrontPageSitemap"], extra: readonly SitemapRow[] = []): string {
-    const rows: SitemapRow[] = [
-        { loc: absolute(sitemap.base_url, "/"), lastmod: null },
-        { loc: absolute(sitemap.base_url, "/en"), lastmod: null },
-    ];
+export function sitemapXml(
+    sitemap: Schemas["StorefrontPageSitemap"],
+    extra: readonly SitemapRow[] = [],
+    locales: readonly string[] = SHOP_LOCALES,
+): string {
+    const rows = localizedRows(sitemap.base_url, (locale) => (locale === "en" ? "/en" : "/"), { has_en: true }, null, locales);
     for (const entry of sitemap.entries) {
         const lastmod = day(entry.lastmod);
-        rows.push({ loc: absolute(sitemap.base_url, pagePath(entry.slug, "fa")), lastmod });
-        if (entry.has_en) rows.push({ loc: absolute(sitemap.base_url, pagePath(entry.slug, "en")), lastmod });
+        rows.push(...localizedRows(sitemap.base_url, (locale) => pagePath(entry.slug, locale), entry, lastmod, locales));
     }
     rows.push(...extra);
     const body = rows
@@ -232,11 +260,11 @@ export const ROBOTS_DISALLOW = [
 ];
 
 /** The shop's `/robots.txt`. */
-export function robotsTxt(baseUrl: string): string {
+export function robotsTxt(baseUrl: string, locales: readonly string[] = SHOP_LOCALES): string {
     const lines = [
         "User-agent: *",
         "Allow: /",
-        ...ROBOTS_DISALLOW.flatMap((path) => [`Disallow: ${path}`, `Disallow: /en${path}`]),
+        ...ROBOTS_DISALLOW.flatMap((path) => [`Disallow: ${path}`, ...(locales.includes("en") ? [`Disallow: /en${path}`] : [])]),
         "Disallow: /__editor",
         "Disallow: /api",
         "",

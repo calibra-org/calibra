@@ -23,6 +23,8 @@ import {
 } from "./seo";
 
 const BASE = "https://shop.example";
+/** The shop with English switched on (`SHOP_LOCALES` is Persian only for now). */
+const BOTH = ["fa", "en"];
 const SLUG = "راهنمای-خرید";
 const ENCODED = encodeURIComponent(SLUG);
 
@@ -95,10 +97,10 @@ describe("post metadata", () => {
     });
 
     it("is self-canonical in the locale its text is in, with hreflang only for written languages", () => {
-        const persianOnly = postMetadata({ post: post(), locale: "en", baseUrl: BASE });
+        const persianOnly = postMetadata({ post: post(), locale: "en", baseUrl: BASE, locales: BOTH });
         assert.equal(persianOnly.alternates.canonical, `/blog/${ENCODED}`);
         assert.deepEqual(persianOnly.alternates.languages, { fa: `/blog/${ENCODED}`, "x-default": `/blog/${ENCODED}` });
-        const both = postMetadata({ post: post({ has_en: true }), locale: "en", baseUrl: BASE });
+        const both = postMetadata({ post: post({ has_en: true }), locale: "en", baseUrl: BASE, locales: BOTH });
         assert.equal(both.alternates.canonical, `/en/blog/${ENCODED}`);
         assert.equal(both.alternates.languages?.en, `/en/blog/${ENCODED}`);
         assert.equal(both.metadataBase?.toString(), `${BASE}/`);
@@ -114,7 +116,7 @@ describe("post metadata", () => {
 
 describe("blog list metadata", () => {
     it("is canonical at /blog for page 1 and at /blog/page/n after it", () => {
-        const first = blogMetadata({ page: 1, locale: "fa", baseUrl: BASE, title: "مجله" });
+        const first = blogMetadata({ page: 1, locale: "fa", baseUrl: BASE, title: "مجله", locales: BOTH });
         assert.equal(first.alternates.canonical, "/blog");
         assert.deepEqual(first.alternates.languages, { fa: "/blog", en: "/en/blog", "x-default": "/blog" });
         const third = blogMetadata({ page: 3, locale: "en", baseUrl: BASE, title: "Blog", pageLabel: "Page 3" });
@@ -319,6 +321,7 @@ describe("archive metadata", () => {
             page: 1,
             locale: "fa",
             baseUrl: BASE,
+            locales: BOTH,
             title: "موبایل",
         });
         assert.equal(first.title, "موبایل");
@@ -367,6 +370,7 @@ describe("archive metadata", () => {
             page: 1,
             locale: "en",
             baseUrl: BASE,
+            locales: BOTH,
             title: "Tag: آیفون",
             fallbackDescription: "Posts tagged آیفون",
         });
@@ -378,6 +382,7 @@ describe("archive metadata", () => {
             page: 2,
             locale: "en",
             baseUrl: BASE,
+            locales: BOTH,
             title: "Tag: iPhone",
         });
         assert.equal(english.alternates.canonical, "/en/blog/tag/iphone/page/2");
@@ -450,18 +455,26 @@ describe("archive JSON-LD", () => {
 });
 
 describe("blog sitemap rows", () => {
+    const SITEMAP: Parameters<typeof blogSitemapRows>[0] = {
+        base_url: BASE,
+        entries: [
+            { kind: "index", slug: "", has_en: false, lastmod: "2026-12-01T08:00:00Z" },
+            { kind: "post", slug: SLUG, has_en: false, lastmod: "2026-12-01T08:00:00Z" },
+            { kind: "post", slug: "en-post", has_en: true, lastmod: "2026-11-02T08:00:00Z" },
+            { kind: "category", slug: CATEGORY, has_en: false, lastmod: "2026-12-01T08:00:00Z" },
+            { kind: "category", slug: "guides", has_en: true, lastmod: "2026-11-30T08:00:00Z" },
+            { kind: "tag", slug: "iphone", has_en: false, lastmod: "2026-12-01T08:00:00Z" },
+        ],
+    };
+
+    it("lists Persian addresses only while the shop serves only Persian", () => {
+        const rows = blogSitemapRows(SITEMAP);
+        assert.equal(rows.length, SITEMAP.entries.length);
+        assert.ok(rows.every((row) => !row.loc.startsWith(`${BASE}/en`)));
+    });
+
     it("lists the index in both locales, posts and archives (English only when written)", () => {
-        const rows = blogSitemapRows({
-            base_url: BASE,
-            entries: [
-                { kind: "index", slug: "", has_en: false, lastmod: "2026-12-01T08:00:00Z" },
-                { kind: "post", slug: SLUG, has_en: false, lastmod: "2026-12-01T08:00:00Z" },
-                { kind: "post", slug: "en-post", has_en: true, lastmod: "2026-11-02T08:00:00Z" },
-                { kind: "category", slug: CATEGORY, has_en: false, lastmod: "2026-12-01T08:00:00Z" },
-                { kind: "category", slug: "guides", has_en: true, lastmod: "2026-11-30T08:00:00Z" },
-                { kind: "tag", slug: "iphone", has_en: false, lastmod: "2026-12-01T08:00:00Z" },
-            ],
-        });
+        const rows = blogSitemapRows(SITEMAP, BOTH);
         assert.deepEqual(
             rows.map((row) => row.loc),
             [

@@ -47,7 +47,7 @@
                             },
                             {
                                 "group": ["@raayti/composer", "@raayti/composer/bazaar", "@raayti/composer/registry"],
-                                "message": "The admin imports only the pure @raayti/composer/post subpath; the package root, /bazaar and /registry are storefront Composer code (zod schemas, template manifests) that must not reach the panel bundle."
+                                "message": "The admin imports only the pure @raayti/composer/post and /locales subpaths; the package root, /bazaar and /registry are storefront Composer code (zod schemas, template manifests) that must not reach the panel bundle."
                             }
                         ]
                     }

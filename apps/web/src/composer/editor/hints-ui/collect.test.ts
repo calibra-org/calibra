@@ -140,13 +140,21 @@ test("a text in one language only adds a gentle translate tip after the section'
         value: { fa: "موبایل" },
     });
     assert.ok(titled.ok);
-    const list = collectHints(titled.doc, BAZAAR_MANIFEST, "home", warnings, new Set()).bySection.get("s_row");
+    const list = collectHints(titled.doc, BAZAAR_MANIFEST, "home", warnings, new Set(), { locales: ["fa", "en"] }).bySection.get(
+        "s_row",
+    );
     assert.deepEqual(
         list?.map((hint) => [hint.id, hint.tone, hint.action?.kind]),
         [
             ["empty_category", "warning", "open_field"],
             ["translation_missing", "tip", "translate"],
         ],
+    );
+    /** A Persian-only shop is never nudged to translate. */
+    const single = collectHints(titled.doc, BAZAAR_MANIFEST, "home", warnings, new Set()).bySection.get("s_row");
+    assert.deepEqual(
+        single?.map((hint) => hint.id),
+        ["empty_category"],
     );
 });
 

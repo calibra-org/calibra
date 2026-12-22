@@ -1,5 +1,6 @@
 import logger from "@adonisjs/core/services/logger";
 import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
+import { shopPathPrefix } from "@raayti/composer/locales";
 import { DateTime } from "luxon";
 
 import { ResourceNotFoundException, ShopperRuleException } from "#exceptions/domain_exceptions";
@@ -172,11 +173,11 @@ export async function unsubscribeByToken(token: string): Promise<ProductAlert | 
 }
 
 function productUrl(origin: string, locale: string, productId: number): string {
-    return `${origin}${locale === "en" ? "/en" : ""}/product/${productId}`;
+    return `${origin}${shopPathPrefix(locale)}/product/${productId}`;
 }
 
 function unsubscribeUrl(origin: string, locale: string, token: string): string {
-    return `${origin}${locale === "en" ? "/en" : ""}/alerts/unsubscribe?token=${token}`;
+    return `${origin}${shopPathPrefix(locale)}/alerts/unsubscribe?token=${token}`;
 }
 
 /**

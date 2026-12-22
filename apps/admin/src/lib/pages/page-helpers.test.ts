@@ -45,9 +45,9 @@ describe("addresses", () => {
         expect(readablePagePath("درباره-ما")).toBe("/pages/درباره-ما");
     });
 
-    it("builds the shopper URL with the slug encoded once and the /en prefix", () => {
+    it("builds the shopper URL with the slug encoded once and no prefix for a language the shop does not serve", () => {
         expect(storefrontPageUrl("https://shop.example/", "about", "fa")).toBe("https://shop.example/pages/about");
-        expect(storefrontPageUrl("https://shop.example", "about", "en")).toBe("https://shop.example/en/pages/about");
+        expect(storefrontPageUrl("https://shop.example", "about", "en")).toBe("https://shop.example/pages/about");
         expect(storefrontPageUrl("https://shop.example", "درباره", "fa")).toBe(
             `https://shop.example/pages/${encodeURIComponent("درباره")}`,
         );
