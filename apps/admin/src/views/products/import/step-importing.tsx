@@ -26,6 +26,8 @@ export interface StepImportingProps {
     importRow: ProductImportRow;
     onFinished: (importRow: ProductImportRow) => void;
     onBackToList: () => void;
+    /** How far the run is, for the browser tab. */
+    onProgress?: (percent: number) => void;
 }
 
 const SLOW_CHUNK_THRESHOLD_MS = 5000;
@@ -37,7 +39,7 @@ const POLLING_INTERVAL_MS = 1500;
  * permission prompt on entry. Calls `onFinished(row)` once a terminal event lands so the wizard
  * jumps to Step 4.
  */
-export function StepImporting({ importRow, onFinished, onBackToList }: StepImportingProps): React.JSX.Element {
+export function StepImporting({ importRow, onFinished, onBackToList, onProgress }: StepImportingProps): React.JSX.Element {
     const t = useTranslations("ProductsImport.importing");
     const locale = useLocale() as Locale;
     const shop = useShopSlug();
@@ -220,6 +222,7 @@ export function StepImporting({ importRow, onFinished, onBackToList }: StepImpor
     }, [importRow.id, locale, shop]);
 
     const percent = row.total_rows === 0 ? 0 : Math.min(100, Math.round((row.processed_rows / row.total_rows) * 100));
+    useEffect(() => onProgress?.(percent), [onProgress, percent]);
 
     return (
         <article className="rounded-lg border bg-card text-card-foreground">

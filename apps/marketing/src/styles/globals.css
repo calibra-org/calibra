@@ -428,3 +428,10 @@
         color: hsl(var(--foreground));
     }
 }
+
+/* Selected text is tinted with the brand's violet. Translucent, so it reads on a light page, a dark one and a filled card. */
+@layer base {
+    ::selection {
+        background-color: hsl(var(--violet-9) / 0.28);
+    }
+}

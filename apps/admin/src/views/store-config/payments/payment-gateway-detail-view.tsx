@@ -1,6 +1,8 @@
 "use client";
 
+import { useTabTitle } from "@raayti/panel-kit/tab";
 import type { Locale } from "@raayti/shared/i18n";
+import { titleParts, titleValue } from "@raayti/shared/tab";
 import { useLocale, useTranslations } from "next-intl";
 import { Controller, type UseFormReturn, useForm } from "react-hook-form";
 
@@ -242,6 +244,8 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
               ]),
         reportItem,
     ];
+
+    useTabTitle(titleParts(titleValue(title, locale), t("resource")));
 
     let statusBadge: { tone: StatusTone; label: string };
     if (isStub) statusBadge = { tone: "neutral", label: paymentsT("stub.badge") };

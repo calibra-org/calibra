@@ -1,6 +1,7 @@
 "use client";
 
 import { FillPage, OverlayTarget } from "@raayti/panel-kit";
+import { useTabTitle } from "@raayti/panel-kit/tab";
 import type { Locale } from "@raayti/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -467,6 +468,7 @@ export function OrdersList() {
         if (couponScopeId !== null) return t("scope.coupon.title");
         return t("title");
     })();
+    useTabTitle(scoped ? scopeTitle : null);
     const scopeBack = ((): { href: string; label: string } | undefined => {
         if (customerHref !== undefined) return { href: customerHref, label: t("scope.customer.back") };
         if (couponHref !== undefined) return { href: couponHref, label: t("scope.coupon.back") };

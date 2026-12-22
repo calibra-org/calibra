@@ -1,7 +1,14 @@
+import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
+import { getLocale } from "next-intl/server";
 
 import { AccountLink } from "#/lib/i18n/navigation";
 import { accountRoutes } from "#/lib/routes";
+import { tabMetadataFor } from "#/lib/tab/metadata";
+
+export async function generateMetadata(): Promise<Metadata> {
+    return tabMetadataFor(await getLocale(), "shopNotFound");
+}
 
 /**
  * The one answer for a shop path the person cannot open (`docs/multi-workspace.md` §2.5): an

@@ -1,20 +1,16 @@
-import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { PageHeader } from "#/components/PageHeader";
 import { requireCapability, shopCapabilities } from "#/lib/auth";
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { TemplatesView } from "#/views/templates/templates-view";
 
 interface PageProps {
     params: Promise<{ locale: string; shop: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "Templates" });
-    return { title: t("title") };
-}
+export const generateMetadata = tabMetadata("templates");
 
 /**
  * Online store → Shop template: pick the storefront template the shop renders with. Its own page

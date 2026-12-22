@@ -1,18 +1,14 @@
-import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { PostCategoriesView } from "#/views/posts/categories/post-categories-view";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "PostCategories" });
-    return { title: t("title") };
-}
+export const generateMetadata = tabMetadata("postCategories");
 
 /** Blog → Categories: server shell for the client tree and its `posts.category` sheet. */
 export default async function PostCategoriesPage({ params }: PageProps) {

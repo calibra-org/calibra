@@ -1,17 +1,13 @@
-import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
+import { tabMetadata } from "#/lib/tab/metadata";
 import { MediaView } from "#/views/media";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "Media" });
-    return { title: t("title") };
-}
+export const generateMetadata = tabMetadata("media");
 
 /**
  * Thin server shell for the media workbench. Resolves the locale for next-intl's static

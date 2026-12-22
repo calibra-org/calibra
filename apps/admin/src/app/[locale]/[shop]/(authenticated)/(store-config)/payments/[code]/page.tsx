@@ -1,19 +1,15 @@
-import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 import { requireCapability, shopCapabilities } from "#/lib/auth";
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { PaymentGatewayDetailView } from "#/views/store-config/payments/payment-gateway-detail-view";
 
 interface PageProps {
     params: Promise<{ locale: string; shop: string; code: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "Payments" });
-    return { title: t("title") };
-}
+export const generateMetadata = tabMetadata("payment");
 
 /**
  * Payment-gateway detail screen — thin server shell. Forwards only the route `code`; the

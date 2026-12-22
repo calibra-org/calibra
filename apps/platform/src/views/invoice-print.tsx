@@ -1,5 +1,6 @@
 "use client";
 
+import { useTabFileName } from "@raayti/panel-kit/tab";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect } from "react";
 
@@ -24,6 +25,8 @@ export function InvoicePrintView({ id }: { id: string }) {
     const locale = useLocale();
     const invoice = useInvoice(id);
     const inv = invoice.data;
+    /** The browser names the saved PDF after the title, so it is the bare number, set before printing starts. */
+    useTabFileName(inv?.number ?? null);
 
     useEffect(() => {
         if (!inv) return;

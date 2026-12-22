@@ -1,18 +1,14 @@
 import type { Locale } from "@raayti/shared/i18n";
-import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
+import { tabMetadata } from "#/lib/tab/metadata";
 import { CustomersDetailClient } from "#/views/customers/detail/customers-detail";
 
 interface PageProps {
     params: Promise<{ locale: string; id: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "Customers" });
-    return { title: t("title") };
-}
+export const generateMetadata = tabMetadata("customer");
 
 /**
  * Thin server shell: resolves the locale for next-intl's static optimization and forwards only the

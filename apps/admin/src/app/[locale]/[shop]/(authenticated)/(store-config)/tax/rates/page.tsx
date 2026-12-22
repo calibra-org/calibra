@@ -1,19 +1,15 @@
-import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { requireCapability, shopCapabilities } from "#/lib/auth";
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { TaxRatesView } from "#/views/store-config/tax/tax-rates-view";
 
 interface PageProps {
     params: Promise<{ locale: string; shop: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "Tax.rates" });
-    return { title: t("title") };
-}
+export const generateMetadata = tabMetadata("taxRates");
 
 /** Tax-rates screen — thin server shell around the live, editable {@link TaxRatesView}. */
 export default async function TaxRatesPage({ params }: PageProps) {

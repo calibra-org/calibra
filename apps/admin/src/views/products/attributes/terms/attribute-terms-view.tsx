@@ -1,7 +1,9 @@
 "use client";
 
 import { FillPage, OverlayTarget, useFrozenWhileClosing } from "@raayti/panel-kit";
+import { useTabTitle } from "@raayti/panel-kit/tab";
 import type { Locale } from "@raayti/shared/i18n";
+import { titleParts, titleValue } from "@raayti/shared/tab";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -92,6 +94,8 @@ function AttributeTermsWorkbench({ attribute, initialRows }: AttributeTermsWorkb
     const t = useTranslations("AttributeTerms");
     const tCommon = useTranslations("Common");
     const locale = useLocale() as Locale;
+
+    useTabTitle(titleParts(titleValue(attribute.name[editingLocale] || attribute.code, locale), t("tab")));
 
     const query = useAttributeTermsList({ attributeId: attribute.id, limit: 200 });
     const rows = query.data ?? initialRows;

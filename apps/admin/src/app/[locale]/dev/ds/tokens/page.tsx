@@ -1,6 +1,7 @@
 import { setRequestLocale } from "next-intl/server";
 
 import { Card } from "#/components/ui/card";
+import { tabMetadata } from "#/lib/tab/metadata";
 
 interface SwatchSpec {
     label: string;
@@ -72,6 +73,8 @@ const RADIUS_SCALE = [
     { class: "rounded-xl", label: "xl" },
     { class: "rounded-full", label: "full" },
 ];
+
+export const generateMetadata = tabMetadata("designTokens");
 
 export default async function TokensPage({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;

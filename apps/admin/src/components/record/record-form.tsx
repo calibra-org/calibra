@@ -305,7 +305,7 @@ export function useRecordForm<TValues extends FieldValues>({
     );
 
     const discard = useCallback(() => form.reset(), [form]);
-    const guard = useLeaveGuardController(dirty || holdLeave, { settle: dirty ? undefined : settleLeave });
+    const guard = useLeaveGuardController(dirty || holdLeave, { settle: dirty ? undefined : settleLeave, unsaved: dirty });
     const leave = guard.leave;
 
     const submit = useCallback(

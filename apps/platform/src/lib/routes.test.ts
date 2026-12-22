@@ -5,11 +5,11 @@ import { describe, expect, it } from "vitest";
 
 import { routes } from "./routes";
 
-/** The app directory's pages, as URL templates: route groups dropped, `[id]` kept. */
+/** The app directory's pages, as URL templates: route groups dropped, `[id]` kept. The catch-all is the not-found page, never a link. */
 function pages(dir: string, segments: string[] = []): string[] {
     return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         if (entry.isFile()) return entry.name === "page.tsx" ? [`/${segments.join("/")}`] : [];
-        if (!entry.isDirectory()) return [];
+        if (!entry.isDirectory() || entry.name === "[...rest]") return [];
         const group = entry.name.startsWith("(") && entry.name.endsWith(")");
         return pages(join(dir, entry.name), group ? segments : [...segments, entry.name]);
     });

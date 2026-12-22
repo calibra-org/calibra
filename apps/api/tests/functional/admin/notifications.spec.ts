@@ -1,11 +1,13 @@
 import { test } from "@japa/runner";
 import { DateTime } from "luxon";
 
+import { OrderStatus } from "#enums/order_status";
 import { UserFactory } from "#factories/user_factory";
 import AdminNotification from "#models/admin_notification";
 import InventoryItem from "#models/inventory_item";
 import OrderAddress from "#models/order_address";
 import ProductReview from "#models/product_review";
+import { orderStateMachine } from "#services/order_state_machine";
 import { createTaxableProduct } from "#tests/helpers/cart";
 import { iranRegionId, makeDraftOrder, resetPhase05 } from "#tests/helpers/orders";
 import { TEST_TENANT_ID } from "#tests/helpers/tenant";
@@ -276,6 +278,40 @@ test.group("admin notification producers", (group) => {
         );
         assert.equal(Number(rows[0]?.entityId), Number(order.id));
         assert.equal(rows[0]?.params.customer, "");
+    });
+
+    test("an online order needs attention only once it is paid, and a reader's own never does", async ({ client, assert }) => {
+        const admin = await UserFactory.apply("owner").create();
+        const second = await UserFactory.apply("owner").create();
+        const product = await createTaxableProduct({ regularPrice: 1_000_000 });
+        const place = async (code: string) => {
+            const order = await makeDraftOrder({ productId: Number(product.id), quantity: 1, price: 1_000_000 });
+            await order.merge({ paymentMethodCodeSnapshot: code }).save();
+            const res = await client
+                .post(`/api/v1/admin/orders/${order.id}/status`)
+                .loginAs(admin)
+                .json({ to_status: "pending" });
+            res.assertStatus(200);
+            return order;
+        };
+        const attentionFor = async (reader: typeof admin) => {
+            const res = await client.get(URL).loginAs(reader);
+            res.assertStatus(200);
+            res.assertAgainstApiSpec();
+            return new Map(
+                (res.body().data as { type: string; entity_id: number; attention: boolean }[])
+                    .filter((row) => row.type === "order.placed")
+                    .map((row) => [row.entity_id, row.attention]),
+            );
+        };
+        const cod = await place("cod");
+        const online = await place("zarinpal");
+        assert.deepEqual(Object.fromEntries(await attentionFor(second)), { [Number(cod.id)]: true, [Number(online.id)]: false });
+
+        await online.refresh();
+        await orderStateMachine.transition(online, OrderStatus.Processing, { reason: "paid" });
+        assert.isTrue((await attentionFor(second)).get(Number(online.id)));
+        assert.isFalse((await attentionFor(admin)).get(Number(online.id)), "the reader placed it");
     });
 
     test("an order notification names the customer from the billing address", async ({ client, assert }) => {

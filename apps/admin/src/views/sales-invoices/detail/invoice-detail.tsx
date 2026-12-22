@@ -1,6 +1,8 @@
 "use client";
 
+import { useTabTitle } from "@raayti/panel-kit/tab";
 import type { Locale } from "@raayti/shared/i18n";
+import { titleParts } from "@raayti/shared/tab";
 import { useLocale, useNow, useTranslations } from "next-intl";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
@@ -83,6 +85,12 @@ function InvoiceRecord({ invoice, settings }: { invoice: SalesInvoice; settings:
     const editor = useInvoiceEditor({ invoice, settings });
     const [dialog, setDialog] = useState<InvoiceDialog | null>(null);
     const closed = invoice.state === "paid" || invoice.state === "cancelled";
+    useTabTitle(
+        titleParts(
+            invoiceTitle(invoice, t as never, locale).replace("#", ""),
+            invoice.state === "draft" ? null : t(`status.${invoice.refunded ? "refunded" : invoice.state}`),
+        ),
+    );
     /** Unsaved edits stay on screen while the customer pays, so nothing typed disappears under the member. */
     const readOnly = closed || (invoice.state === "paying" && !editor.dirty);
 

@@ -10,6 +10,7 @@ import { getByName, PRIMITIVES } from "#/design-system/showcase/registry";
 import { ClientMessages } from "#/lib/i18n/client-messages";
 import { AccountLink as Link } from "#/lib/i18n/navigation";
 import { accountRoutes } from "#/lib/routes";
+import { tabMetadata } from "#/lib/tab/metadata";
 
 export async function generateStaticParams() {
     return PRIMITIVES.map((p) => ({ primitive: p.name }));
@@ -18,6 +19,8 @@ export async function generateStaticParams() {
 interface PrimitivePageProps {
     params: Promise<{ locale: string; primitive: string }>;
 }
+
+export const generateMetadata = tabMetadata("designPrimitive");
 
 /**
  * Per-primitive showcase landing page. Renders the primitive's metadata + a sample import snippet

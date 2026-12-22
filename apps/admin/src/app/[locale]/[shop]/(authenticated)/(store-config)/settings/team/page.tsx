@@ -1,19 +1,15 @@
-import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 import { requireCapability, shopCapabilities } from "#/lib/auth";
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { TeamSettings } from "#/views/settings/team/team-settings";
 
 interface PageProps {
     params: Promise<{ locale: string; shop: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "Team" });
-    return { title: t("title") };
-}
+export const generateMetadata = tabMetadata("team");
 
 /** Settings → Team: members, roles and invitations (`team.manage`, admin and up; others get the shop's 404). */
 export default async function TeamSettingsPage({ params }: PageProps) {

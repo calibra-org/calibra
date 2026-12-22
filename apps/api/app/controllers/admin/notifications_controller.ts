@@ -1,7 +1,6 @@
 import type { HttpContext } from "@adonisjs/core/http";
 import db from "@adonisjs/lucid/services/db";
 import type { ModelQueryBuilderContract } from "@adonisjs/lucid/types/model";
-import transmit from "@adonisjs/transmit/services/main";
 import { escapeLike, foldSearchText, SEARCH_DROP, SEARCH_FOLD } from "@raayti/links";
 import vine from "@vinejs/vine";
 import { DateTime } from "luxon";
@@ -9,7 +8,8 @@ import { DateTime } from "luxon";
 import { ResourceNotFoundException } from "#exceptions/domain_exceptions";
 import { withoutField } from "#lib/table_view/without_field";
 import AdminNotification from "#models/admin_notification";
-import { notificationChannel, type NotificationPushEvent } from "#services/notifications/admin_notifier";
+import { notificationChannel, nudgeBells } from "#services/notifications/admin_notifier";
+import { ordersNeedingAttention } from "#services/notifications/order_attention";
 import { orderCustomerLabels } from "#services/notifications/order_customer_label";
 import { currentTenantId } from "#services/tenant_context";
 import { adminNotificationsView } from "#table_views/admin/notifications";
@@ -69,7 +69,9 @@ export default class AdminNotificationsController {
         await this.resolveBlankCustomers(rows);
         const translate = this.translator(ctx);
         const { data } = await collection<unknown>(
-            AdminNotificationTransformer.transform(rows, translate) as Parameters<typeof collection>[0],
+            AdminNotificationTransformer.transform(rows, translate, await this.attention(rows, Number(user.id))) as Parameters<
+                typeof collection
+            >[0],
         );
         return {
             data,
@@ -120,7 +122,7 @@ export default class AdminNotificationsController {
         else if (action === "read") changed = await own().whereNull("read_at").update({ read_at: DateTime.utc().toSQL() });
         else changed = await own().whereNotNull("read_at").update({ read_at: null });
         const updated = Array.isArray(changed) ? Number(changed[0] ?? 0) : Number(changed);
-        if (updated > 0) await this.pushRead(Number(user.id));
+        if (updated > 0) this.pushRead(Number(user.id));
         return { data: { action, updated } };
     }
 
@@ -136,10 +138,13 @@ export default class AdminNotificationsController {
         if (row.readAt === null) {
             row.readAt = DateTime.utc();
             await row.save();
-            await this.pushRead(Number(user.id));
+            this.pushRead(Number(user.id));
         }
         await this.resolveBlankCustomers([row]);
-        return resource(AdminNotificationTransformer.transform(row, this.translator(ctx)) as Parameters<typeof resource>[0]);
+        const attention = await this.attention([row], Number(user.id));
+        return resource(
+            AdminNotificationTransformer.transform(row, this.translator(ctx), attention) as Parameters<typeof resource>[0],
+        );
     }
 
     /** POST /api/v1/admin/notifications/read-all — marks every unread row read; returns how many. */
@@ -150,7 +155,7 @@ export default class AdminNotificationsController {
             .whereNull("read_at")
             .update({ read_at: DateTime.utc().toSQL() });
         const count = Array.isArray(updated) ? Number(updated[0] ?? 0) : Number(updated);
-        if (count > 0) await this.pushRead(Number(user.id));
+        if (count > 0) this.pushRead(Number(user.id));
         return { data: { updated: count } };
     }
 
@@ -171,17 +176,20 @@ export default class AdminNotificationsController {
         }
     }
 
+    /** The orders among `rows` this reader can act on (see {@link ordersNeedingAttention}). */
+    private attention(rows: AdminNotification[], userId: number): Promise<Set<number>> {
+        const ids = rows.filter((row) => row.type === "order.placed" && row.entityId !== null).map((row) => Number(row.entityId));
+        return ordersNeedingAttention(ids, userId);
+    }
+
     private async unreadCount(userId: number): Promise<number> {
         const [row] = await AdminNotification.query().where("user_id", userId).whereNull("read_at").count("* as total");
         return Number((row as unknown as { $extras: { total: string | number } }).$extras.total ?? 0);
     }
 
     /** Lets the admin's other open tabs drop their badge too. */
-    private async pushRead(userId: number) {
-        transmit.broadcast(notificationChannel(currentTenantId(), userId), {
-            type: "read",
-            unread: await this.unreadCount(userId),
-        } satisfies NotificationPushEvent as never);
+    private pushRead(userId: number): void {
+        nudgeBells([userId], "read");
     }
 
     private translator(ctx: HttpContext): NotificationTranslator {

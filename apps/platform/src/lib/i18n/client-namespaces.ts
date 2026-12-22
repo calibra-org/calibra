@@ -26,6 +26,7 @@ export const CONSOLE_SHELL_MESSAGES = [
     "Settings",
     "Shortcuts",
     "Site",
+    "Tab.live",
     "Theme",
     "Toasts",
 ] as const;

@@ -1,6 +1,8 @@
 import { contentShellProps } from "@raayti/panel-kit/content-width";
 import { fillHostClass } from "@raayti/panel-kit/fill-page";
 import { PrimaryActionAudit } from "@raayti/panel-kit/primary-action-audit";
+import type { Locale } from "@raayti/shared/i18n";
+import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { cookies } from "next/headers";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
@@ -13,6 +15,7 @@ import { NavCollapseProvider } from "#/components/nav/nav-collapse-provider";
 import { NAV_STATE_COOKIE, parseNavCookie } from "#/components/nav/nav-state";
 import { SheetsHost } from "#/components/sheets-host";
 import { Sidebar } from "#/components/Sidebar";
+import { TabNews } from "#/components/tab-news";
 import { Topbar } from "#/components/Topbar";
 import { TrialPausedBanner } from "#/components/TrialPausedBanner";
 import { Toaster } from "#/components/ui/toast";
@@ -30,7 +33,14 @@ import { getShopInfo } from "#/lib/shop/server";
 import { ShopProvider } from "#/lib/shop/shop-context";
 import { ShopInfoProvider } from "#/lib/shop/shop-info-context";
 import { getShopSubscription } from "#/lib/shop/subscription";
+import { shopTabMetadata } from "#/lib/tab/shop-title";
 import { ShopUnavailable } from "#/views/shops/shop-unavailable";
+
+/** Every page's tab in this shop carries the shop's name. */
+export async function generateMetadata({ params }: Pick<LayoutProps, "params">): Promise<Metadata> {
+    const { locale, shop } = await params;
+    return shopTabMetadata(locale as Locale, shop);
+}
 
 interface LayoutProps {
     children: ReactNode;
@@ -174,6 +184,7 @@ export default async function ShopShellLayout({ children, params }: LayoutProps)
                                             </div>
                                             <SheetsHost />
                                             <Toaster />
+                                            <TabNews />
                                             {/** Dev-only: warns when a view shows more than one primary button (design-system spec §7.2). */}
                                             <PrimaryActionAudit />
                                         </NavCollapseProvider>

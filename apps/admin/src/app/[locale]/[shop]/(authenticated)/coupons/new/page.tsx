@@ -1,18 +1,14 @@
-import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { CouponEditor } from "#/views/coupons/detail/coupon-editor";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "Coupons.editor" });
-    return { title: t("titleNew") };
-}
+export const generateMetadata = tabMetadata("couponNew");
 
 /**
  * Create-mode editor — same client component as the edit page, with `id={null}` flipping the

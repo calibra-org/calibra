@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { RaaytiLogo } from "#/components/RaaytiLogo";
 import { Link } from "#/lib/i18n/navigation";
 import { routes } from "#/lib/routes";
+
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getTranslations("Tab.page");
+    return { title: t("notFound") };
+}
 
 export default async function NotFound() {
     const t = await getTranslations("NotFound");

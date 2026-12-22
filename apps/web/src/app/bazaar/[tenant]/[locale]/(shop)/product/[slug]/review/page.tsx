@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { setRequestLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { redirect } from "#/lib/i18n/navigation";
@@ -8,7 +8,14 @@ import { productImageSrc } from "#/lib/product-image";
 import { encodedHref, routes } from "#/lib/routes";
 import { ProductReviewView } from "#/templates/bazaar/views/product-review";
 
-export const metadata: Metadata = { robots: { index: false } };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+    const [{ slug }, t] = await Promise.all([params, getTranslations("reviews")]);
+    const resolved = await resolveProduct(decodeURIComponent(slug));
+    return {
+        title: resolved?.product.name ? t("writeTitle", { product: resolved.product.name }) : undefined,
+        robots: { index: false },
+    };
+}
 
 /**
  * `/product/[slug]/review` (bazaar): the full-page review form phones open from the product page.

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTabUnsaved } from "@raayti/panel-kit/tab";
 import { useTranslations } from "next-intl";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 
@@ -30,6 +31,11 @@ export interface LeaveGuardOptions {
      * safe (the post editor's draft saved), and the page then leaves without asking. `false` asks.
      */
     settle?: () => Promise<boolean>;
+    /**
+     * Whether the browser tab shows the unsaved dot; follows `when` by default. The post editor saves
+     * its draft by itself, so its guard is armed for a moment at every pause and the dot would flicker.
+     */
+    unsaved?: boolean;
 }
 
 /** The guard's whole state: its API plus the dialog it drives. */
@@ -93,6 +99,7 @@ function onSentinel(id: string): boolean {
  */
 export function useLeaveGuardController(when: boolean, options: LeaveGuardOptions = {}): LeaveGuardController {
     const id = useId();
+    useTabUnsaved(options.unsaved ?? when);
     const whenRef = useRef(when);
     const settleRef = useRef(options.settle);
     useEffect(() => {

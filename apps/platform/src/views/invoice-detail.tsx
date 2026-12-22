@@ -1,6 +1,9 @@
 "use client";
 
 import { OverlayTarget } from "@raayti/panel-kit";
+import { useTabTitle } from "@raayti/panel-kit/tab";
+import type { Locale } from "@raayti/shared/i18n";
+import { titleParts, titleValue } from "@raayti/shared/tab";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
@@ -62,6 +65,17 @@ export function InvoiceDetailView({ id }: { id: string }) {
     const remind = useSendReminder();
     const [dialog, setDialog] = useState<BillingDialogState>(null);
     const [confirm, setConfirm] = useState<"issue" | "delete" | "reopen" | null>(null);
+
+    const tTab = useTranslations("Tab.live");
+    const loaded = invoice.data;
+    useTabTitle(
+        loaded === undefined || !loaded.number
+            ? null
+            : titleParts(
+                  tTab("invoice", { number: titleValue(loaded.number, locale as Locale) }),
+                  t(`state_${loaded.derived_state}` as "state_open"),
+              ),
+    );
 
     if (invoice.isPending) return <Skeleton className="h-96 w-full rounded-lg" />;
     if (invoice.isError || !invoice.data) {

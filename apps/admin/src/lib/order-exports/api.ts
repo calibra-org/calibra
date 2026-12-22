@@ -3,7 +3,7 @@
 import type { AdminSchemas } from "@raayti/sdk";
 
 import { adminProxyUrl, apiGet } from "#/lib/queries/api-client";
-import { getTransmit } from "#/lib/transmit";
+import { listen } from "#/lib/transmit";
 
 /** One queued orders export, as `GET /orders/exports/:id` returns it. */
 export type OrderExportRow = AdminSchemas["schemas"]["AdminOrderExport"];
@@ -73,25 +73,13 @@ export function streamOrderExport(
     id: number,
     handlers: { onEvent: (event: OrderExportStreamEvent) => void; onOpen?: () => void; onError?: () => void },
 ): () => void {
-    const subscription = getTransmit().subscription(`order-exports/${id}`);
-    let alive = true;
-    const off = subscription.onMessage<OrderExportStreamEvent>((event) => {
-        if (!alive) return;
-        handlers.onEvent(event);
-        if (event.type === "complete" || event.type === "failed") {
-            alive = false;
-            off();
-            void subscription.delete();
-        }
+    const stop = listen<OrderExportStreamEvent>(`order-exports/${id}`, {
+        onMessage: (event) => {
+            handlers.onEvent(event);
+            if (event.type === "complete" || event.type === "failed") stop();
+        },
+        onUp: () => handlers.onOpen?.(),
+        onDown: () => handlers.onError?.(),
     });
-    void subscription
-        .create()
-        .then(() => handlers.onOpen?.())
-        .catch(() => handlers.onError?.());
-    return () => {
-        if (!alive) return;
-        alive = false;
-        off();
-        void subscription.delete();
-    };
+    return stop;
 }

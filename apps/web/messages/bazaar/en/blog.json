@@ -36,7 +36,8 @@
     "preview": {
         "title": "Post preview",
         "notice": "This is a preview of the draft; shoppers do not see it.",
-        "expired": "This preview link is invalid or has expired. Open a new preview from the dashboard."
+        "expired": "This preview link is invalid or has expired. Open a new preview from the dashboard.",
+        "titleOf": "Preview: {title}"
     },
     "body": {
         "table": "Table",

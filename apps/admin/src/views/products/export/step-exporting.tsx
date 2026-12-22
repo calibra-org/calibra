@@ -20,6 +20,8 @@ export interface StepExportingProps {
     exportRow: ProductExportRow;
     onFinished: (row: ProductExportRow, token: string | null) => void;
     onBackToList: () => void;
+    /** How far the run is, for the browser tab. */
+    onProgress?: (percent: number) => void;
 }
 
 const SLOW_CHUNK_THRESHOLD_MS = 5000;
@@ -33,7 +35,7 @@ const POLLING_INTERVAL_MS = 1500;
  * Captures the signed-URL `token` from the runner's `complete` event so Step 3 has it for the
  * download link — the token is never stored on the DB row in plaintext, only its hash.
  */
-export function StepExporting({ exportRow, onFinished, onBackToList }: StepExportingProps): React.JSX.Element {
+export function StepExporting({ exportRow, onFinished, onBackToList, onProgress }: StepExportingProps): React.JSX.Element {
     const t = useTranslations("ProductsExport.exporting");
     const locale = useLocale() as Locale;
     const shop = useShopSlug();
@@ -201,6 +203,7 @@ export function StepExporting({ exportRow, onFinished, onBackToList }: StepExpor
     }, [exportRow.id, locale, shop]);
 
     const percent = row.total_rows === 0 ? 0 : Math.min(100, Math.round((row.processed_rows / row.total_rows) * 100));
+    useEffect(() => onProgress?.(percent), [onProgress, percent]);
 
     return (
         <article className="rounded-lg border bg-card p-6 text-card-foreground">

@@ -8,7 +8,7 @@ import { useEffect } from "react";
 
 import { useShopSlug } from "#/lib/shop/shop-context";
 import { type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
-import { getTransmit } from "#/lib/transmit";
+import { listen } from "#/lib/transmit";
 import type { Paginated } from "#/lib/types";
 
 import { apiGet, apiMutate } from "./api-client";
@@ -283,20 +283,14 @@ export function useNotificationStream(channel: string | undefined, onCreated?: (
     const queryClient = useQueryClient();
     useEffect(() => {
         if (channel === undefined) return;
-        const subscription = getTransmit().subscription(channel);
-        let alive = true;
-        const off = subscription.onMessage<{ type: "created" | "read" }>((event) => {
-            if (!alive) return;
-            void queryClient.invalidateQueries({ queryKey: KEY });
-            if (event.type === "created") onCreated?.();
+        return listen<{ type: "created" | "read"; entity_kind?: string | null; entity_id?: number | null }>(channel, {
+            onMessage: (event) => {
+                void queryClient.invalidateQueries({ queryKey: KEY });
+                if (event.type === "created") onCreated?.();
+            },
+            onUp: (recovered) => {
+                if (recovered) void queryClient.invalidateQueries({ queryKey: KEY });
+            },
         });
-        void subscription.create().catch(() => {
-            /** Falls back to the list query's polling interval. */
-        });
-        return () => {
-            alive = false;
-            off();
-            void subscription.delete();
-        };
     }, [channel, queryClient, onCreated]);
 }

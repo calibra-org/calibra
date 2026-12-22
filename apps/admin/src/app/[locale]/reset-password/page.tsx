@@ -11,6 +11,7 @@ import { TriangleAlert } from "#/icons";
 import { ClientMessages } from "#/lib/i18n/client-messages";
 import { AccountLink as Link } from "#/lib/i18n/navigation";
 import { accountRoutes } from "#/lib/routes";
+import { tabMetadataFor } from "#/lib/tab/metadata";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
@@ -19,8 +20,7 @@ interface PageProps {
 
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
     const [{ locale }, { invite }] = await Promise.all([params, searchParams]);
-    const t = await getTranslations({ locale, namespace: "ResetPassword" });
-    return { title: invite === "1" ? t("inviteTitle") : t("title") };
+    return tabMetadataFor(locale, invite === "1" ? "setPassword" : "resetPassword");
 }
 
 /**

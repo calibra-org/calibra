@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { requireCapability, shopCapabilities } from "#/lib/auth";
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { AiApprovalView } from "#/views/ai/approvals/ai-approval-view";
 import { PLAN_ID_RE } from "#/views/ai/approvals/plan-model";
 
@@ -11,11 +11,7 @@ interface PageProps {
     params: Promise<{ locale: string; shop: string; id: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "ai.approvals" });
-    return { title: t("detail.title") };
-}
+export const generateMetadata = tabMetadata("aiApproval");
 
 /**
  * One approval (`docs/mcp.md` §4.6, §7.3), by its `mpl_…` handle: the API decides who may see it

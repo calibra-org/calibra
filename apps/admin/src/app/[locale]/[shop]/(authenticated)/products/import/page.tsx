@@ -1,18 +1,14 @@
-import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { ImportWizard } from "#/views/products/import/import-wizard";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "ProductsImport" });
-    return { title: t("title") };
-}
+export const generateMetadata = tabMetadata("import");
 
 /**
  * Entry route for the 4-step CSV product importer wizard. The page is a server component (so the

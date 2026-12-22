@@ -76,9 +76,9 @@ function pageExists(href: string): boolean {
  * Pages that intentionally light no link. The print routes (invoice, packing slip) are exempt as
  * print documents; they currently resolve to Orders, which is fine either way. The subscription
  * page is reached only from the trial-ended banner (PLAN 8.6), and the notifications page from the
- * top bar's bell.
+ * top bar's bell; `/x` is the catch-all for a path no page matches.
  */
-const HIDDEN_ROUTES = new Set(["/notifications", "/subscription"]);
+const HIDDEN_ROUTES = new Set(["/notifications", "/subscription", "/x"]);
 
 /** Every link whose longest matching prefix ties for the best, to prove the winner is unique. */
 function bestMatches(pathname: string): string[] {

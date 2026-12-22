@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 import { cookies } from "next/headers";
 
 import { WELCOME_COOKIE } from "#/lib/cookie-names";
 import { ClientMessages } from "#/lib/i18n/client-messages";
 import { decodeWelcome } from "#/lib/signup-handoff";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { DashboardView } from "#/views/dashboard/dashboard-view";
 import { SignupWelcomeBanner } from "#/views/dashboard/signup-welcome-banner";
 
@@ -17,11 +17,7 @@ interface DashboardPageProps extends PageProps {
     searchParams: Promise<{ welcome?: string | string[] }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "Dashboard" });
-    return { title: t("title") };
-}
+export const generateMetadata = tabMetadata("dashboard");
 
 /**
  * Thin server shell: resolves the locale for next-intl's static optimization and forwards into the

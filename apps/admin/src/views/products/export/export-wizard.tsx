@@ -1,5 +1,6 @@
 "use client";
 
+import { useTabJob } from "@raayti/panel-kit/tab";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -8,6 +9,7 @@ import { getExport } from "#/lib/exports/api";
 import type { ProductExportRow, ProductExportScope } from "#/lib/exports/types";
 import { useRouter } from "#/lib/i18n/navigation";
 import { routes } from "#/lib/routes";
+import { useTabJobOf } from "#/lib/tab/job";
 
 import { StepDone } from "./step-done";
 import { StepExporting } from "./step-exporting";
@@ -147,11 +149,16 @@ export function ExportWizard({ initialScope = "filter", initialSelectedIds = [] 
         );
     }, [state, writeQueryId]);
 
+    const [percent, setPercent] = useState(0);
+    const ended = state.step === "done" ? state.exportRow.status : null;
+    useTabJob(useTabJobOf({ running: state.step === "exporting", percent, status: ended, done: "ready" }));
+
     const exportingNode = useMemo(() => {
         if (state.step !== "exporting") return null;
         return (
             <StepExporting
                 exportRow={state.exportRow}
+                onProgress={setPercent}
                 onFinished={(row, token) => setState({ step: "done", exportRow: row, token })}
                 onBackToList={handleBackToList}
             />

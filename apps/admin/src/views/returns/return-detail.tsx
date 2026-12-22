@@ -1,7 +1,9 @@
 "use client";
 
 import { OverlayTarget } from "@raayti/panel-kit/motion";
+import { useTabTitle } from "@raayti/panel-kit/tab";
 import type { Locale } from "@raayti/shared/i18n";
+import { titleParts } from "@raayti/shared/tab";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
@@ -154,6 +156,7 @@ type Pending = { kind: ReturnAction; row: AdminReturnRequest };
  */
 function ReturnRecord({ row }: { row: AdminReturnRequest }) {
     const t = useTranslations("Returns");
+    const tTab = useTranslations("Tab.live");
     const locale = useLocale() as Locale;
     const [pending, setPending] = useState<Pending | null>(null);
     const step = returnNextStep(row.status);
@@ -178,6 +181,8 @@ function ReturnRecord({ row }: { row: AdminReturnRequest }) {
     ]
         .filter((part) => part !== null)
         .join(" · ");
+
+    useTabTitle(titleParts(tTab("return", { number: formatOrderNumber(row.return_number, locale) }), t(`status.${row.status}`)));
 
     return (
         <RecordPage

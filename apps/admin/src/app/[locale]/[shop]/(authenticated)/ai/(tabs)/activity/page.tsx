@@ -1,19 +1,15 @@
-import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 import { requireCapability, shopCapabilities } from "#/lib/auth";
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { AiActivityView } from "#/views/ai/activity/ai-activity-view";
 
 interface PageProps {
     params: Promise<{ locale: string; shop: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "ai.activity" });
-    return { title: t("title") };
-}
+export const generateMetadata = tabMetadata("aiActivity");
 
 /**
  * AI activity (`docs/mcp.md` §2.4, §4.5): what the member's AI connections did (everyone's with

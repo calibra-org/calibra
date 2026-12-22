@@ -26,7 +26,7 @@ apps/admin/
 │   │   │   └── [shop]/
 │   │   │       ├── layout.tsx            # membership check (404 / unavailable page)
 │   │   │       ├── page.tsx              # → /<shop>/dashboard; a bare page path → last shop
-│   │   │       ├── [...rest]/page.tsx    # bare deep paths (`/orders/12`) → last shop, else 404
+│   │   │       ├── (authenticated)/[...rest]/page.tsx # unknown path: 404 inside the shop; a bare deep path (`/orders/12`) → last shop
 │   │   │       └── (authenticated)/      # the shop shell: ShopProvider, sidebar + switcher, top bar
 │   │   └── api/
 │   │       ├── admin/[shop]/[...path]    # BFF: bearer from the cookie, X-Raayti-Tenant from the path
@@ -320,3 +320,16 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Browser tab titles and icon
+
+People keep the panel open in a tab all day, so the tab is part of the UI. The code is `@raayti/shared/tab` (words, icon, the one writer) and `@raayti/panel-kit/tab` (hooks).
+
+- **Shape:** `(news) lead page · {shop}`. The distinct word comes first («درآمد · گزارش»), digits are Persian, no `#`.
+- **Every `page.tsx` names itself:** `export const generateMetadata = tabMetadata("key")` with the words in `Tab.page` (`lib/tab/titles.test.ts` fails otherwise). Server titles never carry a record or a state: metadata is cached with the route.
+- **The view adds what it knows:** `useTabTitle(titleParts(titleValue(name, locale), status))` for a record, `useTabJobOf` / `useTabJob` for a run, `useTabProblem` when work is at risk. The list tabs (`CountTabs`), missing records (`RecordNotFound`) and the unsaved dot (`useLeaveGuardController`) are already wired.
+- **Never write `document.title`** or an icon `<link>` yourself: one controller owns both.
+- **Never put a phone, an email or search text in a title**: tabs are seen over a shoulder and stay in the history.
+- **The mark on the icon** means one thing each: red dot, something arrived; amber ring, a job runs; green tick, it finished while you were away; red square, work is not saved. Nothing blinks.
+- **News** (`components/tab-news.tsx`) is what arrived since the person last looked, not the unread count. Only things someone is waiting on count; an online order counts once it is paid (`attention` on the notification). A support session shows none.
+- **Live updates** go through `listen()` in `lib/transmit.ts`, which reconnects by itself; refetch on `onUp(true)` and poll between `onDown` and `onUp`.

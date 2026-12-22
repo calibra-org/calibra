@@ -16135,6 +16135,8 @@ export interface components {
             /** @description What to open on click: `order`, `product`, `review`, `return`, `product_import`, `product_export`, `order_export`, `ai_grant`, `ai_plan`, `support_ticket`, `support_incident` or `sales_invoice`. */
             entity_kind: string | null;
             entity_id: number | null;
+            /** @description Whether the reader can act on it now. False for an order still waiting for its online payment (it turns true once paid) or placed by the reader; true for every other kind. */
+            attention: boolean;
             /** Format: date-time */
             read_at: string | null;
             /** Format: date-time */

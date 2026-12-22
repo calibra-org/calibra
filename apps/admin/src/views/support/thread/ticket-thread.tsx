@@ -1,6 +1,8 @@
 "use client";
 
+import { useTabAttention, useTabTitle } from "@raayti/panel-kit/tab";
 import type { Locale } from "@raayti/shared/i18n";
+import { titleParts, titleValue } from "@raayti/shared/tab";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
@@ -74,21 +76,30 @@ function TicketRecord({ ticket }: { ticket: SupportTicket }) {
     const composerRef = useRef<SupportEditorHandle | null>(null);
     const topic = meta.data?.topics.find((item) => item.key === ticket.category_key);
     const number = formatOrderNumber(ticket.number, locale);
+    const tTab = useTranslations("Tab.live");
+    useTabTitle(
+        titleParts(
+            tTab("ticket", { number }),
+            ticket.status === "awaiting_you" ? common("status.awaiting_you") : titleValue(ticket.subject, locale),
+        ),
+    );
 
     /**
      * Reading the thread clears its unread dot and sends the read receipt, once per newest message. A
-     * console operator signed in as the member never reads on their behalf.
+     * console operator signed in as the member never reads on their behalf, and a tab left open in the
+     * background reads nothing until someone is back at it.
      */
     const newest = ticket.messages.at(-1)?.id ?? null;
+    const here = useTabAttention();
     const markedFor = useRef<number | null>(null);
     useEffect(() => {
-        if (impersonatedBy !== null) return;
+        if (impersonatedBy !== null || !here) return;
         if (newest === null || markedFor.current === newest) return;
         if (ticket.my_last_read_message_id !== null && ticket.my_last_read_message_id >= newest && !ticket.unread) return;
         markedFor.current = newest;
         markRead.mutate();
         // oxlint-disable-next-line react-hooks/exhaustive-deps -- fires per newest message; the mutation object changes every render
-    }, [newest, ticket.my_last_read_message_id, ticket.unread, impersonatedBy]);
+    }, [newest, ticket.my_last_read_message_id, ticket.unread, impersonatedBy, here]);
 
     const solve = async () => {
         try {

@@ -1,7 +1,14 @@
+import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
+import { getLocale } from "next-intl/server";
 
 import { Link } from "#/lib/i18n/navigation";
 import { routes } from "#/lib/routes";
+import { tabMetadataFor } from "#/lib/tab/metadata";
+
+export async function generateMetadata(): Promise<Metadata> {
+    return tabMetadataFor(await getLocale(), "notFound");
+}
 
 /**
  * A page inside a shop the person is a member of, but cannot open: a record that does not exist, or

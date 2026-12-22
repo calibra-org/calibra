@@ -1,4 +1,5 @@
 import { Flame } from "lucide-react";
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { toCardProduct } from "#/lib/client/card-product";
@@ -7,6 +8,11 @@ import { routes } from "#/lib/routes";
 import { ProductRail } from "#/templates/bazaar/product/product-rail";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
 import { NotFoundView } from "#/templates/bazaar/views/system";
+
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getTranslations("errors");
+    return { title: t("notFoundTitle"), robots: { index: false } };
+}
 
 /**
  * 404 inside the shop chrome (unknown route, product, category, order), with category chips and the

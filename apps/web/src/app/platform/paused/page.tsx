@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 
+import { raaytiIcons } from "#/brand/icons";
 import { BrandMark } from "#/components/layout/brand";
 import { PAUSED_SHOP_HEADER } from "#/lib/tenant/constants";
 import { isProxyMarked, PROXY_MARK_HEADER } from "#/lib/tenant/proxy-mark";
@@ -10,7 +11,7 @@ import type { PausedShop } from "#/lib/tenant/tenant-lookup";
 
 import { PlatformState } from "../platform-state";
 
-export const metadata: Metadata = { title: "موقتاً بسته است" };
+export const metadata: Metadata = { title: "موقتاً بسته است", icons: raaytiIcons };
 
 /**
  * The proxy's paused shop, or `null` when the request did not come through it (a browser asking for

@@ -1,6 +1,8 @@
 "use client";
 
+import { useTabTitle } from "@raayti/panel-kit/tab";
 import type { Locale } from "@raayti/shared/i18n";
+import { titleValue } from "@raayti/shared/tab";
 import { useTranslations } from "next-intl";
 
 import { RecordCard } from "#/components/record/record-card";
@@ -76,6 +78,9 @@ export function CustomersDetailClient({ initialCustomerId, locale }: CustomersDe
 function CustomerRecord({ customer, locale }: { customer: AdminCustomer; locale: Locale }) {
     const t = useTranslations("Customers.detail");
     const header = useCustomerHeader(customer, locale);
+    /** A name only: a tab is seen over a shoulder and kept in the history, so never a phone or an email. */
+    const name = [customer.firstName, customer.lastName].filter(Boolean).join(" ").trim();
+    useTabTitle(name === "" ? null : titleValue(name, locale));
 
     return (
         <CustomerActions customer={customer}>

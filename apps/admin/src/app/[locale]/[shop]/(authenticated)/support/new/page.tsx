@@ -1,18 +1,14 @@
-import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { NewTicketPage } from "#/views/support/new/new-ticket-page";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "Support.new" });
-    return { title: t("title") };
-}
+export const generateMetadata = tabMetadata("ticketNew");
 
 /**
  * «تیکت جدید» (`docs/support.md` §2 "Start flow"): its own page, opened from every entry point

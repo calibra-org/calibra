@@ -1,16 +1,21 @@
 import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale, getLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { getReturn } from "#/lib/account-data";
+import { localDigits } from "#/lib/format";
 import { ShopperHole } from "#/lib/live-hole";
 import { routes } from "#/lib/routes";
 import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountReturnView } from "#/templates/bazaar/views/account-returns";
 
-export async function generateMetadata(): Promise<Metadata> {
-    const t = await getTranslations("returns");
-    return { title: t("title"), robots: { index: false } };
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; id: string }> }): Promise<Metadata> {
+    const [{ id }, t, locale] = await Promise.all([params, getTranslations("returns"), getLocale()]);
+    const row = Number.isFinite(Number(id)) ? await getReturn(Number(id)).catch(() => null) : null;
+    return {
+        title: row ? t("number", { number: localDigits(row.return_number, locale) }) : t("title"),
+        robots: { index: false },
+    };
 }
 
 /** `/account/returns/[id]` (bazaar): one return request. */

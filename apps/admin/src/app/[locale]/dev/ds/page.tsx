@@ -5,6 +5,9 @@ import { Card } from "#/components/ui/card";
 import { getByTier, PRIMITIVES } from "#/design-system/showcase/registry";
 import { AccountLink as Link } from "#/lib/i18n/navigation";
 import { accountRoutes } from "#/lib/routes";
+import { tabMetadata } from "#/lib/tab/metadata";
+
+export const generateMetadata = tabMetadata("designSystem");
 
 export default async function DesignSystemOverviewPage({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;

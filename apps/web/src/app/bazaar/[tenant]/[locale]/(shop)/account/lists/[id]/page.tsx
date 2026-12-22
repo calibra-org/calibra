@@ -9,9 +9,10 @@ import { routes } from "#/lib/routes";
 import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountListView } from "#/templates/bazaar/views/account-lists";
 
-export async function generateMetadata(): Promise<Metadata> {
-    const t = await getTranslations("wishlist");
-    return { title: t("myLists"), robots: { index: false } };
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; id: string }> }): Promise<Metadata> {
+    const [{ id }, t] = await Promise.all([params, getTranslations("wishlist")]);
+    const list = (await getWishlists().catch(() => [])).find((row) => String(row.id) === id);
+    return { title: list?.name || t("myLists"), robots: { index: false } };
 }
 
 /** `/account/lists/[id]` (bazaar): one list's products. */

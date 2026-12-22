@@ -1,18 +1,14 @@
-import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { PagesList } from "#/views/pages/list/pages-list";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "Pages" });
-    return { title: t("title") };
-}
+export const generateMetadata = tabMetadata("pages");
 
 /** Online store → Pages: server shell for the client list (header, tabs, table). */
 export default async function PagesPage({ params }: PageProps) {

@@ -2,6 +2,9 @@
 
 import { RadioCard, RadioGroup } from "@raayti/panel-kit";
 import { glideIntoView } from "@raayti/panel-kit/glide";
+import { useTabTitle } from "@raayti/panel-kit/tab";
+import type { Locale } from "@raayti/shared/i18n";
+import { titleParts, titleValue } from "@raayti/shared/tab";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -96,6 +99,16 @@ export function SupportTicketView({ id, selfId }: { id: number; selfId: number }
     const composerRef = useRef<ComposerHandle | null>(null);
     const typingAt = useRef(0);
     const typingIn = useRef<"public" | "internal">("public");
+    const tTab = useTranslations("Tab.live");
+    const opened = ticket.data;
+    useTabTitle(
+        opened
+            ? titleParts(
+                  tTab("ticket", { number: ticketNumber(opened.number, locale) }),
+                  titleValue(opened.subject, locale as Locale),
+              )
+            : null,
+    );
     const presence = useSupportPresence(id);
     const beat = presence.mutate;
     const update = useUpdateSupportTicket(id);

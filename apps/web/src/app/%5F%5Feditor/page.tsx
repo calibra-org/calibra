@@ -1,4 +1,5 @@
 import { formatDesignTarget, parseDesignTarget } from "@raayti/shared/composer-target";
+import { absoluteTitle } from "@raayti/shared/tab";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
@@ -8,11 +9,13 @@ import { EDITOR_UI_LOCALE_COOKIE, editorUiLocale } from "#/composer/runtime/edit
 import { getEditorSession } from "#/lib/data";
 import { composerMessages } from "#/lib/i18n/composer-messages";
 
-/** The tab title: the feature's one name ("Shop design"), in the editor's language. */
+/** The tab: "Shop design" and whose shop; `editor/tab.ts` names the open page once the editor runs. */
 export async function generateMetadata(): Promise<Metadata> {
     const locale = editorUiLocale((await cookies()).get(EDITOR_UI_LOCALE_COOKIE)?.value);
     const messages = composerMessages(locale);
-    return { title: (messages.shell as { title?: string } | undefined)?.title ?? "" };
+    const title = (messages.shell as { title?: string } | undefined)?.title ?? "";
+    const session = await getEditorSession();
+    return { title: { absolute: session ? absoluteTitle(locale, title, session.shop_name) : title } };
 }
 
 /**

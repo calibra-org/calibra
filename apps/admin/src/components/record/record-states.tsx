@@ -1,5 +1,6 @@
 "use client";
 
+import { useTabTitle } from "@raayti/panel-kit/tab";
 import { useTranslations } from "next-intl";
 
 import { Button } from "#/components/ui/button";
@@ -24,6 +25,7 @@ export interface RecordNotFoundProps {
  */
 export function RecordNotFound({ resource, backHref, backLabel }: RecordNotFoundProps) {
     const t = useTranslations("RecordPage.notFound");
+    useTabTitle(t("tab", { resource }));
     return (
         <EmptyState
             icon={SearchX}

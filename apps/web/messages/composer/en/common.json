@@ -132,6 +132,9 @@
         "versionLabel": "Version {number}",
         "loadFailed": "The editor didn't load. Check your connection and try again.",
         "retry": "Try again",
-        "backToAdmin": "Back to the admin"
+        "backToAdmin": "Back to the admin",
+        "tab": "Design: {page}",
+        "tabStopped": "Editing stopped",
+        "tabNotSaved": "Not saved"
     }
 }

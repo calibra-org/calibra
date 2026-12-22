@@ -5,6 +5,7 @@ import transmit from "@adonisjs/transmit/services/main";
 import { MEMBER_ROLES, type MemberRole, ROLE_RANK } from "#authz/roles";
 import AdminNotification, { type NotificationParams } from "#models/admin_notification";
 import User from "#models/user";
+import { onCommit } from "#services/cache_invalidation";
 import { maybeTenantContext } from "#services/tenant_context";
 
 /** Every notification kind the panel knows how to render and deep-link. */
@@ -71,8 +72,40 @@ export function notificationChannel(tenantId: bigint | number, userId: bigint | 
 
 /** Live-push payload: a nudge to refetch, never the notification itself (the API stays the source). */
 export interface NotificationPushEvent {
-    type: "created" | "read";
-    unread?: number;
+    /** `changed`: what a listed notification is about moved on (an order got paid). */
+    type: "created" | "read" | "changed";
+}
+
+/**
+ * Nudges these members' bells once the current transaction commits (at once outside one): a nudge
+ * sent earlier makes the panel refetch before the row exists, and it then shows nothing new.
+ */
+export function nudgeBells(userIds: readonly (bigint | number)[], type: NotificationPushEvent["type"]): void {
+    const ctx = maybeTenantContext();
+    if (ctx === undefined || userIds.length === 0) return;
+    const { tenantId } = ctx;
+    onCommit(() => {
+        for (const userId of userIds) {
+            transmit.broadcast(notificationChannel(tenantId, userId), { type } satisfies NotificationPushEvent as never);
+        }
+    }, ctx.trx);
+}
+
+/** Tells everyone whose bell lists this order that it changed. Never throws, like {@link notifyAdmins}. */
+export async function nudgeOrderBells(orderId: bigint | number): Promise<void> {
+    const ctx = maybeTenantContext();
+    if (ctx === undefined) return;
+    try {
+        const rows = await ctx.trx.transaction((client) =>
+            AdminNotification.query({ client })
+                .where("type", "order.placed")
+                .where("entity_id", Number(orderId))
+                .select("user_id"),
+        );
+        nudgeBells([...new Set(rows.map((row) => Number(row.userId)))], "changed");
+    } catch (error) {
+        logger.warn({ err: error, orderId: Number(orderId) }, "admin_notification_nudge_failed");
+    }
 }
 
 /**
@@ -91,11 +124,7 @@ export async function notifyAdmins(input: NotifyInput): Promise<number> {
     if (ctx === undefined) return 0;
     try {
         const recipients = await ctx.trx.transaction((savepoint) => write(savepoint, input));
-        for (const userId of recipients) {
-            transmit.broadcast(notificationChannel(ctx.tenantId, userId), {
-                type: "created",
-            } satisfies NotificationPushEvent as never);
-        }
+        nudgeBells(recipients, "created");
         return recipients.length;
     } catch (error) {
         logger.warn({ err: error, type: input.type }, "admin_notification_write_failed");

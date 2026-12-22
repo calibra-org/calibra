@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { getPostList } from "#/lib/data";
 import { routes } from "#/lib/routes";
 import { EmptyBlog } from "#/templates/bazaar/blog/empty-blog";
 import { Breadcrumbs, Container } from "#/templates/bazaar/ui/layout";
+
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getTranslations("errors");
+    return { title: t("notFoundTitle"), robots: { index: false } };
+}
 
 /**
  * The blog's own 404 (an unknown post, category or tag: the proxy sends every blog miss here): one

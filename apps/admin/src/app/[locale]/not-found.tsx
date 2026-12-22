@@ -1,8 +1,15 @@
+import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
+import { getLocale } from "next-intl/server";
 
 import { RaaytiLogo } from "#/components/RaaytiLogo";
 import { AccountLink } from "#/lib/i18n/navigation";
 import { accountRoutes } from "#/lib/routes";
+import { tabMetadataFor } from "#/lib/tab/metadata";
+
+export async function generateMetadata(): Promise<Metadata> {
+    return tabMetadataFor(await getLocale(), "notFound");
+}
 
 /** Locale-level 404 (a malformed shop slug, an unknown account page) — centred so it reads the same under RTL and LTR. */
 export default function NotFound() {

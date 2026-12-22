@@ -2,6 +2,9 @@
 
 import { OverlayTarget, SegmentedControl, SegmentedControlItem } from "@raayti/panel-kit";
 import { lazyComponent } from "@raayti/panel-kit/lazy-module";
+import { useTabTitle } from "@raayti/panel-kit/tab";
+import type { Locale } from "@raayti/shared/i18n";
+import { titleParts, titleValue } from "@raayti/shared/tab";
 import { useLocale, useTranslations } from "next-intl";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useEffect, useState } from "react";
@@ -111,6 +114,11 @@ export function ShopDetailView({ id }: { id: string }) {
     const [billingDialog, setBillingDialog] = useState<BillingDialogState>(null);
     const openInvoices = useInvoices({ page: 1, tab: "open", limit: 50 }, id);
     const shop = tenant.data;
+    const locale = useLocale() as Locale;
+    const tStatus = useTranslations("Tenants");
+    const closed = { suspended: "statusSuspended", archived: "statusArchived" } as const;
+    const state = shop && shop.status in closed ? tStatus(closed[shop.status as keyof typeof closed]) : null;
+    useTabTitle(shop ? titleParts(titleValue(shop.name, locale), state) : null);
     /**
      * One-shot `?do=pay|invoice` from the command palette: derive the billing dialog it asks for
      * (no effect), and drop the param as soon as the operator opens or closes any dialog.

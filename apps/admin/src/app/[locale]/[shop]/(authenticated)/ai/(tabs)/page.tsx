@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 import { headers } from "next/headers";
 
 import { requireCapability, shopCapabilities } from "#/lib/auth";
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { ConnectGuide, TokenGuide } from "#/views/ai/connect/connect-guide";
 import { mcpServerUrl } from "#/views/ai/connect/connect-snippets";
 import { AiConnectionsView } from "#/views/ai/connections/ai-connections-view";
@@ -12,11 +12,7 @@ interface PageProps {
     params: Promise<{ locale: string; shop: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "ai.connections" });
-    return { title: t("title") };
-}
+export const generateMetadata = tabMetadata("ai");
 
 /**
  * AI apps (`docs/mcp.md` §2.4): the apps and personal tokens connected to this shop. Every member

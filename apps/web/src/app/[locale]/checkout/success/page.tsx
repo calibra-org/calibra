@@ -12,7 +12,7 @@ import { routes } from "#/lib/routes";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("result");
-    return { title: t("successTitle"), robots: { index: false } };
+    return { title: t("successTab"), robots: { index: false } };
 }
 
 type Query = Promise<SuccessQuery>;

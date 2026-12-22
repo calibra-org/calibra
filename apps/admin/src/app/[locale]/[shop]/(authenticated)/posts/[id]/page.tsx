@@ -1,18 +1,14 @@
-import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { PostEditor } from "#/views/posts/editor/post-editor";
 
 interface PageProps {
     params: Promise<{ locale: string; id: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "PostEditor" });
-    return { title: t("metaTitle") };
-}
+export const generateMetadata = tabMetadata("post");
 
 /**
  * One post's editor. The client view loads the post (an id that is not a positive integer shows the

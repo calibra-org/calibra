@@ -1,8 +1,10 @@
 "use client";
 
 import { OverlayTarget } from "@raayti/panel-kit";
+import { useTabTitle } from "@raayti/panel-kit/tab";
 import type { Locale } from "@raayti/shared/i18n";
 import { absoluteHref } from "@raayti/shared/routes";
+import { titleParts, titleValue } from "@raayti/shared/tab";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -190,6 +192,12 @@ function CollectionRecord({ collection, names }: { collection: AdminCollection |
         }
     }, [saved, form, editingLocale]);
     const [slugTouched, setSlugTouched] = useState(collection !== null);
+
+    useTabTitle(
+        collection === null
+            ? t("tabNew")
+            : titleParts(titleValue(collectionTitle(collection, mainLocale), locale), t("resource")),
+    );
 
     const record = useRecordForm({
         form,

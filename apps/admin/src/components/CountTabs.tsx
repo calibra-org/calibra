@@ -1,5 +1,6 @@
 "use client";
 
+import { useTabView } from "@raayti/panel-kit/tab";
 import type { Locale } from "@raayti/shared/i18n";
 import type { ReactNode } from "react";
 
@@ -62,6 +63,9 @@ export function CountTabs<K extends string>({
     trailing,
 }: CountTabsProps<K>) {
     const hydrated = useHydrated();
+    const open = tabs.findIndex((tab) => tab.key === value);
+    /** The browser tab names the open view too; the first is the list itself, so it goes unsaid. */
+    useTabView(open > 0 ? (tabs[open]?.label ?? null) : null);
     const counts = useStableCounts<K>(
         Object.fromEntries(tabs.map((tab) => [tab.key, hydrated ? tab.count : undefined])) as Partial<Record<K, number>>,
     );

@@ -1,7 +1,9 @@
 "use client";
 
 import { OverlayTarget } from "@raayti/panel-kit/motion";
+import { useTabTitle } from "@raayti/panel-kit/tab";
 import type { Locale } from "@raayti/shared/i18n";
+import { titleParts } from "@raayti/shared/tab";
 import { useLocale, useTranslations } from "next-intl";
 import { type ComponentType, type ReactNode, type SVGProps, useEffect, useRef, useState } from "react";
 
@@ -208,6 +210,9 @@ function OrderRecord({ order }: { order: AdminOrder }) {
     const router = useRouter();
     const copy = useCopyToClipboard();
     const resend = useResendConfirmation();
+    const tTab = useTranslations("Tab.live");
+    const tStatus = useTranslations("OrderStatus");
+    useTabTitle(titleParts(tTab("order", { number: formatOrderNumber(order.orderNumber, locale) }), tStatus(order.status)));
     const deleteOrder = useDeleteOrder();
     const openPdf = orderPdfSheet.useOpen();
     const channel = useChannelLabel();

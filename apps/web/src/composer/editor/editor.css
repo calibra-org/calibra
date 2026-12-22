@@ -214,3 +214,9 @@
         transition-duration: var(--motion-fade);
     }
 }
+
+@layer base {
+    ::selection {
+        background-color: color-mix(in oklab, var(--color-accent) 28%, transparent);
+    }
+}

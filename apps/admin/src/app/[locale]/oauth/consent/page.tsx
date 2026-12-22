@@ -1,11 +1,11 @@
 import type { Locale } from "@raayti/shared/i18n";
-import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 import { AuthBrand } from "#/components/AuthBrand";
 import { ThemeToggle } from "#/components/ThemeToggle";
 import { fetchStaffMe, requireAccount } from "#/lib/auth";
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { cn } from "#/lib/utils";
 import { CONSENT_REQUEST_RE, type ConsentState, consentErrorKind } from "#/views/ai/consent/consent-model";
 import { loadConsentRequest } from "#/views/ai/consent/consent-request.server";
@@ -16,11 +16,7 @@ interface PageProps {
     searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "ai.consent" });
-    return { title: t("title"), referrer: "no-referrer", robots: { index: false, follow: false } };
-}
+export const generateMetadata = tabMetadata("oauthConsent", { referrer: "no-referrer", robots: { index: false, follow: false } });
 
 function single(value: string | string[] | undefined): string | null {
     return typeof value === "string" && value.length > 0 ? value : null;

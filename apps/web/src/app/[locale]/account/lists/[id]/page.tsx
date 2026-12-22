@@ -13,9 +13,10 @@ import { Link } from "#/lib/i18n/navigation";
 import { ShopperHole } from "#/lib/live-hole";
 import { routes } from "#/lib/routes";
 
-export async function generateMetadata(): Promise<Metadata> {
-    const t = await getTranslations("wishlist");
-    return { title: t("myLists"), robots: { index: false } };
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; id: string }> }): Promise<Metadata> {
+    const [{ id }, t] = await Promise.all([params, getTranslations("wishlist")]);
+    const list = (await getWishlists().catch(() => [])).find((row) => String(row.id) === id);
+    return { title: list?.name || t("myLists"), robots: { index: false } };
 }
 
 /** One list's products with today's price and stock, add to cart, move and remove. */

@@ -1,9 +1,8 @@
-import type { Locale } from "@raayti/shared/i18n";
-import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { PageHeader } from "#/components/PageHeader";
 import { requireCapability, shopCapabilities } from "#/lib/auth";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { DesignPrimaryAction, DesignViewShopAction } from "#/views/settings/design/design-actions";
 import { DesignView } from "#/views/settings/design/design-view";
 
@@ -11,11 +10,7 @@ interface PageProps {
     params: Promise<{ locale: string; shop: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale: locale as Locale, namespace: "Composer.design" });
-    return { title: t("title") };
-}
+export const generateMetadata = tabMetadata("design");
 
 /**
  * Online store → Shop design: the hub for the shop's look. The header's one primary opens the

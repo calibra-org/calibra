@@ -1,20 +1,16 @@
-import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 import { getLastShop, requireAccountMe } from "#/lib/auth";
 import { ClientMessages } from "#/lib/i18n/client-messages";
 import { pendingInvitations } from "#/lib/invitations/server";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { ShopsView } from "#/views/shops/shops-view";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "Shops" });
-    return { title: t("title") };
-}
+export const generateMetadata = tabMetadata("shops");
 
 /** The shop list (`docs/multi-workspace.md` §2.1.1): every shop of the account with its detail, pending invitations, and "Create shop". */
 export default async function ShopsPage({ params }: PageProps) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTabJob } from "@raayti/panel-kit/tab";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -13,6 +14,7 @@ import {
     streamOrderExport,
 } from "#/lib/order-exports/api";
 import { shopStorageKey } from "#/lib/shop/shop-storage";
+import { useTabJobOf } from "#/lib/tab/job";
 
 /** Per-viewer convenience: the export being tracked survives a reload of the orders list. */
 const STORAGE_KEY = "raayti.admin.orders.trackedExport";
@@ -234,6 +236,15 @@ export function useTrackedOrderExport(locale: string): TrackedOrderExport {
         }, POLLING_INTERVAL_MS);
         return () => clearInterval(interval);
     }, [polling, rowId, terminal, locale, announce]);
+
+    useTabJob(
+        useTabJobOf({
+            running: row !== null && !terminal,
+            percent: row === null || row.total_rows === 0 ? 0 : (row.processed_rows / row.total_rows) * 100,
+            status: terminal ? row.status : null,
+            done: "ready",
+        }),
+    );
 
     const canDownload = row !== null && row.status === "completed" && (token !== null || row.is_downloadable);
     return { row, canDownload, track, dismiss, download };

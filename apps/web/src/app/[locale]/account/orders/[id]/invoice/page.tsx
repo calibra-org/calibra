@@ -8,7 +8,7 @@ import { PrintButton } from "#/components/account/print-button";
 import { Price } from "#/components/money";
 import { buttonClass } from "#/components/ui/button";
 import { Notice } from "#/components/ui/misc";
-import { getInvoice, type OrderInvoice } from "#/lib/account-data";
+import { getInvoice, type OrderInvoice, getAccountOrder } from "#/lib/account-data";
 import { snapshotLabels } from "#/lib/cart";
 import { getRegions } from "#/lib/data";
 import { apiError } from "#/lib/errors";
@@ -20,8 +20,13 @@ import { routes } from "#/lib/routes";
 type Params = Promise<{ locale: string; id: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-    const [{ id }, t] = await Promise.all([params, getTranslations("invoice")]);
-    return { title: t("documentTitle", { id }), robots: { index: false } };
+    const [{ id }, t, locale] = await Promise.all([params, getTranslations("invoice"), getLocale()]);
+    const order = Number.isFinite(Number(id)) ? await getAccountOrder(Number(id)).catch(() => null) : null;
+    /** The browser names a saved PDF after the title: the order's own number, never the address's id. */
+    return {
+        title: order ? t("documentTitle", { number: localDigits(String(order.order_number), locale) }) : t("title"),
+        robots: { index: false },
+    };
 }
 
 /**

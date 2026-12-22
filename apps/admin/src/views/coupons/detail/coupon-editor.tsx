@@ -1,7 +1,9 @@
 "use client";
 
 import { OverlayTarget } from "@raayti/panel-kit/motion";
+import { useTabTitle } from "@raayti/panel-kit/tab";
 import type { Locale } from "@raayti/shared/i18n";
+import { titleParts, titleValue } from "@raayti/shared/tab";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -214,6 +216,10 @@ function CouponRecord({ coupon }: { coupon: AdminCoupon | null }) {
     useEffect(() => {
         if (!form.formState.isDirty) form.reset(saved);
     }, [saved, form]);
+
+    const expired = coupon !== null && coupon.expiresAt !== null && new Date(coupon.expiresAt).getTime() < now;
+    const tabState = isTrashed ? t("trashed") : expired ? t("expired") : t("resource");
+    useTabTitle(coupon === null ? null : titleParts(titleValue(coupon.code, locale), tabState));
 
     const record = useRecordForm({
         form,

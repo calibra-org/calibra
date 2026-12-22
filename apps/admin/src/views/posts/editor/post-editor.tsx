@@ -2,7 +2,9 @@
 
 import { type PostDocument, postWordCount } from "@raayti/composer/post";
 import { OverlayTarget } from "@raayti/panel-kit";
+import { useTabProblem, useTabTitle } from "@raayti/panel-kit/tab";
 import type { Locale } from "@raayti/shared/i18n";
+import { titleParts, titleValue } from "@raayti/shared/tab";
 import { useLocale, useTranslations } from "next-intl";
 import { type MouseEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
@@ -109,6 +111,11 @@ function isFocusShortcut(event: KeyboardEvent): boolean {
         (event.code === "KeyF" || event.key.toLowerCase() === "f")
     );
 }
+
+/** A dropped connection usually returns by itself; only one that lasts this long reaches the tab. */
+const OFFLINE_NOTICE_MS = 10_000;
+/** The save states the browser tab warns about: the work on this page is not on the server. */
+const TAB_PROBLEMS: ReadonlySet<string> = new Set(["error", "conflict", "offline"]);
 
 /**
  * The post canvas: the document pane's content is the document itself, with no box. It fills the
@@ -724,6 +731,14 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
 
     const InspectorIcon = contentDirection(locale) === "rtl" ? PanelLeft : PanelRight;
     const headerTitle = postTitle({ ...post.title, [editingLocale]: title }, mainLocale, tp("untitled"));
+    const tTab = useTranslations("Tab.live");
+    const tabStatus = trashed ? "trashed" : post.display_status;
+    useTabTitle(titleParts(titleValue(headerTitle, locale), tabStatus === "published" ? null : tp(`status.${tabStatus}`)));
+    const saveStatus = autosave.state.status;
+    useTabProblem(
+        TAB_PROBLEMS.has(saveStatus) ? tTab(saveStatus as "conflict" | "error" | "offline") : null,
+        saveStatus === "offline" ? OFFLINE_NOTICE_MS : 0,
+    );
     const categoryNames = (categories.data ?? [])
         .filter((row) => post.category_ids.includes(row.id))
         .map((row) => displayLocalized(row.name, mainLocale, mainLocale));

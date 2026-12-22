@@ -1,5 +1,6 @@
 "use client";
 
+import { useTabJob } from "@raayti/panel-kit/tab";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -9,6 +10,7 @@ import { getImport, uploadImportFile } from "#/lib/imports/api";
 import type { ProductImportRow } from "#/lib/imports/types";
 import { routes } from "#/lib/routes";
 import { useShopSlug } from "#/lib/shop/shop-context";
+import { useTabJobOf } from "#/lib/tab/job";
 
 import { resolveInitialMapping } from "./column-mapping";
 import { DEFAULT_REVIEW_CHOICE, previewKeyFor, withPreview } from "./import-mode";
@@ -225,11 +227,16 @@ export function ImportWizard(): React.JSX.Element {
         );
     }, [state, writeQueryId]);
 
+    const [percent, setPercent] = useState(0);
+    const ended = state.step === "done" ? state.importRow.status : null;
+    useTabJob(useTabJobOf({ running: state.step === "importing", percent, status: ended, done: "done" }));
+
     const importingNode = useMemo(() => {
         if (state.step !== "importing") return null;
         return (
             <StepImporting
                 importRow={state.importRow}
+                onProgress={setPercent}
                 onFinished={(row) => setState({ step: "done", importRow: row })}
                 onBackToList={handleBackToList}
             />

@@ -2354,5 +2354,33 @@
         "saved": "Profile photo saved.",
         "tooLarge": "The photo is larger than 5 MB.",
         "failed": "Could not save. Try again."
+    },
+    "Tab": {
+        "owner": "Console",
+        "page": {
+            "login": "Operator sign-in",
+            "overview": "Overview",
+            "shops": "Shops",
+            "newShop": "New shop",
+            "shop": "Shop",
+            "plans": "Plans",
+            "leads": "Leads",
+            "accounts": "Accounts",
+            "profile": "Profile",
+            "settings": "Settings",
+            "tickets": "Tickets",
+            "ticket": "Ticket",
+            "features": "Feature requests",
+            "supportSettings": "Support settings",
+            "incidents": "Incidents",
+            "reports": "Support report",
+            "billing": "Billing",
+            "invoice": "Invoice",
+            "notFound": "Page not found"
+        },
+        "live": {
+            "invoice": "Invoice {number}",
+            "ticket": "Ticket {number}"
+        }
     }
 }

@@ -13,6 +13,10 @@
             "types": "./src/index.ts",
             "import": "./src/index.ts"
         },
+        "./tab": {
+            "types": "./src/tab/index.tsx",
+            "import": "./src/tab/index.tsx"
+        },
         "./icons": {
             "types": "./src/icons/index.ts",
             "import": "./src/icons/index.ts"

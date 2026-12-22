@@ -1,7 +1,8 @@
-/// <reference types="next/image-types/global" />
 import { DirectionProvider } from "@raayti/panel-kit/direction-provider";
 import { type MessageTree, pickMessages } from "@raayti/shared";
 import { directionFor, type Locale, locales } from "@raayti/shared/i18n";
+/// <reference types="next/image-types/global" />
+import { titleTemplate } from "@raayti/shared/tab";
 import type { Metadata } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
@@ -36,15 +37,14 @@ const vazirmatn = Vazirmatn({
     display: "swap",
 });
 
-/** The tab: the brand's icon, and the page's title beside the product's name. */
+/** The tab: the brand's icon, and the page's title, then «کنسول» so it is never mistaken for a shop's dashboard. */
 export async function generateMetadata({ params }: Pick<LayoutProps, "params">): Promise<Metadata> {
     const { locale } = await params;
-    const site = await getTranslations({
-        locale: hasLocale(routing.locales, locale) ? locale : routing.defaultLocale,
-        namespace: "Site",
-    });
+    const known = hasLocale(routing.locales, locale) ? locale : routing.defaultLocale;
+    const site = await getTranslations({ locale: known, namespace: "Site" });
+    const t = await getTranslations({ locale: known, namespace: "Tab" });
     return {
-        title: { default: site("name"), template: `%s · ${site("name")}` },
+        title: { default: site("name"), template: titleTemplate(t("owner"), known) },
         description: site("tagline"),
         icons: { icon: { url: icon.src, type: "image/svg+xml" }, apple: appleIcon.src },
         robots: { index: false, follow: false },

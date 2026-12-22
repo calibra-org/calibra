@@ -51,6 +51,7 @@ export const ADMIN_SHELL_MESSAGES = [
     "Support.new",
     "Support.shell",
     "Tags.inspector",
+    "Tab.live",
     "TaxonomyField",
     "Theme",
     "Topbar",

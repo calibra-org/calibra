@@ -3,7 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { normalizePageSlug } from "@raayti/links";
 import { OverlayTarget } from "@raayti/panel-kit/motion";
+import { useTabTitle } from "@raayti/panel-kit/tab";
 import type { Locale } from "@raayti/shared/i18n";
+import { titleParts, titleValue } from "@raayti/shared/tab";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -397,6 +399,14 @@ export function ProductDetail({ product, variations, inventory, taxClassOptions,
     );
     const coverMediaId = useWatch({ control: form.control, name: "imageMediaIds.0" }) ?? null;
     const isDigital = useWatch({ control: form.control, name: "isDigital" });
+    useTabTitle(
+        product === null
+            ? null
+            : titleParts(
+                  titleValue(saved.name || t("untitled"), locale),
+                  product.status === "publish" ? null : tStatus(product.status),
+              ),
+    );
     const requestVariable = useCallback(() => form.setValue("type", "variable", { shouldDirty: true }), [form]);
 
     return (

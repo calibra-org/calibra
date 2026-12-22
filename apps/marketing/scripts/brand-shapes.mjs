@@ -242,7 +242,8 @@ export function brandSvgs() {
 
 /**
  * The copies the other apps keep, by path under `apps/`: the tab icon, the full logo on a light and a
- * dark ground, and (admin) the round mark that stands for Raayti beside people's photos.
+ * dark ground, (admin) the round mark that stands for Raayti beside people's photos, and the tile that
+ * the panels' tab indicators draw on.
  */
 export function appFiles() {
     const svgs = brandSvgs();
@@ -253,5 +254,13 @@ export function appFiles() {
         if (app !== "web") files[`${app}/src/brand/logo-on-dark.svg`] = svgs["raayti-logo-on-dark.svg"];
     }
     files["admin/src/brand/avatar.svg"] = favicon(256, 0.64);
+    files["../packages/shared/src/tab/tile.ts"] =
+        `/** Raayti's tab icon without its frame. Written by \`apps/marketing/scripts/render-brand.mjs\`; do not edit. */
+export const TAB_TILE =
+    '${favicon()
+        .replace(/^<svg[^>]*><title>[^<]*<\/title>/, "")
+        .replace("</svg>", "")
+        .trim()}';
+`;
     return files;
 }

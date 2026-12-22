@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { RecordHeader } from "#/components/record/record-header";
 import { requireCapability, shopCapabilities } from "#/lib/auth";
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { SettingsSaveButton, SettingsSaveScope } from "#/views/settings/settings-save";
 import { TaxOptionsView } from "#/views/store-config/tax/tax-options-view";
 
@@ -11,11 +11,7 @@ interface PageProps {
     params: Promise<{ locale: string; shop: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "Tax.tabs" });
-    return { title: t("options") };
-}
+export const generateMetadata = tabMetadata("taxOptions");
 
 /** Tax options screen — thin server shell around the live tax settings group. */
 export default async function TaxOptionsPage({ params }: PageProps) {

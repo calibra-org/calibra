@@ -15,9 +15,13 @@ import { routes } from "#/lib/routes";
 
 type Params = Promise<{ locale: string; id: string }>;
 
-export async function generateMetadata(): Promise<Metadata> {
-    const t = await getTranslations("returns");
-    return { title: t("title"), robots: { index: false } };
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+    const [{ id }, t, locale] = await Promise.all([params, getTranslations("returns"), getLocale()]);
+    const row = Number.isFinite(Number(id)) ? await getReturn(Number(id)).catch(() => null) : null;
+    return {
+        title: row ? t("number", { number: localDigits(row.return_number, locale) }) : t("title"),
+        robots: { index: false },
+    };
 }
 
 /** One return request: progress, the shop's note, items with refund estimates, photos and dates. */

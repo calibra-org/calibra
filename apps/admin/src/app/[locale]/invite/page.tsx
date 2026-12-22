@@ -1,22 +1,18 @@
-import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 import { AuthBrand } from "#/components/AuthBrand";
 import { getSession } from "#/lib/auth";
 import { ClientMessages } from "#/lib/i18n/client-messages";
 import { arrivalFor } from "#/lib/invitations/arrival";
 import { lookupInvitation } from "#/lib/invitations/server";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { InviteView } from "#/views/invite/invite-view";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "Invite" });
-    return { title: t("title"), referrer: "no-referrer" };
-}
+export const generateMetadata = tabMetadata("invite", { referrer: "no-referrer" });
 
 /**
  * The accept-invite page (`docs/multi-workspace.md` §5.2.6). Reads the token parked by

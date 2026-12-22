@@ -1,7 +1,9 @@
 "use client";
 
 import { OverlayTarget } from "@raayti/panel-kit";
+import { useTabTitle } from "@raayti/panel-kit/tab";
 import type { Locale } from "@raayti/shared/i18n";
+import { titleParts } from "@raayti/shared/tab";
 import { useLocale, useTranslations } from "next-intl";
 import { type FormEvent, type ReactNode, useState } from "react";
 
@@ -88,6 +90,7 @@ function ApprovalDetail({ approval }: { approval: AiApproval }) {
         isRequester,
         selfApprove: policy.data?.self_approve ?? false,
     });
+    useTabTitle(titleParts(t(`kinds.${plan.kind}`), t(`status.${plan.status}`)));
     const mayDeny = isDeniable(plan.status) && (isRequester || canManage);
 
     const confirmDeny = async () => {

@@ -16,7 +16,7 @@ import type {
     ProductImportUploadResponse,
 } from "#/lib/imports/types";
 import { adminProxyUrl, apiGet, apiMutate } from "#/lib/queries/api-client";
-import { getTransmit } from "#/lib/transmit";
+import { listen } from "#/lib/transmit";
 
 const getCsrfToken = readCsrfCookie;
 
@@ -211,26 +211,21 @@ export interface StreamHandlers {
  * through the same-origin `/__transmit/*` proxy; the bearer never reaches client JS.
  */
 export function streamImport(id: number, handlers: StreamHandlers): () => void {
-    const subscription = getTransmit().subscription(`imports/${id}`);
-    let alive = true;
-    const off = subscription.onMessage<ProductImportStreamEvent>((event) => {
-        if (!alive) return;
-        handlers.onEvent(event);
-        if (event.type === "complete" || event.type === "failed" || event.type === "cancelled" || event.type === "rolled_back") {
-            alive = false;
-            void subscription.delete();
-        }
+    const stop = listen<ProductImportStreamEvent>(`imports/${id}`, {
+        onMessage: (event) => {
+            handlers.onEvent(event);
+            if (
+                event.type === "complete" ||
+                event.type === "failed" ||
+                event.type === "cancelled" ||
+                event.type === "rolled_back"
+            )
+                stop();
+        },
+        onUp: () => handlers.onOpen?.(),
+        onDown: () => handlers.onError?.(new Event("stream_down")),
     });
-    void subscription
-        .create()
-        .then(() => handlers.onOpen?.())
-        .catch(() => handlers.onError?.(new Event("subscribe_failed")));
-    return () => {
-        if (!alive) return;
-        alive = false;
-        off();
-        void subscription.delete();
-    };
+    return stop;
 }
 
 export function importTemplateUrl(): string {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTabView } from "@raayti/panel-kit/tab";
 import { useLocale } from "next-intl";
 import { type KeyboardEvent, useEffect, useRef } from "react";
 
@@ -56,6 +57,9 @@ export function TabStrip<T extends string>({
     const counts = useStableCounts<T>(
         Object.fromEntries(items.map((item) => [item.key, item.count])) as Partial<Record<T, number>>,
     );
+    const open = items.findIndex((item) => item.key === value);
+    /** The browser tab names the open view; the first is the page itself. Pills only filter inside one. */
+    useTabView(variant === "underline" && open > 0 ? (items[open]?.label ?? null) : null);
     const showCounts = items.some((item) => "count" in item);
 
     /** Keep the active tab in view when the strip scrolls (deep link to a late tab on a phone). */

@@ -1,19 +1,15 @@
-import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 import { requireCapability, shopCapabilities } from "#/lib/auth";
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { NewInvoice } from "#/views/sales-invoices/editor/new-invoice";
 
 interface PageProps {
     params: Promise<{ locale: string; shop: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "SalesInvoices.editor" });
-    return { title: t("newTitle") };
-}
+export const generateMetadata = tabMetadata("invoiceNew");
 
 /** «فاکتور جدید» (`docs/invoices.md` §6.3); `?customer=<id>` prefills the buyer. */
 export default async function NewSalesInvoicePage({ params }: PageProps) {

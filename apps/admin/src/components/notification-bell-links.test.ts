@@ -18,6 +18,7 @@ function notification(overrides: Partial<AdminNotification>): AdminNotification 
         body: null,
         entity_kind: null,
         entity_id: null,
+        attention: true,
         read_at: null,
         created_at: null,
         ...overrides,

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale, getLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
-import { getInvoice, type OrderInvoice } from "#/lib/account-data";
+import { getInvoice, type OrderInvoice, getAccountOrder } from "#/lib/account-data";
 import { getRegions } from "#/lib/data";
 import { apiError } from "#/lib/errors";
+import { localDigits } from "#/lib/format";
 import { ShopperHole } from "#/lib/live-hole";
 import { routes } from "#/lib/routes";
 import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
@@ -13,8 +14,13 @@ import { AccountInvoiceView } from "#/templates/bazaar/views/account-invoice";
 type Params = Promise<{ locale: string; id: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-    const [{ id }, t] = await Promise.all([params, getTranslations("invoice")]);
-    return { title: t("documentTitle", { id }), robots: { index: false } };
+    const [{ id }, t, locale] = await Promise.all([params, getTranslations("invoice"), getLocale()]);
+    const order = Number.isFinite(Number(id)) ? await getAccountOrder(Number(id)).catch(() => null) : null;
+    /** The browser names a saved PDF after the title: the order's own number, never the address's id. */
+    return {
+        title: order ? t("documentTitle", { number: localDigits(String(order.order_number), locale) }) : t("title"),
+        robots: { index: false },
+    };
 }
 
 /** `/account/orders/[id]/invoice` (bazaar): the printable invoice (or why there is none). */

@@ -91,6 +91,10 @@
             "types": "./src/light-markdown.ts",
             "import": "./src/light-markdown.ts"
         },
+        "./tab": {
+            "types": "./src/tab/index.ts",
+            "import": "./src/tab/index.ts"
+        },
         "./routes": {
             "types": "./src/routes/index.ts",
             "import": "./src/routes/index.ts"

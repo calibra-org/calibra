@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { AuthBrand } from "#/components/AuthBrand";
@@ -10,16 +9,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/com
 import { ClientMessages } from "#/lib/i18n/client-messages";
 import { AccountLink as Link } from "#/lib/i18n/navigation";
 import { accountRoutes } from "#/lib/routes";
+import { tabMetadata } from "#/lib/tab/metadata";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "ForgotPassword" });
-    return { title: t("title") };
-}
+export const generateMetadata = tabMetadata("forgotPassword");
 
 /**
  * Public "forgot password" page linked from the login card. It requests a reset email; the link in

@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { tabMetadata } from "#/lib/tab/metadata";
 import { ExportWizard } from "#/views/products/export/export-wizard";
 
 interface PageProps {
@@ -9,11 +9,7 @@ interface PageProps {
     searchParams: Promise<{ scope?: string; ids?: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "ProductsExport" });
-    return { title: t("title") };
-}
+export const generateMetadata = tabMetadata("export");
 
 /**
  * Export wizard entry. Pre-hydrates `scope=selected` + the supplied id list when the operator

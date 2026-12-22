@@ -23,7 +23,7 @@ import type {
     ProductExportStreamEvent,
 } from "#/lib/exports/types";
 import { adminProxyUrl, apiMutate } from "#/lib/queries/api-client";
-import { getTransmit } from "#/lib/transmit";
+import { listen } from "#/lib/transmit";
 
 function buildExportQueryString(filters: Record<string, unknown>): string {
     const params = new URLSearchParams();
@@ -165,26 +165,15 @@ export interface ExportStreamHandlers {
  * single SSE connection — see `apps/admin/src/lib/transmit.ts`.
  */
 export function streamExport(id: number, handlers: ExportStreamHandlers): () => void {
-    const subscription = getTransmit().subscription(`exports/${id}`);
-    let alive = true;
-    const off = subscription.onMessage<ProductExportStreamEvent>((event) => {
-        if (!alive) return;
-        handlers.onEvent(event);
-        if (event.type === "complete" || event.type === "failed" || event.type === "cancelled") {
-            alive = false;
-            void subscription.delete();
-        }
+    const stop = listen<ProductExportStreamEvent>(`exports/${id}`, {
+        onMessage: (event) => {
+            handlers.onEvent(event);
+            if (event.type === "complete" || event.type === "failed" || event.type === "cancelled") stop();
+        },
+        onUp: () => handlers.onOpen?.(),
+        onDown: () => handlers.onError?.(new Event("stream_down")),
     });
-    void subscription
-        .create()
-        .then(() => handlers.onOpen?.())
-        .catch(() => handlers.onError?.(new Event("subscribe_failed")));
-    return () => {
-        if (!alive) return;
-        alive = false;
-        off();
-        void subscription.delete();
-    };
+    return stop;
 }
 
 /** Build the download URL the wizard puts on the "Download" / "Copy link" buttons. */

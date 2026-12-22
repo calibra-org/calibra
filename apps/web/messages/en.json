@@ -194,7 +194,8 @@
         "voteUnhelpfulLabel": "Not helpful ({formatted})",
         "voteOwn": "This is your review, so you can't vote on it.",
         "voteOwnShort": "Your review",
-        "voteSignIn": "Sign in to vote"
+        "voteSignIn": "Sign in to vote",
+        "writeTitle": "Write a review: {product}"
     },
     "cart": {
         "title": "Your cart",
@@ -398,7 +399,8 @@
         "checkAgain": "Check again",
         "orderStatus": "Order status",
         "paidMeanwhile": "Good news — the payment for this order has gone through.",
-        "autoChecking": "Checking again automatically…"
+        "autoChecking": "Checking again automatically…",
+        "successTab": "Order placed"
     },
     "reasons": {
         "missing_authority": "The payment gateway's return was incomplete.",
@@ -491,7 +493,8 @@
         "trackShipment": "Track shipment",
         "payNow": "Pay now",
         "qty": "× {qty}",
-        "coupon": "Code {code}"
+        "coupon": "Code {code}",
+        "title": "Order"
     },
     "status": {
         "draft": "Draft",
@@ -695,7 +698,7 @@
         }
     },
     "invoice": {
-        "documentTitle": "Invoice for order {id}",
+        "documentTitle": "Invoice for order {number}",
         "back": "Back to order",
         "unavailable": "Cancelled or failed orders have no invoice.",
         "pdfHint": "To save a PDF, choose “Save as PDF” in the print dialog.",
@@ -1232,7 +1235,8 @@
         "preview": {
             "title": "Post preview",
             "notice": "This is a preview of the draft; shoppers do not see it.",
-            "expired": "This preview link is invalid or has expired. Open a new preview from the dashboard."
+            "expired": "This preview link is invalid or has expired. Open a new preview from the dashboard.",
+            "titleOf": "Preview: {title}"
         },
         "body": {
             "table": "Table",

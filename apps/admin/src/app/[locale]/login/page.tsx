@@ -14,6 +14,7 @@ import { lookupInvitation } from "#/lib/invitations/server";
 import { sanitizeNext } from "#/lib/next-param";
 import { phoneLoginEnabled } from "#/lib/phone-login";
 import { accountRoutes } from "#/lib/routes";
+import { tabMetadataFor } from "#/lib/tab/metadata";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
@@ -34,10 +35,9 @@ interface LoginPageProps extends PageProps {
     }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-    const { locale } = await params;
-    const t = await getTranslations({ locale, namespace: "Login" });
-    return { title: t("title") };
+export async function generateMetadata({ params, searchParams }: LoginPageProps): Promise<Metadata> {
+    const [{ locale }, { expired }] = await Promise.all([params, searchParams]);
+    return tabMetadataFor(locale, expired === "1" ? "loginAgain" : "login");
 }
 
 export default async function LoginPage({ params, searchParams }: LoginPageProps) {

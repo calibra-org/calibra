@@ -1,4 +1,3 @@
-import type { Locale } from "@raayti/shared/i18n";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -6,6 +5,7 @@ import { notFound } from "next/navigation";
 import { RecordHeader } from "#/components/record/record-header";
 import { requireCapability, shopCapabilities } from "#/lib/auth";
 import { ClientMessages } from "#/lib/i18n/client-messages";
+import { tabMetadataFor, type TabPage } from "#/lib/tab/metadata";
 import { CheckoutSettings } from "#/views/settings/checkout/checkout-settings";
 import { DateTimeSettings } from "#/views/settings/datetime/datetime-settings";
 import { GeneralSettings } from "#/views/settings/general/general-settings";
@@ -25,6 +25,17 @@ interface PageProps {
  */
 const GROUPS = ["general", "datetime", "media", "products", "checkout", "notifications", "returns", "recommendations"] as const;
 type PageGroup = (typeof GROUPS)[number];
+
+const TAB_PAGES = {
+    general: "settingsGeneral",
+    datetime: "settingsDatetime",
+    media: "settingsMedia",
+    products: "settingsProducts",
+    checkout: "settingsCheckout",
+    notifications: "settingsNotifications",
+    returns: "settingsReturns",
+    recommendations: "settingsRecommendations",
+} as const satisfies Record<PageGroup, TabPage>;
 
 function isPageGroup(value: string): value is PageGroup {
     return (GROUPS as readonly string[]).includes(value);
@@ -61,9 +72,7 @@ function DedicatedView({ group }: { group: DedicatedGroup }) {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { locale, group } = await params;
-    if (!isPageGroup(group)) return { title: "—" };
-    const t = await getTranslations({ locale: locale as Locale, namespace: "Settings.groups" });
-    return { title: t(group) };
+    return tabMetadataFor(locale, isPageGroup(group) ? TAB_PAGES[group] : "notFound");
 }
 
 /**

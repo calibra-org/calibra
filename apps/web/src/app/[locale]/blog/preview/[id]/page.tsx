@@ -11,9 +11,16 @@ import { requireTenant } from "#/lib/tenant/current-tenant";
 type Params = Promise<{ locale: string; id: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
-export async function generateMetadata(): Promise<Metadata> {
-    const t = await getTranslations("Blog.preview");
-    return { title: t("title"), robots: { index: false, follow: false }, referrer: "no-referrer" };
+export async function generateMetadata({ params, searchParams }: { params: Params; searchParams: Search }): Promise<Metadata> {
+    const [{ id }, query, t] = await Promise.all([params, searchParams, getTranslations("Blog.preview")]);
+    const postId = postIdParam(id);
+    const post =
+        postId === null ? null : await getPostPreview(postId, typeof query.t === "string" ? query.t : null).catch(() => null);
+    return {
+        title: post ? t("titleOf", { title: post.title }) : t("title"),
+        robots: { index: false, follow: false },
+        referrer: "no-referrer",
+    };
 }
 
 /**

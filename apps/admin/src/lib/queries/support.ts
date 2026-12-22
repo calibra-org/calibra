@@ -10,7 +10,7 @@ import { adminProxyUrl, apiGet, apiMutate, apiUpload } from "#/lib/queries/api-c
 import { useListQuery } from "#/lib/queries/list-query";
 import { useShop, useShopSlug } from "#/lib/shop/shop-context";
 import type { SupportRef } from "#/lib/support/entry";
-import { getTransmit } from "#/lib/transmit";
+import { listen } from "#/lib/transmit";
 
 /**
  * Raayti Support, the shop side (`docs/support.md` §2, §5): hooks over `/admin/support/*`. Reads go
@@ -175,24 +175,19 @@ export function useSupportTicketStream(id: number) {
     const tenantId = memberships.find((membership) => membership.shop.slug === shop)?.shop.id;
     useEffect(() => {
         if (tenantId === undefined || id <= 0) return;
-        const subscription = getTransmit().subscription(`support-tickets/${tenantId}/${id}`);
-        let alive = true;
-        const off = subscription.onMessage<{ type: "changed" | "typing" | "read" }>((event) => {
-            if (!alive) return;
-            void queryClient.invalidateQueries({ queryKey: [...ROOT, "ticket", id] });
-            if (event.type === "changed") {
-                void queryClient.invalidateQueries({ queryKey: [...ROOT, "list"] });
-                void queryClient.invalidateQueries({ queryKey: [...ROOT, "counts"] });
-            }
+        const refresh = () => void queryClient.invalidateQueries({ queryKey: [...ROOT, "ticket", id] });
+        return listen<{ type: "changed" | "typing" | "read" }>(`support-tickets/${tenantId}/${id}`, {
+            onMessage: (event) => {
+                refresh();
+                if (event.type === "changed") {
+                    void queryClient.invalidateQueries({ queryKey: [...ROOT, "list"] });
+                    void queryClient.invalidateQueries({ queryKey: [...ROOT, "counts"] });
+                }
+            },
+            onUp: (recovered) => {
+                if (recovered) refresh();
+            },
         });
-        void subscription.create().catch(() => {
-            /** Falls back to the thread's slow polling. */
-        });
-        return () => {
-            alive = false;
-            off();
-            void subscription.delete();
-        };
     }, [id, tenantId, queryClient]);
 }
 

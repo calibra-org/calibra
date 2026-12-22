@@ -51,6 +51,7 @@ import { EditorProvider, useEditor, useEditorStore } from "./state/context";
 import { FrameBridge } from "./state/frame-bridge";
 import { initialTarget } from "./state/page-target";
 import { createEditorStore, type DraftPayload, type EditorStore } from "./state/store";
+import { useEditorTab } from "./tab";
 import { DeleteDialog } from "./toolbar/delete-dialog";
 import { Tour, useFirstRunTour } from "./tour/tour";
 import { Button, cn, Dialog, FOCUS_RING, iconButtonClasses, Spinner, ToastProvider, Tooltip } from "./ui";
@@ -202,6 +203,7 @@ function Layout({ shopName }: ShellProps) {
     /** One content language for the canvas and every field (see `i18n/context.tsx`). */
     const { locale: contentLocale, setLocale: setContentLocale } = useContentLocale();
     const onFrameKeyDown = useShortcuts();
+    useEditorTab(contentLocale);
     useFirstRunTour();
 
     /** A phone-sized editor always previews the phone layout (the device toggle is hidden there). */

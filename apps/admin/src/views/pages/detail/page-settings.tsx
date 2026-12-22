@@ -1,7 +1,9 @@
 "use client";
 
 import { OverlayTarget } from "@raayti/panel-kit";
+import { useTabTitle } from "@raayti/panel-kit/tab";
 import type { Locale } from "@raayti/shared/i18n";
+import { titleParts, titleValue } from "@raayti/shared/tab";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { Controller, type FieldPath, FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
@@ -109,6 +111,7 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
     const { editingLocale, mainLocale } = useEditingLocale();
     const trashed = page.deleted_at !== null;
     const title = pageTitle(page.title, mainLocale);
+    useTabTitle(titleParts(titleValue(title, locale), t("metaTitle")));
     const storeUrl = page.display_status === "published" ? actions.storeUrl(page.slug) : null;
     const slugReason =
         slugCheck.kind === "checking" ? t("slugChecking") : slugBlocksSave(slugCheck) ? t("slugBlocked") : undefined;

@@ -92,3 +92,14 @@ Like the admin, the console centres every page in a column of at most `--content
 The leads list (`views/leads.tsx`) is the one console table an operator works from a phone, calling people back, so when its panel is narrower than 56rem (a phone, or a tablet beside the sidebar) its rows restack into cards through `.leads-table` in `globals.css` (a container query on the panel) (cells name their grid area with `data-cell`). It is the same DOM as the table, so every control exists once. The masked phone dials the full number through `tel:`, and the copy button copies it in Latin digits. A status pick still inside its settle window is flushed when the row unmounts (tab, page or search change). When a status change drops the focused row from a filtered tab, focus moves to the next row's status select.
 
 **Open for the owner:** PLAN P5 task 8 asked for a "new leads in 24 h" KPI tile on the overview. It shows in the Leads page subtitle instead, because a seventh tile would sit alone in the overview grid. Another option is a secondary row of three tiles (leads 24 h plus the two that are there now).
+
+## Browser tab titles and icon
+
+People keep the panel open in a tab all day, so the tab is part of the UI. The code is `@raayti/shared/tab` (words, icon, the one writer) and `@raayti/panel-kit/tab` (hooks).
+
+- **Shape:** `(news) lead page · کنسول`. The distinct word comes first («درآمد · گزارش»), digits are Persian, no `#`.
+- **Every `page.tsx` names itself:** `export const generateMetadata = tabMetadata("key")` with the words in `Tab.page` (`lib/tab/titles.test.ts` fails otherwise). Server titles never carry a record or a state: metadata is cached with the route.
+- **The view adds what it knows:** `useTabTitle(titleParts(titleValue(name, locale), status))` for a record, `useTabJobOf` / `useTabJob` for a run, `useTabProblem` when work is at risk. `TabStrip` names the open tab already. The invoice print page uses `useTabFileName`, since the title becomes the PDF name.
+- **Never write `document.title`** or an icon `<link>` yourself: one controller owns both.
+- **Never put a phone, an email or search text in a title**: tabs are seen over a shoulder and stay in the history.
+- **The mark on the icon** means one thing each: red dot, something arrived; amber ring, a job runs; green tick, it finished while you were away; red square, work is not saved. Nothing blinks.

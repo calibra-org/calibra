@@ -18,6 +18,8 @@ export default class AdminNotificationTransformer extends BaseTransformer<AdminN
     constructor(
         resource: AdminNotification,
         protected translate: NotificationTranslator = (key) => key,
+        /** The listed orders the reader can act on (`#services/notifications/order_attention`). */
+        protected actionableOrders: ReadonlySet<number> = new Set(),
     ) {
         super(resource);
     }
@@ -36,6 +38,7 @@ export default class AdminNotificationTransformer extends BaseTransformer<AdminN
             body: n.bodyKey === null ? null : this.translate(n.bodyKey, rendered),
             entity_kind: n.entityKind ?? null,
             entity_id: n.entityId === null ? null : Number(n.entityId),
+            attention: n.type !== "order.placed" || this.actionableOrders.has(Number(n.entityId)),
             read_at: n.readAt?.toUTC().toISO() ?? null,
             created_at: n.createdAt?.toUTC().toISO() ?? null,
         };

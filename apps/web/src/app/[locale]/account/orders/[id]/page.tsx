@@ -25,9 +25,12 @@ import { routes } from "#/lib/routes";
 type Params = Promise<{ locale: string; id: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-    const [{ id }, t] = await Promise.all([params, getTranslations("order")]);
+    const [{ id }, t, locale] = await Promise.all([params, getTranslations("order"), getLocale()]);
     const order = Number.isFinite(Number(id)) ? await getAccountOrder(Number(id)).catch(() => null) : null;
-    return { title: order ? t("number", { number: order.order_number }) : undefined, robots: { index: false } };
+    return {
+        title: order ? t("number", { number: localDigits(String(order.order_number), locale) }) : t("title"),
+        robots: { index: false },
+    };
 }
 
 function AddressBlock({
