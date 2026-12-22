@@ -281,6 +281,20 @@ Raayti Support in the shop dashboard (spec [`docs/support.md`](../../docs/suppor
 - **The thread** (`views/support/thread`) refetches on every Transmit nudge (`useSupportTicketStream`) and polls slowly as a fallback; sharing, access and the CSAT faces settle before they write.
 - Pure rules (entry handle, intent → topic and expected priority, context, reply-by time on Tehran's clock, hours, attachments) live in `lib/support/` with tests.
 
+## Sales invoices (`/invoices`, Settings → «فاکتور»)
+
+Phone sales: build a فاکتور or پیش‌فاکتور, send its payable link, follow the payment (spec [`docs/invoices.md`](../../docs/invoices.md) §6). Everything is `sales-invoices` / `SalesInvoice*` in code; `Invoice` alone means Raayti's subscription billing. Members with `sales_invoices.manage` (staff and up) use it; only admins and owners edit the settings.
+
+- **One editor** (`views/sales-invoices/editor`) serves `/invoices/new` and the detail page. `sales-invoice-form.ts` holds the pure rules (state, `writeBody`, blockers, `rebaseForm`), `useInvoiceEditor` the saving. Live totals come from `@raayti/invoicing`; the API recomputes every total on save.
+- **No server autosave.** A save finds or creates the customer, so autosaving would create customers from half-typed calls. Unsaved work lives in the IndexedDB crash buffer (`crash-buffer.ts`), and it is offered back only over the revision it was typed on.
+- **Saves name what they started from**: `expected_version`, plus `expected_updated_at` for a draft, whose version never moves. On `E_SALES_INVOICE_VERSION_CONFLICT` the newer document loads and the member's own changes are one click away. An address the member did not touch stays out of the body, because the customer may have typed theirs meanwhile.
+- **One next step per state** (`detail/invoice-detail.tsx`): send, save changes, resend, «بررسی پرداخت», renew, view order. A disabled primary says why (`WithReason` + `useBlockerText`). While the customer is paying, nothing that changes the document is offered.
+- **Sheets**: `sales-invoices.send~<id>` (recipient, the exact SMS from the API's `sms_preview`, then the link and share buttons) and `sales-invoices.version~<id>:<v>` (what the customer saw).
+- **The link is a credential**: `useFetchSalesInvoiceLink` reads it on demand and it is never kept in the query cache.
+- **PDFs** go through `useInvoicePdf` / `fetchInvoicePdf`, so a refusal is a toast and never a page of JSON. An order paid through a document prints that document: the switch lives once in `views/orders/print/invoice-view.tsx`.
+- **Shared with «سفارش جدید»**: customer search and address fields are in `views/orders/shared/`. Extend them there.
+- Reads in `lib/queries/sales-invoices.ts`: an open document refetches every 20 seconds while the page is visible, so «پرداخت شد» appears by itself.
+
 ## Deployment
 
 ```sh

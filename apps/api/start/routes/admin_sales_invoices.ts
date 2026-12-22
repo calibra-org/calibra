@@ -15,9 +15,9 @@ const VERSION = /^[1-9]\d{0,8}$/;
  * Sales invoices and proformas «فاکتورها» (`docs/invoices.md` §5.1): every member who sells by phone
  * builds and keeps documents (`sales_invoices.manage`, staff and up). Over MCP an AI app lists and
  * reads them and writes drafts only; delete, duplicate and the phone lookup stay in the dashboard
- * (`#authz/mcp_policy`). Sending, renewing, the link, the PDF and cancelling are a person's (dashboard only);
- * payment routes come with their slice. Send and renew take from the hourly send budgets inside the
- * service, once the send is permitted (`#services/sales_invoices/sending_limits`). The literal routes come before `/:id`.
+ * (`#authz/mcp_policy`). Sending, renewing, the link, the PDF, the payment check and cancelling are a
+ * person's (dashboard only). Send and renew take from the hourly send budgets inside the service, once
+ * the send is permitted (`#services/sales_invoices/sending_limits`). The literal routes come before `/:id`.
  */
 router
     .group(() => {

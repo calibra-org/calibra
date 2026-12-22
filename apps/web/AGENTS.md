@@ -243,6 +243,18 @@ The shop blog «مجله» ([`docs/blog.md`](docs/blog.md) §5): `/blog`, `/blog
 - **SEO.** `lib/blog/seo.ts` (pure, tested): titles, descriptions, self-canonical per page, hreflang (English only when `has_en`), the RSS alternate, `noindex`, Open Graph `article`; `BlogPosting` / `CollectionPage` + `BreadcrumbList` only through `components/seo/json-ld.ts`. `/sitemap.xml` merges the posts sitemap (`blogSitemapRows`); the feed is `lib/blog/feed.ts`.
 - **Probe.** `scripts/posts-probe.mjs` asserts the real statuses and headers against `next start`.
 
+## Sales invoice pay page (`/i/<token>`)
+
+The payable link of a فاکتور / پیش‌فاکتور, in both template trees (spec [`docs/invoices.md`](../../docs/invoices.md) §7). The token opens and pays the document, so treat it as a secret.
+
+- **The token never becomes a route segment.** Every bazaar URL is kept as a shell in the shared route cache, so a `/i/[token]` folder would store one secret per link. `lib/sales-invoice/request.ts` (called from `proxy.ts`) renders the fixed `/i` page with the token in `?t=`; `loadSalesInvoice` reads it, inside a `LiveHole` in bazaar. Never read it in a layout, `generateMetadata` or a cached loader.
+- **It must not leak.** Every answer carries `SALES_INVOICE_HEADERS` (no-store, noindex, no-referrer), the Audience beacon and `/api/visit` drop the path (`isSalesInvoicePath`), and `robots.txt` disallows `/i/`. Title and preview tags are the same for every link of a shop, because messengers fetch them: no name, number or amount.
+- **One behaviour, two looks.** `salesInvoiceViewState` (`lib/sales-invoice/view-state.ts`, pure, tested) decides every state, and `useSalesInvoice` / `useSalesInvoiceText` run the page. `components/sales-invoice/` and `templates/bazaar/sales-invoice/` only draw it.
+- **Money is only formatted.** Every amount is the API's; nothing is added up, and `@raayti/invoicing` is not imported here.
+- **Pay** (`src/actions/sales-invoice.ts`): a success is a union on `outcome` (`redirect`, `stock_blocked`, `init_failed`), and refusals are errors with a code. The tab keeps one idempotency key per payment in `sessionStorage`, so a double tap, or the back button from the gateway, continues the same payment.
+- **Calls carry the shopper's IP** (`apiServer({ client: "ip" })`), because the API limits per person. The view beacon also forwards the browser (`"ip+agent"`) and is sent from an effect, so a messenger's preview never counts as a view.
+- **PDF**: `GET /api/invoice/{token}/pdf` streams the API's file; a failure returns to the page with `?pdf=failed`.
+
 ## Known API gaps (not faked in the UI)
 
 - Banners are slides of the bazaar banner sections in the Composer design (hero, promo tiles, banner pair, image banner); a hero without live slides gets the generated product hero (`home/hero.tsx`), a banner pair without slides the automatic category discounts, and empty promo tiles show nothing. The bazaar home, the product page below its buy box and the category landing / above-grid blocks come from the Composer (see **Composer**). Shop content pages (About, Contact, the policies…) are the merchant's Pages (`/pages/{slug}`, see **Content pages**); old footer `path` links such as `/about` still 404 until the merchant relinks them (the editor's `path_link_to_page` hint). Deals (`/storefront/deals`) and collections (`/collections/{slug}`, `/storefront/home-collections`) are served.

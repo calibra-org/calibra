@@ -15,6 +15,7 @@ This is **Raayti**, a multi-tenant commerce platform: everything on raayti.com: 
 - `packages/shared/` — shared **utilities and types only** (cn helper, locale registry). **Not** UI components — the storefront and admin use different design languages by design.
 - `packages/composer/` — `@raayti/composer`: the storefront Composer's template-agnostic rules (design document, registry contract, field kinds, validator, commands, hints) and each composable template's manifest (`@raayti/composer/bazaar`). Also owns the blog post body's model, validator and shared rules (`@raayti/composer/post`). Built to `dist` (the API imports it at runtime). Used by `api`, `web` and `admin` (the admin imports only the pure `@raayti/composer/post` subpath). See [`packages/composer/AGENTS.md`](packages/composer/AGENTS.md) and [`apps/web/docs/composer.md`](apps/web/docs/composer.md).
 - `packages/links/` — `@raayti/links`: the shop's link model (structured, versioned links that resolve to the target's current localized URL at render time), the kind registry, Persian-aware search folding + ranking, and the link picker's shared list / keyboard / search logic. Built to `dist` (the API imports it). Used by `api`, `web`, `admin` and `composer`. See [`packages/links/AGENTS.md`](packages/links/AGENTS.md) — including how to add a link kind.
+- `packages/invoicing/` — `@raayti/invoicing`: the money math of sales invoices (فاکتور / پیش‌فاکتور: discounts, VAT, totals in whole Toman), quantities, amounts in Persian words, and the QR code (`@raayti/invoicing/qr`). Built to `dist` (the API imports it at runtime). Used by `api` (authoritative) and `admin` (live totals); `web` never imports it. See [`packages/invoicing/AGENTS.md`](packages/invoicing/AGENTS.md); the feature's design is [`docs/invoices.md`](docs/invoices.md).
 - `packages/panel-kit/` — shared **token-driven base primitives** for the two shadcn operator panels (`apps/admin` + `apps/platform`) only. Source-only, headless: the look comes from each app's `globals.css` tokens. `apps/web` never imports it. See the carve-out under "Share duplicated patterns".
 - `toolings/typescript/` — shared `tsconfig` presets.
 - `toolings/lint/` — custom oxlint rules (`@raayti/lint`) that enforce the invariants stated here. See [`toolings/lint/README.md`](toolings/lint/README.md).
@@ -184,6 +185,7 @@ Scopes must be one of the top-level package or app names — never a sub-route o
 - `packages/panel-kit` → `panel-kit`
 - `packages/composer` → `composer`
 - `packages/links` → `links`
+- `packages/invoicing` → `invoicing`
 - `toolings/lint` → `lint`
 - `AGENTS.md` / `.claude/` → `agents`
 
