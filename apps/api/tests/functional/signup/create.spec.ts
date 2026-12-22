@@ -1,3 +1,4 @@
+import drive from "@adonisjs/drive/services/main";
 import type { ApiClient } from "@japa/api-client";
 import { test } from "@japa/runner";
 import { DateTime } from "luxon";
@@ -73,6 +74,68 @@ test.group("Signup / create a shop", (group) => {
             fake.restore();
             clearSignupEnv();
         };
+    });
+
+    test("fills the shop with samples of its kind when asked, and a replay answers the same", async ({ client, assert }) => {
+        const token = await verifiedToken(client, sms, freshPhone());
+        const key = idempotencyKey();
+        const slug = signupSlug();
+        const extra = { shop_kind: "beauty", with_samples: true };
+        const res = await create(client, { token, slug, key, extra });
+        res.assertStatus(201);
+        res.assertAgainstApiSpec();
+        assert.equal(res.body().data.samples, "ready");
+        const tenantId = res.body().data.tenant.id as number;
+        const count = async () => (await admin().from("products").where("tenant_id", tenantId)).length;
+        assert.equal(await count(), 8);
+        const { attributes } = await admin().from("tenants").where("id", tenantId).firstOrFail();
+        assert.equal(attributes.signup.shop_kind, "beauty");
+        assert.deepInclude(attributes.samples, { kind: "beauty", state: "ready" });
+
+        const replay = await create(client, { token, slug, key, extra });
+        replay.assertStatus(201);
+        assert.isTrue(replay.body().data.replayed);
+        assert.equal(replay.body().data.samples, "ready");
+        assert.equal(await count(), 8);
+    });
+
+    test("a replay finishes samples the first request could not", async ({ client, assert }) => {
+        const token = await verifiedToken(client, sms, freshPhone());
+        const key = idempotencyKey();
+        const slug = signupSlug();
+        const res = await create(client, { token, slug, key, extra: { shop_kind: "food" } });
+        assert.equal(res.body().data.samples, "none");
+        const tenantId = res.body().data.tenant.id as number;
+        const row = await admin().from("tenants").where("id", tenantId).firstOrFail();
+        assert.equal(row.attributes.signup.shop_kind, "food", "the kind is kept without samples");
+        const samples = { kind: "food", version: 1, state: "pending", at: new Date().toISOString() };
+        await admin()
+            .from("tenants")
+            .where("id", tenantId)
+            .update({ attributes: JSON.stringify({ ...row.attributes, samples }) });
+        const replay = await create(client, { token, slug, key, extra: { shop_kind: "food" } });
+        assert.equal(replay.body().data.samples, "ready");
+        assert.lengthOf(await admin().from("products").where("tenant_id", tenantId), 8);
+    });
+
+    test("a broken photo store never fails the signup", async ({ client, assert, cleanup }) => {
+        const disk = drive.use("media") as unknown as { put: (...args: unknown[]) => Promise<void> };
+        const put = disk.put;
+        disk.put = async () => {
+            throw new Error("bucket down");
+        };
+        cleanup(() => {
+            disk.put = put;
+        });
+        const token = await verifiedToken(client, sms, freshPhone());
+        const res = await create(client, { token, extra: { shop_kind: "home", with_samples: true } });
+        res.assertStatus(201);
+        assert.equal(res.body().data.samples, "pending");
+    });
+
+    test("an unknown kind of shop is refused", async ({ client }) => {
+        const token = await verifiedToken(client, sms, freshPhone());
+        (await create(client, { token, extra: { shop_kind: "weapons", with_samples: true } })).assertStatus(422);
     });
 
     test("provisions a trialing shop for the verified phone with a one-time handoff", async ({ client, assert }) => {

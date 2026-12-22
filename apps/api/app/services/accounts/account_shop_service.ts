@@ -25,6 +25,7 @@ import {
     toDateOnly,
 } from "#services/platform/signup_service";
 import { checkSignupSlug } from "#services/platform/signup_slug_policy";
+import { type SampleChoice, SampleDataService, type SampleOutcome, sampleStamp } from "#services/samples/sample_data_service";
 import { TenantProvisioningService } from "#services/tenant_provisioning_service";
 
 type Id = bigint | number | string;
@@ -37,6 +38,8 @@ export interface CreatedShop {
     shop_url: string;
     trial_ends_at: string | null;
     shops: { used: number; max: number };
+    /** Whether the sample products are in already, on their way, or not asked for. */
+    samples: SampleOutcome;
 }
 
 /**
@@ -64,11 +67,11 @@ function switcherMode(mode: SignupMode): "review" | "open" {
  *    'switcher', account_id, at, mode }` (trial expiry and the console key on it), and review mode
  *    holds the storefront.
  *
- * After commit: a `tenant.switcher_create` platform audit row (system actor), the operator alert, the
+ * After commit: the sample data when it was asked for (`docs/samples.md`), a `tenant.switcher_create` platform audit row (system actor), the operator alert, the
  * shop-created mail when the account has an email, and the account's cached shop list is busted.
  */
 export const AccountShopService = {
-    async createShop(accountId: Id, input: { name: string; slug: string }): Promise<CreatedShop> {
+    async createShop(accountId: Id, input: { name: string; slug: string } & SampleChoice): Promise<CreatedShop> {
         const account = await Account.query({ client: db.connection("postgres_admin") })
             .apply((scopes) => scopes.summary())
             .where("id", String(accountId))
@@ -87,6 +90,8 @@ export const AccountShopService = {
         const name = input.name.trim();
         const now = DateTime.utc();
         const verifiedEmail = account.emailVerifiedAt && account.email ? String(account.email) : null;
+
+        const stamp = await sampleStamp(input);
 
         let outcome;
         try {
@@ -111,7 +116,10 @@ export const AccountShopService = {
                 await stampSelfServe(
                     trx,
                     provisioned.id,
-                    { signup: { source: "switcher", account_id: Number(account.id), at: now.toISO(), mode } },
+                    {
+                        signup: { source: "switcher", account_id: Number(account.id), at: now.toISO(), mode, ...stamp.signup },
+                        ...stamp.samples,
+                    },
                     mode === "review",
                     now,
                 );
@@ -155,6 +163,7 @@ export const AccountShopService = {
             }).catch((error: unknown) => logger.warn({ err: error, tenantId }, "shop created mail not sent"));
         }
         logger.info({ tenantId, slug, phone: maskRecipient(account.phone), mode }, "switcher shop created");
+        const samples = await SampleDataService.ensure(tenantId);
 
         return {
             shop: { id: tenantId, slug, name, status: mode === "review" ? "pending_review" : "active" },
@@ -163,6 +172,7 @@ export const AccountShopService = {
             shop_url: shopUrlFor(slug),
             trial_ends_at: toDateOnly(outcome.trialEndsAt),
             shops: outcome.usage,
+            samples,
         };
     },
 };

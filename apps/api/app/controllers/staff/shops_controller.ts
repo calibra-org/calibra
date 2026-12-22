@@ -17,7 +17,12 @@ export default class StaffShopsController {
         const input = await ctx.request.validateUsing(createShopValidator);
         await spendSignupBucket("signupCreate", ctx.request.ip());
         await spendSignupBucket("signupCreateDay", ctx.request.ip());
-        const created = await AccountShopService.createShop(ctx.account!.id, input);
+        const created = await AccountShopService.createShop(ctx.account!.id, {
+            name: input.name,
+            slug: input.slug,
+            shopKind: input.shop_kind,
+            withSamples: input.with_samples,
+        });
         ctx.response.status(201);
         return { data: created };
     }

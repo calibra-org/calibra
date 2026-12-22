@@ -1,5 +1,7 @@
 import vine from "@vinejs/vine";
 
+import { SHOP_KINDS } from "#services/samples/sample_kinds";
+
 /**
  * Bodies of the self-serve signup endpoints (`/api/v1/signup*`). Only shapes are checked here:
  * phones are loose strings (people type `۰۹۱۲…`, `0912 …`, `+98912…`) that the services normalise
@@ -40,7 +42,8 @@ const utmValue = vine.string().trim().maxLength(64).optional().nullable();
  * E5 `POST /api/v1/signup` (with an `Idempotency-Key` header, a UUID minted once per verification).
  * `accept_terms` must be literally `true`. The owner phone is never part of the body: it comes from
  * the verification token's row. A password is optional (the owner signs in by phone); given, it is at
- * least 10 characters.
+ * least 10 characters. `shop_kind` is what the shop sells (skipped: absent or null) and `with_samples`
+ * asks for sample products and orders of that kind (`docs/samples.md`).
  */
 export const signupCreateValidator = vine.compile(
     vine.object({
@@ -51,6 +54,8 @@ export const signupCreateValidator = vine.compile(
         password: vine.string().minLength(10).maxLength(128).optional().nullable(),
         accept_terms: vine.literal(true),
         terms_version: vine.string().trim().maxLength(16).optional().nullable(),
+        shop_kind: vine.enum(SHOP_KINDS).optional().nullable(),
+        with_samples: vine.boolean().optional().nullable(),
         ref: vine.string().trim().maxLength(32).optional().nullable(),
         utm: vine
             .object({

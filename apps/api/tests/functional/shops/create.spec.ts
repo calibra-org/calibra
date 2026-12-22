@@ -87,6 +87,22 @@ test.group("shops / create from the switcher", (group) => {
         };
     });
 
+    test("fills the shop with samples of its kind when asked", async ({ client, assert }) => {
+        const { bearer } = await phoneAccount();
+        const res = await client
+            .post(ENDPOINT)
+            .bearerToken(bearer)
+            .json({ name: "فروشگاه تازه", slug: signupSlug(), shop_kind: "jewellery", with_samples: true });
+        res.assertStatus(201);
+        res.assertAgainstApiSpec();
+        assert.equal(res.body().data.samples, "ready");
+        assert.lengthOf(await admin().from("products").where("tenant_id", res.body().data.shop.id), 8);
+        const plain = await create(client, bearer);
+        plain.assertStatus(201);
+        assert.equal(plain.body().data.samples, "none");
+        assert.lengthOf(await admin().from("products").where("tenant_id", plain.body().data.shop.id), 0);
+    });
+
     test("401 without a token; 403 without a verified phone", async ({ client, assert }) => {
         (await client.post(ENDPOINT).json({ name: "x", slug: signupSlug() })).assertStatus(401);
         const { bearer } = await phoneAccount({ phoneVerified: false });

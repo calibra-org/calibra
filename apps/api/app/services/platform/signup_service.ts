@@ -33,6 +33,7 @@ import {
     SignupVerificationService,
     verificationTokenHash,
 } from "#services/platform/signup_verification_service";
+import { type SampleChoice, SampleDataService, type SampleOutcome, sampleStamp } from "#services/samples/sample_data_service";
 import { TenantProvisioningService } from "#services/tenant_provisioning_service";
 
 /**
@@ -59,7 +60,8 @@ import { TenantProvisioningService } from "#services/tenant_provisioning_service
  *    → `tenants.attributes.signup` (and, in `review` mode, maintenance on with
  *    `attributes.pause.reason = "signup_review"`) → mint the `sgh_` handoff. Any failure rolls all of
  *    it back, so the token stays usable; the failure is then recorded in the ledger on its own.
- * 5. After commit: a `tenant.signup` platform audit row (system actor, no raw IP), the metric, and
+ * 5. After commit: the sample data when it was asked for (`docs/samples.md`; a retry of the request picks
+ *    up unfinished seeding), a `tenant.signup` platform audit row (system actor, no raw IP), the metric, and
  *    the operator alert.
  */
 export const SIGNUP_HANDOFF_TTL_SECONDS = 120;
@@ -71,7 +73,7 @@ function admin() {
     return db.connection("postgres_admin");
 }
 
-export interface SignupCreateInput {
+export interface SignupCreateInput extends SampleChoice {
     verificationToken: string;
     idempotencyKey: string;
     shopName: string;
@@ -94,6 +96,8 @@ export interface SignupCreateResult {
     handoffExpiresAt: DateTime;
     trialEndsAt: string | null;
     status: "active" | "pending_review";
+    /** Whether the sample products are in already, on their way, or not asked for. */
+    samples: SampleOutcome;
 }
 
 /** A fresh handoff code for `userId` on `tenantId`, inserted on `trx` under that tenant's RLS scope. */
@@ -351,6 +355,7 @@ export const SignupService = {
         const ipHash = leadClientHash("ip", input.ip);
         const uaHash = leadClientHash("ua", input.userAgent);
         const ref = leadSourceRef(input.ref);
+        const stamp = await sampleStamp(input);
 
         const outcome = await admin().transaction(async (trx) => {
             /**
@@ -419,7 +424,9 @@ export const SignupService = {
                     ua_hash: uaHash,
                     utm: input.utm ?? null,
                     terms_version: input.termsVersion ?? null,
+                    ...stamp.signup,
                 },
+                ...stamp.samples,
             };
             await stampSelfServe(trx, provisioned.id, attributes, mode === "review", now);
 
@@ -445,6 +452,7 @@ export const SignupService = {
         recordSignupResult("completed");
         void notifyNewSignupLater({ tenantId, slug, name: shopName, phone: verification.phone, mode, ref });
         logger.info({ tenantId, slug, phone: maskRecipient(verification.phone), mode }, "self-serve shop created");
+        const samples = await SampleDataService.ensure(tenantId);
 
         return {
             replayed: false,
@@ -455,6 +463,7 @@ export const SignupService = {
             handoffExpiresAt: outcome.handoff.expiresAt,
             trialEndsAt: toDateOnly(outcome.trialEndsAt),
             status: mode === "review" ? "pending_review" : "active",
+            samples,
         };
     },
 
@@ -485,6 +494,7 @@ export const SignupService = {
             return { handoff: minted, trialEndsAt: sub?.trial_ends_at ?? null };
         });
         recordSignupResult("replayed");
+        const samples = await SampleDataService.ensure(tenantId);
         return {
             replayed: true,
             tenant: { id: tenantId, slug, name: tenant.name },
@@ -494,6 +504,7 @@ export const SignupService = {
             handoffExpiresAt: handoff.expiresAt,
             trialEndsAt: toDateOnly(trialEndsAt),
             status: tenant.maintenance_mode ? "pending_review" : "active",
+            samples,
         };
     },
 };

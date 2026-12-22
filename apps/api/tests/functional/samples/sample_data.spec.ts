@@ -1,0 +1,258 @@
+import drive from "@adonisjs/drive/services/main";
+import db from "@adonisjs/lucid/services/db";
+import { test } from "@japa/runner";
+
+import { UserFactory } from "#factories/user_factory";
+import type User from "#models/user";
+import { SampleDataService } from "#services/samples/sample_data_service";
+import { SHOP_KINDS } from "#services/samples/sample_kinds";
+import { nextNumber } from "#services/tenant_numbering_service";
+import { createTaxableProduct } from "#tests/helpers/cart";
+import { makeDraftOrder } from "#tests/helpers/orders";
+import {
+    markedIds,
+    resetSamples,
+    sampleStatus,
+    sampleTableCounts,
+    seedSamples,
+    shopMediaFiles,
+    stampSamples,
+} from "#tests/helpers/samples";
+import { runInTestTenant, TEST_TENANT_ID } from "#tests/helpers/tenant";
+
+const ENDPOINT = "/api/v1/admin/samples";
+
+const owner = (): Promise<User> => UserFactory.apply("owner").create();
+const remove = () => runInTestTenant(() => SampleDataService.remove());
+
+test.group("Samples / seeding and removing", (group) => {
+    group.each.setup(() => resetSamples());
+    group.teardown(() => resetSamples());
+
+    test("fills a shop once, and removing leaves no row and no file behind", async ({ client, assert }) => {
+        const before = await sampleTableCounts();
+        assert.equal(await seedSamples("fashion"), "ready");
+        const status = await sampleStatus();
+        assert.deepInclude(status, {
+            state: "ready",
+            kind: "fashion",
+            products: 8,
+            orders: 7,
+            customers: 4,
+            categories: 2,
+            edited: 0,
+        });
+        assert.isNotEmpty(await shopMediaFiles());
+
+        const res = await client.delete(ENDPOINT).loginAs(await owner());
+        res.assertStatus(200);
+        res.assertAgainstApiSpec();
+        assert.deepInclude(res.body().data, {
+            state: "removed",
+            removed: { products: 8, categories: 2, orders: 7, customers: 4 },
+            kept: { products: 0, categories: 0 },
+        });
+        assert.deepEqual(await sampleTableCounts(), before);
+        assert.deepEqual(await shopMediaFiles(), []);
+
+        const again = await client.delete(ENDPOINT).loginAs(await owner());
+        again.assertStatus(200);
+        assert.deepEqual(again.body().data.removed, { products: 0, categories: 0, orders: 0, customers: 0 });
+        assert.equal(await SampleDataService.ensure(TEST_TENANT_ID), "none", "removed samples never come back");
+    });
+
+    test("every kind of shop has a pack that seeds: {$self}")
+        .with([...SHOP_KINDS])
+        .run(async ({ assert }, kind) => {
+            assert.equal(await seedSamples(kind), "ready");
+            assert.deepInclude(await sampleStatus(), { kind, products: 8, orders: 7 });
+            const featured = await db
+                .from("products")
+                .where({ tenant_id: TEST_TENANT_ID, featured: true })
+                .count("* as n")
+                .first();
+            assert.equal(Number(featured.n), 4);
+        });
+
+    test("a shop that skipped the kind question gets the general pack", async ({ assert }) => {
+        assert.equal(await seedSamples(null), "ready");
+        assert.equal((await sampleStatus()).kind, "other");
+    });
+
+    test("two calls at once seed once", async ({ assert }) => {
+        await stampSamples();
+        const outcomes = await Promise.all([SampleDataService.ensure(TEST_TENANT_ID), SampleDataService.ensure(TEST_TENANT_ID)]);
+        assert.include(outcomes, "ready");
+        assert.lengthOf(await markedIds("product"), 8);
+        assert.lengthOf(await markedIds("order"), 7);
+        assert.equal((await sampleTableCounts()).products, 8);
+    });
+
+    test("a broken photo store never throws, leaves nothing behind, and a later try succeeds", async ({ assert, cleanup }) => {
+        await stampSamples();
+        const disk = drive.use("media") as unknown as { put: (...args: unknown[]) => Promise<void> };
+        const put = disk.put;
+        disk.put = async () => {
+            throw new Error("bucket down");
+        };
+        cleanup(() => {
+            disk.put = put;
+        });
+        assert.equal(await SampleDataService.ensure(TEST_TENANT_ID), "pending");
+        assert.equal((await sampleTableCounts()).products, 0);
+        disk.put = put;
+        await db
+            .from("tenants")
+            .where("id", TEST_TENANT_ID)
+            .update({ attributes: db.raw(`jsonb_set(attributes, '{samples,state}', '"pending"')`) });
+        assert.equal(await SampleDataService.seed(BigInt(TEST_TENANT_ID)), "ready");
+    });
+
+    test("sample orders take numbers 1 to 7 and the first real one is still 1000", async ({ assert }) => {
+        await seedSamples();
+        const rows = await db.from("orders").where("tenant_id", TEST_TENANT_ID).orderBy("order_number").select("order_number");
+        assert.deepEqual(
+            rows.map((row) => Number(row.order_number)),
+            [1, 2, 3, 4, 5, 6, 7],
+        );
+        assert.equal(await nextNumber("order", { client: db.connection(), tenantId: TEST_TENANT_ID }), 1000);
+    });
+
+    test("sample people have no way to be contacted", async ({ assert }) => {
+        await seedSamples();
+        const people = await db.from("customers").where("tenant_id", TEST_TENANT_ID).select("phone", "user_id");
+        for (const person of people) assert.deepEqual(person, { phone: null, user_id: null });
+        const contacts = await db.from("order_addresses").where("tenant_id", TEST_TENANT_ID).select("phone", "email");
+        for (const contact of contacts) assert.deepEqual(contact, { phone: null, email: null });
+    });
+
+    test("removal takes cart lines and stock movements with the products", async ({ client, assert }) => {
+        await seedSamples();
+        const [productId] = await markedIds("product");
+        (await client.post("/api/v1/cart/items").json({ product_id: productId, quantity: 1 })).assertStatus(200);
+        const item = await db.from("inventory_items").where("product_id", productId).firstOrFail();
+        await db.table("inventory_movements").insert({
+            tenant_id: TEST_TENANT_ID,
+            inventory_item_id: item.id,
+            kind: "sale",
+            quantity_delta: -1,
+            occurred_at: new Date(),
+            created_at: new Date(),
+            updated_at: new Date(),
+        });
+        const result = await remove();
+        assert.equal(result.removed.products, 8);
+        assert.isNull(await db.from("cart_items").where("product_id", productId).first());
+    });
+
+    test("an edited product, its category and its photo stay", async ({ client, assert }) => {
+        await seedSamples();
+        const [productId] = await markedIds("product");
+        const admin = await owner();
+        (
+            await client.patch(`/api/v1/admin/products/${productId}`).loginAs(admin).json({ regular_price: 12_340_000 })
+        ).assertStatus(200);
+        assert.equal((await sampleStatus()).products, 7, "the edit made it the shop's own");
+
+        const result = await remove();
+        assert.deepEqual(result.removed, { products: 7, categories: 1, orders: 7, customers: 4 });
+        assert.deepEqual(result.kept, { products: 0, categories: 1 });
+        const left = await db.from("products").where("tenant_id", TEST_TENANT_ID).select("id", "regular_price");
+        assert.deepEqual(
+            left.map((row) => [Number(row.id), Number(row.regular_price)]),
+            [[productId, 12_340_000]],
+        );
+        assert.equal((await sampleTableCounts()).product_images, 1);
+        assert.isNotEmpty(await shopMediaFiles());
+    });
+
+    test("a save that changes nothing keeps the marker", async ({ client, assert }) => {
+        await seedSamples();
+        const [productId] = await markedIds("product");
+        const row = await db.from("products").where("id", productId).firstOrFail();
+        const res = await client
+            .patch(`/api/v1/admin/products/${productId}`)
+            .loginAs(await owner())
+            .json({ regular_price: Number(row.regular_price) });
+        res.assertStatus(200);
+        assert.isTrue(res.body().data.is_sample);
+        assert.include(await markedIds("product"), productId);
+    });
+
+    test("deleting a sample category does not turn its products into the merchant's", async ({ client, assert }) => {
+        await seedSamples();
+        const [categoryId] = await markedIds("category");
+        (await client.delete(`/api/v1/admin/categories/${categoryId}`).loginAs(await owner())).assertStatus(204);
+        assert.lengthOf(await markedIds("product"), 8);
+        assert.equal((await remove()).removed.products, 8);
+    });
+
+    test("a product a real order names stays; one an unsent checkout names goes", async ({ assert }) => {
+        await seedSamples();
+        const [sold, browsed] = await markedIds("product");
+        const real = await makeDraftOrder({ productId: sold, quantity: 1, price: 1000 });
+        await db.from("orders").where("id", String(real.id)).update({ status: "processing" });
+        await makeDraftOrder({ productId: browsed, quantity: 1, price: 1000 });
+        const result = await remove();
+        assert.equal(result.removed.products, 7);
+        assert.equal(result.kept.products, 1);
+        assert.isNotNull(await db.from("products").where("id", sold).first());
+        assert.lengthOf(await db.from("orders").where("tenant_id", TEST_TENANT_ID), 2);
+    });
+
+    test("removal leaves the merchant's own product alone, even in a sample category", async ({ assert }) => {
+        await seedSamples();
+        const [categoryId] = await markedIds("category");
+        const own = await createTaxableProduct({ regularPrice: 1_000_000 });
+        await db
+            .table("product_category_links")
+            .insert({ tenant_id: TEST_TENANT_ID, product_id: String(own.id), category_id: categoryId });
+        const result = await remove();
+        assert.deepEqual(result.kept, { products: 0, categories: 1 });
+        assert.isNotNull(await db.from("products").where("id", String(own.id)).first());
+    });
+
+    test("GET answers the state, and staff without the setting are refused", async ({ client, assert }) => {
+        const admin = await owner();
+        const empty = await client.get(ENDPOINT).loginAs(admin);
+        empty.assertStatus(200);
+        empty.assertAgainstApiSpec();
+        assert.equal(empty.body().data.state, "none");
+        await seedSamples("digital");
+        const ready = await client.get(ENDPOINT).loginAs(admin);
+        ready.assertAgainstApiSpec();
+        assert.deepInclude(ready.body().data, { state: "ready", kind: "digital", products: 8 });
+        const staff = await UserFactory.apply("staff").create();
+        (await client.get(ENDPOINT).loginAs(staff)).assertStatus(403);
+        (await client.delete(ENDPOINT).loginAs(staff)).assertStatus(403);
+        assert.lengthOf(await markedIds("product"), 8);
+    });
+
+    test("the short starter home shows only while sample products are in, and is nobody's design", async ({ client, assert }) => {
+        await db.from("tenants").where("id", TEST_TENANT_ID).update({ template_key: "bazaar" });
+        const design = () => client.get("/api/v1/storefront/design").qs({ template: "bazaar" });
+        assert.isNull((await design()).body().data);
+        await seedSamples();
+        const starter = await design();
+        starter.assertStatus(200);
+        starter.assertAgainstApiSpec();
+        assert.isNull(starter.body().data.version);
+        assert.deepEqual(
+            starter.body().data.document.pages.home.zones.main.map((section: { type: string }) => section.type),
+            ["bazaar.hero", "bazaar.banner_pair", "bazaar.newest_rail", "bazaar.recently_viewed"],
+        );
+        assert.isNull(await db.from("storefront_designs").where("tenant_id", TEST_TENANT_ID).first());
+        await client.delete(ENDPOINT).loginAs(await owner());
+        assert.isNull((await design()).body().data);
+        await db.from("tenants").where("id", TEST_TENANT_ID).update({ template_key: "default" });
+    });
+
+    test("nothing is sent or announced when the samples arrive", async ({ assert }) => {
+        await db.from("admin_notifications").delete();
+        await db.from("message_deliveries").delete();
+        await seedSamples();
+        for (const table of ["admin_notifications", "message_deliveries", "admin_audit_log"]) {
+            assert.lengthOf(await db.from(table).where("tenant_id", TEST_TENANT_ID), 0, table);
+        }
+    });
+});

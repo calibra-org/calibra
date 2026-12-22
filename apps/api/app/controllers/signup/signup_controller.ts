@@ -40,6 +40,8 @@ export default class SignupController {
             email: payload.email,
             password: payload.password,
             termsVersion: payload.terms_version,
+            shopKind: payload.shop_kind,
+            withSamples: payload.with_samples,
             utm: cleanUtm(payload.utm),
             ref: payload.ref,
             ip: ctx.request.ip(),
@@ -57,6 +59,7 @@ export default class SignupController {
                 trial_ends_at: result.trialEndsAt,
                 status: result.status,
                 replayed: result.replayed,
+                samples: result.samples,
             },
         };
     }

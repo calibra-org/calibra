@@ -2,6 +2,7 @@ import vine from "@vinejs/vine";
 
 import { MEMBER_ROLES } from "#authz/roles";
 import { REAUTH_PURPOSE_PATTERN } from "#services/auth/reauth_purpose";
+import { SHOP_KINDS } from "#services/samples/sample_kinds";
 
 /** New account passwords (the staff rule): 8–128 characters with at least one letter and one digit. */
 const passwordRule = vine
@@ -90,6 +91,8 @@ export const createShopValidator = vine.compile(
     vine.object({
         name: vine.string().trim().minLength(2).maxLength(80),
         slug: vine.string().trim().minLength(1).maxLength(64),
+        shop_kind: vine.enum(SHOP_KINDS).optional().nullable(),
+        with_samples: vine.boolean().optional().nullable(),
     }),
 );
 
