@@ -9,6 +9,7 @@ import { Pause, Play } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Children, type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 
+import { directDrag, warmNeighbours } from "#/templates/bazaar/lib/carousel-drag";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { edgeSafeWatchDrag } from "#/templates/bazaar/lib/touch";
 
@@ -143,6 +144,24 @@ export function Carousel({
         if (!reduced && !editing) api.plugins().autoplay?.play();
     }, [api]);
 
+    useEffect(() => (api ? directDrag(api) : undefined), [api]);
+
+    /** The neighbours' pictures, once the page itself has loaded, so a slide never comes in empty. */
+    useEffect(() => {
+        if (!api) return;
+        const warm = () => warmNeighbours(api);
+        const start = () => {
+            warm();
+            api.on("select", warm);
+        };
+        if (document.readyState === "complete") start();
+        else window.addEventListener("load", start, { once: true });
+        return () => {
+            window.removeEventListener("load", start);
+            api.off("select", warm);
+        };
+    }, [api]);
+
     /** The Composer's slides editor asks the canvas to show the slide being edited (`cmp:slide` with its index). */
     useEffect(() => {
         const root = api?.rootNode();
@@ -172,6 +191,15 @@ export function Carousel({
         setHeld(false);
         if (!userPaused) api?.plugins().autoplay?.play();
     };
+    /** A drag that leaves the banner must not start autoplay under the shopper's hand. */
+    useEffect(() => {
+        if (!api) return;
+        const drop = () => setHeld(false);
+        api.on("pointerDown", drop);
+        return () => {
+            api.off("pointerDown", drop);
+        };
+    }, [api]);
     const running = playing || held;
     const togglePlay = () => {
         const plugin = api?.plugins().autoplay;

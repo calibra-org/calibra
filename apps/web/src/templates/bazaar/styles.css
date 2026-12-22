@@ -265,14 +265,15 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
     }
     /*
      * The fallback press state: a link or control without its own `pressable*` recipe (and not
-     * inside a pressable card or row, which already reacts as a whole) dims the instant it is
+     * inside a pressable card or row, which already reacts as a whole, nor on a carousel slide, which is
+     * dragged and would fade under the hand) dims the instant it is
      * pressed, the way a native text button highlights. Opacity, never `filter`: a filter makes the
      * element a containing block, so a stretched link's `::after` would shrink to the link under
      * the finger and the tap would miss it.
      */
     :where(a[href], button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], summary):where(
             :active:not(:disabled, [aria-disabled="true"], [data-disabled], .pressable, .pressable-card, .pressable-row)
-        ):where(:not(:is(.pressable, .pressable-card, .pressable-row) *)) {
+        ):where(:not(:is(.pressable, .pressable-card, .pressable-row, [data-carousel]) *)) {
         opacity: 0.7;
     }
 }

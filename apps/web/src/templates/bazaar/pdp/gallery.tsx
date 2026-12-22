@@ -9,6 +9,7 @@ import { type MouseEvent, type ReactNode, useCallback, useEffect, useRef, useSta
 
 import { formatNumber } from "#/lib/format";
 import type { GalleryImage } from "#/lib/page-models/product";
+import { directDrag } from "#/templates/bazaar/lib/carousel-drag";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { edgeSafeWatchDrag } from "#/templates/bazaar/lib/touch";
 
@@ -34,6 +35,7 @@ function useCarousel(startIndex = 0, canDrag?: () => boolean) {
         containScroll: "trimSnaps",
         watchDrag: edgeSafeWatchDrag(canDrag),
     });
+    useEffect(() => (api ? directDrag(api) : undefined), [api]);
     const [index, setIndex] = useState(startIndex);
     useEffect(() => {
         if (!api) return;
