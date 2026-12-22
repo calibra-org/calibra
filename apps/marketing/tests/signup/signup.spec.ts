@@ -211,7 +211,7 @@ test.describe("signup with JavaScript", () => {
         await expect(heading(page)).toHaveText(COPY.codeTitle);
         await page.goBack();
         await expect(heading(page)).toHaveText(COPY.phoneTitle);
-        await expect(page.locator("#signup-phone")).toHaveValue("09120000001");
+        await expect(page.locator("#signup-phone")).toHaveValue("۰۹۱۲ ۰۰۰ ۰۰۰۱");
     });
 
     test("a tile tries its shelves on in the preview under the pointer and the focus", async ({ page }, info) => {
@@ -295,7 +295,7 @@ test.describe("signup with JavaScript", () => {
         await expect(live).toHaveText("کد تازه فرستاده شد.");
         await button(page, "تغییر شماره").click();
         await expect(heading(page)).toHaveText(COPY.phoneTitle);
-        await expect(page.locator("#signup-phone")).toHaveValue("09120000001");
+        await expect(page.locator("#signup-phone")).toHaveValue("۰۹۱۲ ۰۰۰ ۰۰۰۱");
     });
 
     test("the browser reading the text message fills the code in and goes on (WebOTP)", async ({ page }) => {
@@ -346,7 +346,7 @@ test.describe("signup with JavaScript", () => {
         await verify(page);
         await page.getByRole("button", { name: "ورود به فروشگاه دیر " }).click();
         await expect(heading(page)).toHaveText(COPY.phoneTitle);
-        await expect(page.locator("#signup-phone")).toHaveValue("09120000008");
+        await expect(page.locator("#signup-phone")).toHaveValue("۰۹۱۲ ۰۰۰ ۰۰۰۸");
     });
 
     test("shop cap: the shops screen, with no new-shop button", async ({ page }, info) => {
@@ -401,7 +401,7 @@ test.describe("signup with JavaScript", () => {
         await create(page, "expired", "نان و قهوه");
         await expect(heading(page)).toHaveText(COPY.phoneTitle);
         await expect(page.locator("#signup-status")).toContainText("زمان تأیید شماره گذشت");
-        await expect(page.locator("#signup-phone")).toHaveValue("09120000001");
+        await expect(page.locator("#signup-phone")).toHaveValue("۰۹۱۲ ۰۰۰ ۰۰۰۱");
         await shot(page, info, "signup-err-verification-expired");
         await button(page, "ادامه").click();
         await verify(page);

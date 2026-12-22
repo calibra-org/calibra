@@ -358,10 +358,10 @@ export function SignupFlow({ strings, initial, from, utm, shopHost, adminOrigin,
                 <div className="su-main">
                     <div key={step} className="su-step">
                         <StepHeader title={title} lede={lede} headingRef={headingRef} />
-                        {body}
-                        <p id="signup-status" aria-live="polite" className="mt-4 text-mk-small text-danger empty:hidden">
+                        <p id="signup-status" aria-live="polite" className="-mt-2 mb-5 text-mk-small text-danger empty:hidden">
                             {formLevel ? errorText(strings, formLevel) : ""}
                         </p>
+                        {body}
                         {handoffUrl ? (
                             <a
                                 href={handoffUrl}

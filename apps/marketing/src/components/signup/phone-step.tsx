@@ -18,6 +18,7 @@ interface PhoneStepProps extends StepProps {
 /** The first screen: the number. Going on accepts the terms, said in a sentence under the button. */
 export function PhoneStep({ strings, action, onSubmit, busy, error, onEdit, view, from, utm, signInHref }: PhoneStepProps) {
     const refused = error && errorField(error.code) === "phone" ? error : undefined;
+    const given = normalizeIranianMobile(view.phone ?? "");
     /** Leaving the field shows a valid number grouped like the placeholder; anything else stays as typed. */
     const tidy = (event: FocusEvent<HTMLInputElement>) => {
         const local = normalizeIranianMobile(event.currentTarget.value);
@@ -54,7 +55,7 @@ export function PhoneStep({ strings, action, onSubmit, busy, error, onEdit, view
                     required
                     maxLength={32}
                     placeholder={strings.phone.placeholder}
-                    defaultValue={view.phone}
+                    defaultValue={given ? formatMobileForField(given) : view.phone}
                     aria-invalid={refused ? true : undefined}
                     aria-describedby={refused ? "signup-phone-error signup-phone-hint" : "signup-phone-hint"}
                     onBlur={tidy}
