@@ -84,12 +84,13 @@ function randomContent(random: () => number, pricesIncludeTax: boolean): Documen
         });
     });
     const shipped = random() < 0.5;
+    const discounted = random() < 0.5;
     return documentOf({
         lines,
         pricesIncludeTax,
         taxEnabled: random() < 0.85,
-        discountKind: random() < 0.5 ? "percent" : "none",
-        discountValue: int(0, 10_000),
+        discountKind: discounted ? "percent" : "none",
+        discountValue: discounted ? int(0, 10_000) : 0,
         shippingMode: shipped ? "amount" : "none",
         shippingAmount: shipped ? int(0, 500_000) * INVOICE_STEP : 0,
     });
