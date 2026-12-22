@@ -88,8 +88,8 @@ export function toCss({ l, c, h }: Oklch, alpha?: number): string {
     return alpha === undefined ? `oklch(${body})` : `oklch(${body} / ${alpha})`;
 }
 
-/** WCAG relative luminance of an OKLCH colour (via OKLab → linear sRGB, clipped to gamut). */
-export function luminance({ l, c, h }: Oklch): number {
+/** An OKLCH colour as linear sRGB (via OKLab), clipped to gamut. */
+function linearRgb({ l, c, h }: Oklch): [number, number, number] {
     const rad = (h * Math.PI) / 180;
     const a = c * Math.cos(rad);
     const b = c * Math.sin(rad);
@@ -103,7 +103,24 @@ export function luminance({ l, c, h }: Oklch): number {
     const r = clip(4.0767416621 * L - 3.3077115913 * M + 0.2309699292 * S);
     const g = clip(-1.2684380046 * L + 2.6097574011 * M - 0.3413193965 * S);
     const bl = clip(-0.0041960863 * L - 0.7034186147 * M + 1.707614701 * S);
-    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+    return [r, g, bl];
+}
+
+/** WCAG relative luminance of an OKLCH colour. */
+export function luminance(color: Oklch): number {
+    const [r, g, b] = linearRgb(color);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** An OKLCH colour as `#rrggbb`, for places that cannot read OKLCH (an icon file). */
+export function toHex(color: Oklch): string {
+    const channels = linearRgb(color).map((v) => {
+        const encoded = v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055;
+        return Math.round(encoded * 255)
+            .toString(16)
+            .padStart(2, "0");
+    });
+    return `#${channels.join("")}`;
 }
 
 /** WCAG contrast ratio between two colours (1…21). */

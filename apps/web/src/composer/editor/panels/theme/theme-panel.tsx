@@ -5,6 +5,8 @@ import { Info, Lightbulb, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { memo, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { shopIconPath } from "#/lib/tenant/shop-icon";
+
 import { useEditor, useEditorEqual, useEditorStore } from "../../state/context";
 import type { EditorState } from "../../state/store";
 import { cn, fieldClasses, IconButton, ScrollArea, Toggle, ToggleGroup } from "../../ui";
@@ -93,7 +95,8 @@ type Update = (patch: Partial<ThemeSettings>, label: string, coalesceKey?: strin
 const IdentityGroup = memo(function IdentityGroup({ disabled, update }: { disabled: boolean; update: Update }) {
     const identity = useEditorEqual(selectIdentity);
     const preset = useEditor((s) => s.doc.theme.preset);
-    return <Identity identity={identity} preset={preset} disabled={disabled} update={update} />;
+    const brandColor = useEditor((s) => s.doc.theme.brand_color);
+    return <Identity identity={identity} preset={preset} brandColor={brandColor} disabled={disabled} update={update} />;
 });
 
 const PresetsGroup = memo(function PresetsGroup({ disabled }: { disabled: boolean }) {
@@ -354,11 +357,13 @@ function TextField({
 function Identity({
     identity,
     preset,
+    brandColor,
     disabled,
     update,
 }: {
     identity: ThemeSettings["identity"];
     preset: ThemeSettings["preset"];
+    brandColor: string;
     disabled: boolean;
     update: (patch: Partial<ThemeSettings>, label: string, coalesceKey?: string) => ConstraintReason | null;
 }) {
@@ -396,7 +401,8 @@ function Identity({
             {identity.logo ? null : <Hint icon="tip">{t("noLogo")}</Hint>}
             <ImageField
                 label={t("favicon")}
-                help={t("faviconHelp")}
+                help={identity.favicon ? t("faviconHelp") : t("faviconAutomatic")}
+                automatic={shopIconPath(identity.name, brandColor)}
                 value={identity.favicon}
                 shape="square"
                 disabled={disabled}

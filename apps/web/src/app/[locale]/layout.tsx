@@ -19,6 +19,7 @@ import { fontVariables } from "#/lib/fonts";
 import { routing } from "#/lib/i18n/routing";
 import { themeStylesheet } from "#/lib/tenant/branding";
 import { requireTenant } from "#/lib/tenant/current-tenant";
+import { shopIconPath } from "#/lib/tenant/shop-icon";
 
 import "../../styles/globals.css";
 
@@ -40,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
         title: { default: brand.tagline ? `${brand.name} | ${brand.tagline}` : brand.name, template: `%s | ${brand.name}` },
         description: brand.tagline || brand.name,
         applicationName: brand.name,
-        icons: brand.faviconUrl ? { icon: brand.faviconUrl } : undefined,
+        icons: { icon: brand.faviconUrl ?? shopIconPath(brand.name, brand.palette.accent) },
         openGraph: { siteName: brand.name, type: "website" },
     };
 }

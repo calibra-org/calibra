@@ -21,6 +21,7 @@ export function ImageField({
     onChange,
     disabled,
     shape,
+    automatic,
     testId,
 }: {
     label: string;
@@ -30,6 +31,8 @@ export function ImageField({
     disabled: boolean;
     /** `wide` for a logo, `square` for a favicon. */
     shape: "wide" | "square";
+    /** The image the shop shows while none is chosen (its first-letter icon). */
+    automatic?: string;
     testId: string;
 }) {
     const t = useTranslations("composer.theme.identity");
@@ -99,6 +102,9 @@ export function ImageField({
                         <span className="px-1 text-center text-caption text-muted-foreground">
                             {t("unknownImage", { id: value.media_id })}
                         </span>
+                    ) : automatic ? (
+                        // oxlint-disable-next-line nextjs/no-img-element -- a tiny generated SVG; next/image adds nothing
+                        <img src={automatic} alt="" className="size-8" />
                     ) : (
                         <ImageUp aria-hidden="true" className="size-5 text-muted-foreground" />
                     )}

@@ -21,6 +21,7 @@
         "logoHelp": "PNG or SVG on a transparent background, at least 256 px.",
         "favicon": "Tab icon",
         "faviconHelp": "Square, at least 64×64 px.",
+        "faviconAutomatic": "Until you upload one, the first letter of the shop name is shown on your brand colour. Square, at least 64×64 px.",
         "upload": "Choose image",
         "replace": "Replace",
         "remove": "Remove",

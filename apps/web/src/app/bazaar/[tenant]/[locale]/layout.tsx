@@ -19,6 +19,7 @@ import { type MessageTree, pickMessages } from "#/lib/i18n/pick-messages";
 import { routing } from "#/lib/i18n/routing";
 import { noFlashScript } from "#/lib/recs/device";
 import type { StorefrontTenant } from "#/lib/tenant/current-tenant";
+import { shopIconPath } from "#/lib/tenant/shop-icon";
 import { themeFontVariables } from "#/lib/theme-fonts";
 import { EditingBar } from "#/templates/bazaar/composer/editing-bar";
 import { bazaarThemeFromSettings, bazaarThemeStylesheet } from "#/templates/bazaar/lib/tokens";
@@ -45,7 +46,7 @@ export async function generateMetadata(): Promise<Metadata> {
         title: { default: brand.tagline ? `${brand.name} | ${brand.tagline}` : brand.name, template: `%s | ${brand.name}` },
         description: brand.tagline || brand.name,
         applicationName: brand.name,
-        icons: brand.faviconUrl ? { icon: brand.faviconUrl } : undefined,
+        icons: { icon: brand.faviconUrl ?? shopIconPath(brand.name, brand.palette.accent) },
         openGraph: { siteName: brand.name, type: "website" },
     };
 }
