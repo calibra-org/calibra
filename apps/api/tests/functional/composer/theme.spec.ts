@@ -33,7 +33,6 @@ interface TenantBranding {
     font: string;
     logoUrl: string | null;
     corners?: string;
-    loginLayout?: string;
     neutral?: string;
     palette: Record<string, string>;
 }
@@ -88,7 +87,6 @@ test.group("Composer theme ↔ branding", (group) => {
         const branding = (res.body() as { data: { branding: TenantBranding } }).data.branding;
         assert.equal(branding.corners, "soft");
         assert.equal(branding.neutral, "tinted");
-        assert.equal(branding.loginLayout, "split");
     });
 
     test("a first draft inherits today's branding, so nothing changes until the merchant edits", async ({ client, assert }) => {
@@ -100,7 +98,6 @@ test.group("Composer theme ↔ branding", (group) => {
             font: ["lalezar", "string"],
             corners: ["round", "string"],
             neutral: ["warm", "string"],
-            login_layout: ["centered", "string"],
             logo_media_id: [Number(logo.id), "json"],
         });
         const editor = await editorFor(client);
@@ -111,7 +108,6 @@ test.group("Composer theme ↔ branding", (group) => {
             neutral: "warm",
             corners: "round",
             fonts: "lalezar",
-            login_layout: "centered",
             identity: { name: "ولتا", tagline: "الکترونیک", logo: { media_id: Number(logo.id) }, favicon: null },
         });
     });
@@ -141,7 +137,6 @@ test.group("Composer theme ↔ branding", (group) => {
             neutral: "warm",
             corners: "sharp",
             fonts: "kufi",
-            login_layout: "centered",
             identity: {
                 name: "مهر",
                 tagline: "زیبایی هر روز",
@@ -159,7 +154,6 @@ test.group("Composer theme ↔ branding", (group) => {
         assert.equal(await brandingRow("font"), "kufi");
         assert.equal(await brandingRow("corners"), "sharp");
         assert.equal(await brandingRow("neutral"), "warm");
-        assert.equal(await brandingRow("login_layout"), "centered");
         assert.equal(Number(await brandingRow("logo_media_id")), Number(logo.id));
         assert.equal(await brandingRow("palette_background"), "oklch(98% 0.01 90)", "other palette keys stay untouched");
 
@@ -172,7 +166,6 @@ test.group("Composer theme ↔ branding", (group) => {
         assert.equal(branding.font, "kufi");
         assert.equal(branding.corners, "sharp");
         assert.equal(branding.neutral, "warm");
-        assert.equal(branding.loginLayout, "centered");
         assert.equal(branding.palette.accent, "#c2410c");
         assert.equal(branding.logoUrl, logo.url);
         assert.equal(await auditCount("composer.publish"), 1);
@@ -181,7 +174,6 @@ test.group("Composer theme ↔ branding", (group) => {
     const refusals: Array<[string, (doc: DesignDocument, foreign: number) => void, string]> = [
         ["an unknown corner style", (doc) => ((doc.theme as { corners: string }).corners = "bevelled"), "theme_invalid"],
         ["an unknown neutral ramp", (doc) => ((doc.theme as { neutral: string }).neutral = "neon"), "theme_invalid"],
-        ["an unknown sign-in layout", (doc) => ((doc.theme as { login_layout: string }).login_layout = "popup"), "theme_invalid"],
         ["a font outside the vetted list", (doc) => (doc.theme.fonts = "comic-sans"), "theme_invalid"],
         ["an unknown preset", (doc) => (doc.theme.preset = "rainbow"), "theme_invalid"],
         ["a CSS-breaking colour", (doc) => (doc.theme.brand_color = "#fff;}html{display:none"), "theme_invalid"],

@@ -12,7 +12,7 @@ import { currentTrx } from "#services/tenant_context";
 export const HANDOFF_TTL_SECONDS = 60;
 
 /** The fixed pages an editor can open on (the canvas sample); content pages are `page:<id>`. */
-export const HANDOFF_PAGES = ["home", "product", "listing"] as const;
+export const HANDOFF_PAGES = ["home", "product", "listing", "login"] as const;
 
 export async function mintHandoff(userId: number, page: string): Promise<{ token: string; expiresAt: DateTime }> {
     const token = mintToken("cht_");

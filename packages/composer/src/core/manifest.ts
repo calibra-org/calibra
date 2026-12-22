@@ -4,7 +4,6 @@ import type {
     CornerStyle,
     LocalizedText,
     MessageKey,
-    LoginLayout,
     NeutralMode,
     PageComposition,
     TextLocale,
@@ -144,7 +143,7 @@ export interface PageDefinition {
     key: string;
     label: MessageKey;
     /** Which sample the canvas frame opens for this page. */
-    sample: "home" | "product" | "category" | "content";
+    sample: "home" | "product" | "category" | "login" | "content";
     /** In render order, locked zones included (the outline shows them with a lock). */
     zones: ZoneDefinition[];
     /** Page-level settings (listing: default sort, card style). */
@@ -219,7 +218,6 @@ export interface ThemeDefinition {
     tones: Tone[];
     neutrals: NeutralMode[];
     corners: CornerStyle[];
-    loginLayouts: LoginLayout[];
     fonts: { key: string; label: MessageKey }[];
     /** Vetted brand swatches the panel offers first (any valid colour is accepted). */
     swatches: string[];

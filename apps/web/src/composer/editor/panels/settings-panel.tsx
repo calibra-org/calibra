@@ -116,7 +116,7 @@ function visibleFields(fields: readonly FieldDefinition[], settings: Record<stri
     );
 }
 
-function SettingsBody({ target }: { target: SettingsTarget }) {
+export function SettingsBody({ target }: { target: SettingsTarget }) {
     const t = useTranslations("composer.editor.settings");
     const manifest = useEditor((s) => s.manifest);
     const writable = useEditor((s) => s.lock.held && !s.lock.lost);

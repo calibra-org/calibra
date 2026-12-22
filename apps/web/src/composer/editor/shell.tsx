@@ -232,6 +232,7 @@ function Layout({ shopName }: ShellProps) {
             return `${prefix}${routes.product.generate({ slug: samples.product.slug }, FRAME)}`;
         if (page === "listing" && samples?.category)
             return `${prefix}${routes.category.generate({ slug: samples.category.slug }, FRAME)}`;
+        if (page === "login") return `${prefix}${routes.login.generate(undefined, FRAME)}`;
         return `${prefix}${routes.home.generate(undefined, FRAME)}`;
     }, [page, pageId, samples, contentLocale]);
 
@@ -390,7 +391,13 @@ function TopBar({
             <span className="hidden max-w-40 truncate text-body font-bold lg:inline">{shopName}</span>
             <span aria-hidden="true" className="hidden h-6 w-px bg-divider lg:inline" />
             <div className="w-28 shrink sm:w-44 lg:w-52">
-                <PageSwitcher onSwitch={ui.closeSettings} />
+                <PageSwitcher
+                    /** The sidebar goes to the opened page's own sections and settings. */
+                    onSwitch={() => {
+                        ui.closeSettings();
+                        ui.closePanel();
+                    }}
+                />
             </div>
             <div className="hidden min-w-0 sm:block">
                 <SaveStatus />

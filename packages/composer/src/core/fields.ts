@@ -58,6 +58,8 @@ export interface Option {
     label: MessageKey;
     /** A lucide icon name the editor shows beside the label (resolved through its own allowlist). */
     icon?: string;
+    /** The miniature of a picture-card choice (`look: "cards"`), a key of the editor's own drawings. */
+    drawing?: string;
 }
 
 export interface SelectField extends FieldBase {
@@ -70,6 +72,8 @@ export interface SegmentedField extends FieldBase {
     kind: "segmented";
     options: Option[];
     default: string;
+    /** `cards`: picture cards (each option's `drawing`) instead of a row of labels. */
+    look?: "cards";
     /**
      * `attribute`: the renderer mirrors the value on its markup as `data-setting-<key>` and the look
      * follows from CSS alone, so the editor previews a change by rewriting that attribute in the

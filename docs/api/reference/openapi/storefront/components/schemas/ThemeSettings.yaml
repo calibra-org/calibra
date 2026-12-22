@@ -3,7 +3,7 @@ type: object
 description: >
     The curated theme: the only styling a merchant controls. Sections pick a tone from it; there are
     no free colours, sizes or CSS anywhere.
-required: [preset, brand_color, neutral, corners, fonts, login_layout, identity]
+required: [preset, brand_color, neutral, corners, fonts, identity]
 properties:
     preset: { type: [string, "null"] }
     brand_color:
@@ -12,12 +12,6 @@ properties:
     neutral: { type: string, enum: [tinted, pure, warm] }
     corners: { type: string, enum: [sharp, soft, round] }
     fonts: { type: string, description: A font pairing key from the template's vetted list. }
-    login_layout:
-        type: string
-        enum: [split, centered]
-        description: >
-            The sign-in page on wide screens: the form beside a patterned panel, or one centred card.
-            Optional in a saved document written before it existed: read as `split`.
     identity:
         type: object
         required: [name, tagline, logo, favicon]

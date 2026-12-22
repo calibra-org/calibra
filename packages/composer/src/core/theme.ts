@@ -95,7 +95,6 @@ export function checkTheme(raw: unknown, definition: ThemeDefinition, refs: Coll
             definition.fonts.map((f) => f.key),
             defaults.fonts,
         ),
-        login_layout: pick("login_layout", definition.loginLayouts, defaults.login_layout),
         identity: { name: text("name"), tagline: text("tagline"), logo: media("logo"), favicon: media("favicon") },
     };
 }

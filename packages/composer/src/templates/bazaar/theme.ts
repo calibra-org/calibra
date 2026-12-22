@@ -10,7 +10,6 @@ export const BAZAAR_THEME: ThemeDefinition = {
     tones: ["default", "muted", "accent_soft", "accent"],
     neutrals: ["tinted", "pure", "warm"],
     corners: ["sharp", "soft", "round"],
-    loginLayouts: ["split", "centered"],
     fonts: [
         { key: "vazirmatn", label: "composer.theme.fonts.vazirmatn" },
         { key: "lalezar", label: "composer.theme.fonts.lalezar" },
@@ -74,7 +73,6 @@ export const BAZAAR_THEME: ThemeDefinition = {
         neutral: "tinted",
         corners: "soft",
         fonts: "vazirmatn",
-        login_layout: "split",
         identity: { name: "", tagline: "", logo: null, favicon: null },
     }),
 };

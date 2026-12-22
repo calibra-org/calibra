@@ -729,7 +729,7 @@ Keep edits to `canvas.tsx`, `frame-bridge.ts`, `section-toolbar.tsx`, `shortcuts
   - **Unload**: the `beacon` flush covers pending page PUTs as well as the main design.
   - **Trashed or deleted while open**: a write that returns `E_PAGE_TRASHED` or `E_PAGE_NOT_FOUND` stops autosave for that target and shows a blocking notice ("This page was moved to trash / deleted in the admin") with "Back to home page" and, for trash, "Open in admin". Unsaved edits are offered as a JSON download.
 - **Page switcher** (`shell.tsx` select → a Base UI Combobox with search once there are more than 8 custom pages):
-  - The group "Store pages" holds home, product and listing.
+  - The group "Store pages" holds home, product, listing and sign-in.
   - The group "Your pages" holds the result of `GET pages`, each with its display-status dot and an unpublished-changes dot.
   - The item "New page…" (Should) opens a Base UI Dialog with preset and title, calls `POST pages` and switches to the new page.
   - Switching flushes pending saves first and updates `?page=` with `history.replaceState`.

@@ -11,8 +11,7 @@
         "brand": "Brand colour",
         "neutral": "Background tone",
         "corners": "Corners",
-        "fonts": "Typeface",
-        "login": "Sign-in page"
+        "fonts": "Typeface"
     },
     "identity": {
         "name": "Shop name",
@@ -75,10 +74,5 @@
         "baloo": "Baloo Bhaijaan",
         "sampleHeading": "Today's amazing offer",
         "sampleBody": "Free delivery on orders over 500,000 Toman · 1234567890"
-    },
-    "login": {
-        "help": "How the sign-in page looks on large screens. On phones the form always fills the page. Shoppers see it after you publish.",
-        "split": "Two columns",
-        "centered": "Centred"
     }
 }

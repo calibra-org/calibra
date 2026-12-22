@@ -31,6 +31,7 @@ import { HintDot, HintList } from "../hints-ui/hint-list";
 import { useHints, useSectionHints } from "../hints-ui/use-hints";
 import { useEditorUi } from "../panels/editor-ui";
 import { setOutlineDrop } from "../panels/outline-drop";
+import { SettingsBody } from "../panels/settings-panel";
 import { useEditor, useEditorStore } from "../state/context";
 import type { EditorState } from "../state/store";
 import { useSectionCommands } from "../toolbar/use-section-commands";
@@ -114,6 +115,22 @@ function OutlineBody({ inSheet = false }: { inSheet?: boolean }) {
     const zones = composition?.zones ?? {};
     if (!definition) return null;
     const total = Object.values(zones).reduce((sum, list) => sum + list.length, 0);
+
+    /** A page with settings and no sections (sign-in): its settings are the sidebar, no extra step. */
+    if (definition.zones.length === 0) {
+        const body = <SettingsBody key={page} target={{ kind: "page" }} />;
+        if (inSheet) return body;
+        return (
+            <>
+                <div className="flex h-12 shrink-0 items-center border-b border-divider px-3">
+                    <h2 className="min-w-0 truncate text-body font-bold">{label(definition.label)}</h2>
+                </div>
+                <ScrollArea className="flex-1" label={label(definition.label)}>
+                    {body}
+                </ScrollArea>
+            </>
+        );
+    }
 
     const content = (
         <div className="flex flex-col gap-1 p-2 pb-6" data-outline-root="">

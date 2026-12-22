@@ -42,12 +42,6 @@ properties:
         description: >
             Neutral ramp flavour of the published Composer theme (`tinted` = lightly tinted with the
             brand hue). Absent on older cached payloads: read as `tinted`.
-    loginLayout:
-        type: string
-        enum: [split, centered]
-        description: >
-            Sign-in page layout of the published Composer theme. Absent on older cached payloads: read
-            as `split`.
     palette:
         type: object
         description: OKLCH color tokens overriding the storefront's `@theme` defaults.

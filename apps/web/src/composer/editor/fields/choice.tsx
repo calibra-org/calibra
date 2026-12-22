@@ -10,11 +10,13 @@ import { useState } from "react";
 
 import { useLabel } from "../a11y/labels";
 import { SectionIcon } from "../gallery/section-icon";
+import { ChoiceGrid } from "../panels/theme/choice-grid";
 import type { FieldControlProps } from "../registries";
 import { useEditor } from "../state/context";
 import { cn, FOCUS_RING, Select, Switch, Toggle, ToggleGroup } from "../ui";
 
 import { FieldShell, fieldId } from "./kit";
+import { OptionDrawing } from "./option-drawing";
 
 /**
  * The choice controls: toggle (Switch), select (Select), segmented (ToggleGroup), range (Slider)
@@ -60,6 +62,31 @@ export function SegmentedControl({ field, value, onChange, sectionId, disabled }
     const label = useLabel();
     const definition = field as SegmentedField;
     const id = fieldId(sectionId, field);
+    if (definition.look === "cards") {
+        return (
+            <FieldShell id={id} field={field} as="heading">
+                <ChoiceGrid
+                    label={label(field.label)}
+                    look="card"
+                    className="grid grid-cols-2 gap-2"
+                    testId={`composer-choice-${field.key}`}
+                    value={value ?? definition.default}
+                    disabled={disabled}
+                    onChange={onChange}
+                    choices={definition.options.map((option) => ({
+                        value: option.value,
+                        label: label(option.label),
+                        content: (
+                            <>
+                                <OptionDrawing name={option.drawing} />
+                                <span className="text-center text-body-sm font-medium">{label(option.label)}</span>
+                            </>
+                        ),
+                    }))}
+                />
+            </FieldShell>
+        );
+    }
     return (
         <FieldShell id={id} field={field} as="heading">
             <ToggleGroup

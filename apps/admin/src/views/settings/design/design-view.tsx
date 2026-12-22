@@ -390,7 +390,7 @@ function PageTiles({ status, className }: { status: ComposerStatus | undefined; 
     const t = useTranslations("Composer");
     const counts = usePageCounts();
     const brand = status?.look?.brand_color ?? null;
-    const sections = (page: DesignPage) => {
+    const sections = (page: keyof NonNullable<ComposerStatus["page_sections"]>) => {
         const count = status?.page_sections?.[page];
         return count === undefined ? null : t("design.tiles.sections", { count });
     };

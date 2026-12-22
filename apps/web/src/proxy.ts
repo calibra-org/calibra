@@ -392,10 +392,11 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
      * The sign-in page for a shopper who is already signed in: a 307 to where they were going, before
      * the cached form can show. A session the API refuses is dropped here (this render and the
      * browser), so the form is the answer and no other page keeps taking the shopper for signed in.
+     * The Composer's canvas shows the form to everyone: it is the page being designed.
      */
     const session = request.cookies.get(SESSION_COOKIE)?.value;
     const onward =
-        session && (request.method === "GET" || request.method === "HEAD")
+        session && !canvas && (request.method === "GET" || request.method === "HEAD")
             ? signedInRedirect(request.nextUrl, shopOrigin(request), routing)
             : null;
     if (session && onward !== null) {

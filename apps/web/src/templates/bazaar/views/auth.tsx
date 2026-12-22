@@ -8,6 +8,7 @@ import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { UnsubscribeAction, VerifyEmailAction } from "../auth/confirm-actions";
 import { LoginAside } from "../auth/login-aside";
+import type { LoginLayout } from "../auth/login-design";
 import { LoginPattern } from "../auth/login-pattern";
 import { OtpLogin } from "../auth/otp-login";
 import type { ShopBrand } from "../shell/brand";
@@ -43,12 +44,10 @@ function IconMark({ icon: Icon }: { icon: LucideIcon }) {
     );
 }
 
-export type LoginLayout = "split" | "centered";
-
 /**
  * `/login`: the phone → code flow, one form for signing in and signing up (a new number gets an
- * account on its first code). The merchant picks the wide-screen layout in the Composer's theme
- * panel: `split` (the form beside a patterned panel in the shop's colour) or `centered` (one card on
+ * account on its first code). The merchant picks the wide-screen layout in the Composer, on the
+ * sign-in page's own settings: `split` (the form beside a patterned panel in the shop's colour) or `centered` (one card on
  * a patterned ground). Phones get the same flat page either way: the form, then what waits behind it.
  */
 export function LoginView({ brand, layout, devInboxUrl }: { brand: ShopBrand; layout: LoginLayout; devInboxUrl: string | null }) {

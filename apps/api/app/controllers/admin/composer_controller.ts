@@ -46,7 +46,7 @@ async function peopleById(ids: Array<bigint | number | null | undefined>): Promi
     return byId;
 }
 
-/** A fixed page (`home`, `product`, `listing`) or a content page (`page:<id>`). */
+/** A fixed page (`home`, `product`, `listing`, `login`) or a content page (`page:<id>`). */
 const PAGE_TARGET = /^page:([1-9]\d{0,17})$/;
 const handoffPageRule = vine.createRule((value: unknown, _options: undefined, field: FieldContext) => {
     if (typeof value !== "string") return;

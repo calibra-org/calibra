@@ -27,14 +27,11 @@ export interface ResolvedBranding {
     corners: "sharp" | "soft" | "round";
     /** Composer theme neutral ramp (`tinted` when never published). */
     neutral: "tinted" | "pure" | "warm";
-    /** Composer theme sign-in page layout (`split` when never published). */
-    loginLayout: "split" | "centered";
     palette: BrandingPalette;
 }
 
 const CORNERS = ["sharp", "soft", "round"] as const;
 const NEUTRALS = ["tinted", "pure", "warm"] as const;
-const LOGIN_LAYOUTS = ["split", "centered"] as const;
 
 function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
     return typeof value === "string" && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
@@ -142,7 +139,6 @@ export async function loadTenantBranding(tenantName: string): Promise<ResolvedBr
         faviconUrl,
         corners: oneOf(group.corners, CORNERS, "soft"),
         neutral: oneOf(group.neutral, NEUTRALS, "tinted"),
-        loginLayout: oneOf(group.login_layout, LOGIN_LAYOUTS, "split"),
         palette: {
             background: str(group.palette_background, DEFAULT_PALETTE.background),
             foreground: str(group.palette_foreground, DEFAULT_PALETTE.foreground),

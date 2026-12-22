@@ -6,7 +6,7 @@
  */
 
 /** The fixed Composer pages, in switcher order. */
-export const FIXED_DESIGN_PAGES = ["home", "product", "listing"] as const;
+export const FIXED_DESIGN_PAGES = ["home", "product", "listing", "login"] as const;
 
 export type FixedDesignPage = (typeof FIXED_DESIGN_PAGES)[number];
 

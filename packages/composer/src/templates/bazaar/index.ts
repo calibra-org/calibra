@@ -6,6 +6,7 @@ import { CONTENT_PAGE_DEFINITION } from "./content-page";
 import { BAZAAR_SITE, FOOTER_SECTIONS, FOOTER_ZONE } from "./footer";
 import { HOME_PAGE, HOME_SECTIONS } from "./home";
 import { LISTING_PAGE, LISTING_SECTIONS } from "./listing";
+import { LOGIN_PAGE } from "./login";
 import { PRODUCT_PAGE, PRODUCT_SECTIONS } from "./product";
 import { BAZAAR_THEME } from "./theme";
 
@@ -15,7 +16,7 @@ const sections = ownMap(
     ),
 );
 
-/** Every bazaar page shows the site-wide footer last (the shop chrome renders it on every page). */
+/** A page under the shop chrome shows the site-wide footer last (the focused sign-in page has no footer). */
 const withFooter = (page: PageDefinition): PageDefinition => ({ ...page, zones: [...page.zones, FOOTER_ZONE] });
 
 /** The bazaar template's Composer registration: theme options, pages, the site footer, section types, hard caps. */
@@ -26,6 +27,7 @@ export const BAZAAR_MANIFEST: TemplateManifest = {
         ["home", withFooter(HOME_PAGE)],
         ["product", withFooter(PRODUCT_PAGE)],
         ["listing", withFooter(LISTING_PAGE)],
+        ["login", LOGIN_PAGE],
     ]),
     sections,
     site: BAZAAR_SITE,
@@ -86,6 +88,7 @@ export {
     SERVICE_BADGES,
 } from "./home";
 export { LISTING_CARD_STYLES, LISTING_PAGE, LISTING_SECTIONS, LISTING_SORTS } from "./listing";
+export { LOGIN_LAYOUTS, LOGIN_PAGE, type LoginLayout } from "./login";
 export { PDP_BADGE_ICONS, PDP_NAV_TYPES, PRODUCT_PAGE, PRODUCT_SECTIONS } from "./product";
 export {
     bazaarType,

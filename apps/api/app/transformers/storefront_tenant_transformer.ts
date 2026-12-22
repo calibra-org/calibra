@@ -25,7 +25,6 @@ export function toStorefrontTenant(tenant: ResolvedTenant, branding: ResolvedBra
             faviconUrl: branding.faviconUrl,
             corners: branding.corners,
             neutral: branding.neutral,
-            loginLayout: branding.loginLayout,
             palette: {
                 background: branding.palette.background,
                 foreground: branding.palette.foreground,
