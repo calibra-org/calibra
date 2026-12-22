@@ -224,7 +224,7 @@ The pure transition table lives in `apps/api/app/services/sales_invoices/invoice
 - A proforma gets its number at **create**. Gaps from deleted drafts are acceptable for an offer, and a stable number from the first moment is what a person reads out on the phone.
 - An invoice number is allocated only when a document **becomes** an invoice: when a direct invoice is first sent, or when a proforma is paid. This keeps the invoice series as dense as possible. A sent direct invoice that is later cancelled still leaves a gap, and the cancelled row stays visible with its number, which is the honest record.
 - Shown to people as «پیش‌فاکتور ۱۰۲۴» / «فاکتور ۱۰۰۷» (Persian digits in `fa`). A paid former proforma reads «فاکتور ۱۰۰۷ (بر اساس پیش‌فاکتور ۱۰۲۴)». The API sends raw numbers; formatting is the client's job.
-- The resulting order keeps its own order number from the `order` counter. The admin order page links back: «از فاکتور ۱۰۰۷», and its print action opens the document's PDF (§6.1).
+- The resulting order keeps its own order number from the `order` counter. The admin order page links back: «از فاکتور ۱۰۰۷», and its invoice PDF is the document's (§8.8).
 - Rejected: one shared counter for both kinds (the numbers would interleave and read as gaps). Rejected: allocating the invoice number at draft time (gaps from every abandoned draft).
 
 ### 2.4 Versions and history
@@ -596,7 +596,7 @@ Write routes are **masked, not counted**: a write answers the full document, so 
 - Command palette: «فاکتور جدید» and «فاکتورها». No global keyboard shortcut (the owner's 2026-12-21 note on the ticket send button applies: shortcuts for rare actions are noise).
 - Routes (`#/lib/routes`): `salesInvoices.list` (`/invoices`, `defineListRoute`), `salesInvoices.create` (`/invoices/new`, query `customer`; a duplicate goes through `POST /:id/duplicate` and opens the new draft), `salesInvoices.detail` (`/invoices/[id]`). Settings tab `/settings/invoices`.
 - Customer detail gets «فاکتور جدید برای این مشتری» (overflow) and a «فاکتورها» list scoped with `ListScopeBar`.
-- **Order detail for a document order** (`order.sales_invoice` set): «از فاکتور ۱۰۰۷» links to the document, and the order's «فاکتور» print action (`/orders/:id/invoice`, today an order-numbered print with no seller legal fields or per-row tax) opens the document's PDF instead (`GET /sales-invoices/:id/pdf`), so one sale never has two different «فاکتور» papers. The packing slip is unchanged. The orders list «منبع» facet shows «فاکتور» (§2.1).
+- **Order detail for a document order** (`order.sales_invoice` set): «از فاکتور ۱۰۰۷» links to the document, and the order's invoice PDF (§8.8) prints the document itself, so one sale never has two different «فاکتور» papers. The packing slip is the order's own. The orders list «منبع» facet shows «فاکتور» (§2.1).
 - Every section gets a `loading.tsx` (`ListPageSkeleton` / `DetailPageSkeleton`), and pages wrap in `<ClientMessages namespaces={["SalesInvoices", …]}>`.
 
 ### 6.2 List (`/invoices`, `<FillPage>`)
@@ -766,7 +766,7 @@ The query string after a return is cleaned with `history.replaceState`, so a ref
   - `qr.svg`
 - Form fields: `printBackground=true`, `preferCssPageSize=true`, `emulatedMediaType=print`, `failOnResourceLoadingFailed=true`. The page is A4 with 0.5 in margins (0.6 in at the bottom).
 - `SalesInvoiceDocumentView` (built by `document_view.ts`) holds the stored amounts of the version snapshot (§2.4), the same cached columns the public JSON reads, so page and PDF always show the same numbers. An earlier version (`?version=`) prints from its stored snapshot. The layout mirrors the pay page's sections in the same order.
-- Rejected: Gotenberg loading a storefront print URL. That needs network egress from Chromium, puts the token in the PDF service's access logs, and makes PDF output depend on storefront deploys and cache state. Rejected: the admin's `views/orders/print` React route, which is browser-only and order-shaped.
+- Rejected: Gotenberg loading a storefront print URL. That needs network egress from Chromium, puts the token in the PDF service's access logs, and makes PDF output depend on storefront deploys and cache state. Rejected: a browser print page in the admin (orders had one until §8.8 replaced it).
 
 ### 8.2 Layout (A4, RTL, Persian-perfect)
 
@@ -795,7 +795,7 @@ What follows is the content every layout carries; §8.7 is how the two layouts l
 
 ### 8.4 QR code
 
-**Decided (owner, 2026-12-21): option (a), `uqr` 0.1.3, built in S1.** `@raayti/invoicing/qr` exports `encodeQr(text)` (level M, the standard 4-module quiet zone) and `qrSvg(text)` (one path of dark runs per row, `viewBox` in module units, `shape-rendering="crispEdges"`). The options as they were weighed (no QR generator existed in the repo; `apps/admin/src/views/orders/print/barcode.ts` is Code 128 only):
+**Decided (owner, 2026-12-21): option (a), `uqr` 0.1.3, built in S1.** `@raayti/invoicing/qr` exports `encodeQr(text)` (level M, the standard 4-module quiet zone) and `qrSvg(text)` (one path of dark runs per row, `viewBox` in module units, `shape-rendering="crispEdges"`). The options as they were weighed (no QR generator existed in the repo; `apps/api/app/services/orders/documents/barcode.ts` is Code 128 only):
 
 - **(a) Recommended:** approve `uqr` (MIT, zero dependencies, about 10 KB, pure TS, outputs SVG). It goes into `packages/invoicing` via the catalog.
 - **(b)** A hand-written encoder in `packages/invoicing/src/qr/`: byte mode, ECC level M, versions 1–7 (up to 122 bytes; our longest URL, a long custom domain, is under 100), Reed–Solomon over GF(256), all 8 masks with penalty scoring. Test it against fixed reference matrices checked into fixtures. About 400 lines plus tests; adds roughly one day to S1.
@@ -856,6 +856,16 @@ The QR encodes the full link. It is printed on the PDF only, never on the web pa
   - **Footer:** «دانلود PDF» (primary), «چاپ» (the browser's own viewer in a hidden frame; hidden where it has none, as on most phones) and «باز کردن در زبانهٔ تازه».
   - **The viewer cannot start:** a button opens the file instead.
   - **Default:** settings → «فاکتور» → «قالب PDF» sets it.
+
+### 8.8 Order PDFs: invoice and packing slip
+
+**Decided (owner, 2026-12-22):** an order's papers are PDFs only. The admin's browser print pages are gone.
+
+- **Endpoint.** `GET /admin/orders/pdf?ids=1,2&document=invoice|packing_slip&template=modern|official`: one file, a document per order in the order asked for, at most 30 orders. Several are rendered in pairs and joined by Gotenberg's merge route. Each order counts as one render in the shop's hourly PDF budget. A missing, trashed or foreign order is a 404 for the whole request; the service being off or busy is 503 `E_PDF_UNAVAILABLE`. Dashboard-only for MCP. Code: `app/services/orders/documents/`.
+- **Invoice.** The order is mapped onto the same view the sales invoices print (`order_document_view.ts`) and goes through the same two layouts, plus the order's own facts: its state, the payment method, the coupon codes, fees, what was refunded, and the cash-on-delivery notice. Checkout keeps discount and tax on the order, not per row, so they print in the totals.
+- **An order paid through a sales invoice prints that document**, in the chosen layout, so one sale never has two different «فاکتور» papers.
+- **Packing slip** (`packing_slip.ts`): black on white, no prices. The order number as a Code 128 barcode, the recipient in large type, a solid cell with the amount to collect on cash on delivery, the shipping method, delivery slot and customer note when there are any, then a tick list with photo, version, SKU and count.
+- **Export sheet** `?sheets=orders.pdf~<ids>:<invoice|packing-slip>`: the §8.7 sheet with three choices (modern invoice, official invoice, packing slip). Opened from the order page («خروجی PDF», Ctrl / ⌘ + P and with Shift for the slip), a row's menu, the bulk bar (one file for the selection) and the command palette.
 
 ---
 

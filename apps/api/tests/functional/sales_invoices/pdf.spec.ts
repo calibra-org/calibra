@@ -7,12 +7,13 @@ import { test } from "@japa/runner";
 import Media from "#models/media";
 import ProductImage from "#models/product_image";
 import { MEDIA_DISK, publicUrlForKey } from "#services/media_storage";
-import { type PdfDocument, PdfRenderError, type PdfRenderer } from "#services/pdf/gotenberg_client";
+import { PdfRenderError } from "#services/pdf/gotenberg_client";
 import { setPdfRenderer } from "#services/pdf/renderer";
 import { salesInvoicePdfLimit } from "#services/sales_invoices/pdf_limits";
 import { createMember } from "#tests/helpers/members";
 import { resetMessaging, restoreMessagingDefaults } from "#tests/helpers/messaging";
 import { resetWithMockGateway } from "#tests/helpers/mock_psp";
+import { FakeRenderer } from "#tests/helpers/pdf";
 import {
     createDraft,
     dataOf,
@@ -26,31 +27,6 @@ import {
 } from "#tests/helpers/sales_invoices";
 
 /** The PDF of a document (`docs/invoices.md` §8): who may print it, what goes to the renderer, and an outage. */
-
-/** Records what it was asked to print. */
-class FakeRenderer implements PdfRenderer {
-    readonly documents: PdfDocument[] = [];
-    up = true;
-    failure: PdfRenderError | null = null;
-
-    available() {
-        return this.up;
-    }
-
-    async render(document: PdfDocument) {
-        this.documents.push(document);
-        if (this.failure) throw this.failure;
-        return Buffer.from("%PDF-1.7 fake");
-    }
-
-    get html() {
-        return this.documents.at(-1)!.index;
-    }
-
-    get files() {
-        return this.documents.at(-1)!.files.map((file) => file.name);
-    }
-}
 
 const FONTS = ["Vazirmatn-Regular.ttf", "Vazirmatn-Bold.ttf"];
 const pdfPath = (id: number, query = "") => `${SALES_INVOICES}/${id}/pdf${query}`;

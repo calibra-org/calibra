@@ -10,7 +10,7 @@ export default class AdminSettingsBrandingController {
      * GET /api/v1/admin/settings/branding — the shop's PUBLISHED branding (name, tagline, font,
      * logo/favicon, OKLCH palette), read-only. It is written only by a Composer publish
      * (`theme_projection.ts`), which projects the theme into this settings group. The logo/favicon
-     * media ids are resolved to `{ id, url }` (the order print views show the logo).
+     * media ids are resolved to `{ id, url }` (the admin shows the logo).
      */
     async show() {
         return { data: await this.load() };

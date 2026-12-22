@@ -1,0 +1,38 @@
+operationId: adminOrdersPdf
+summary: The invoice or the packing slip of orders, as one PDF (admin)
+description: >
+    One file (A4, Persian) with the document of every order in `ids`, in that order, made on request and
+    never stored. `invoice` prints in the layout of `template`, or the shop's default (`pdf_template` in the
+    invoice settings); an order paid through a sales invoice prints that document instead of a second one.
+    `packing_slip` has one layout and carries no price except what the courier collects. 404 when one of the
+    orders does not exist. 503 `E_PDF_UNAVAILABLE` while the PDF service is off, busy or down: try again in a
+    few minutes. Every order counts as one render of the shop's hourly budget. Dashboard only.
+tags: [Admin / Orders]
+
+parameters:
+    - name: ids
+      in: query
+      required: true
+      description: Order ids separated by commas, 30 at most.
+      schema: { type: string, pattern: '^[1-9]\d{0,14}(,[1-9]\d{0,14}){0,29}$' }
+    - name: document
+      in: query
+      required: true
+      schema: { $ref: "../../../common/components/schemas/OrderPdfDocument.yaml" }
+    - name: template
+      in: query
+      required: false
+      schema: { $ref: "../../../common/components/schemas/SalesInvoicePdfTemplate.yaml" }
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: The PDF file.
+        content:
+            application/pdf:
+                schema: { type: string, format: binary }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404": { $ref: "../../../common/components/responses/NotFound.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }
+    "503": { $ref: "../../../common/components/responses/ServiceUnavailable.yaml" }

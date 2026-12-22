@@ -1,9 +1,11 @@
 import router from "@adonisjs/core/services/router";
 
+import { salesInvoicePdfDashboardLimiter } from "#start/limiter";
 import { staffGate } from "#start/staff_routes";
 
 const AdminOrdersController = () => import("#controllers/admin/orders_controller");
 const AdminOrderEditController = () => import("#controllers/admin/order_edit_controller");
+const AdminOrderPdfController = () => import("#controllers/admin/order_pdf_controller");
 const AdminOrderExportsController = () => import("#controllers/admin/order_exports_controller");
 
 router
@@ -17,6 +19,7 @@ router
         router.post("/exports", [AdminOrderExportsController, "start"]).as("admin.orders.exports.start");
         router.get("/exports/:id", [AdminOrderExportsController, "show"]).as("admin.orders.exports.show");
         router.get("/exports/:id/download", [AdminOrderExportsController, "download"]).as("admin.orders.exports.download");
+        router.get("/pdf", [AdminOrderPdfController, "show"]).as("admin.orders.pdf").use(salesInvoicePdfDashboardLimiter);
         router.get("/:id", [AdminOrdersController, "show"]).as("admin.orders.show");
         router.patch("/:id", [AdminOrdersController, "update"]).as("admin.orders.update");
         router.put("/:id", [AdminOrdersController, "update"]).as("admin.orders.put");

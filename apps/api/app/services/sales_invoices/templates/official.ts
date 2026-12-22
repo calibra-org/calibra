@@ -4,6 +4,7 @@ import type { SalesInvoiceDocumentAssets } from "#services/sales_invoices/docume
 import type { SalesInvoiceDocumentView } from "#services/sales_invoices/document_view";
 import {
     addressText,
+    amountLabel,
     amountSize,
     baseStyles,
     buyerPerson,
@@ -66,8 +67,11 @@ function buyerGrid(view: SalesInvoiceDocumentView): string {
         cell("نام شخص حقیقی / حقوقی", name, 2),
         cell("شمارهٔ اقتصادی", filled(buyer.economic_code, digits)),
         cell(company ? "شمارهٔ ثبت / شناسهٔ ملی" : "کد ملی", nationalId),
-        cell("نشانی کامل", address ? filled(addressText(address), text) : null, 2),
-        cell("کد پستی ده‌رقمی", filled(address?.postcode ?? buyer.postal_code, digits)),
+        cell("نشانی کامل", filled(view.order?.billingAddress, text) ?? (address ? filled(addressText(address), text) : null), 2),
+        cell(
+            "کد پستی ده‌رقمی",
+            filled(view.order?.billingAddress ? buyer.postal_code : (address?.postcode ?? buyer.postal_code), digits),
+        ),
         cell("تلفن / نمابر", filled(buyer.phone, phone)),
     ].join("");
 }
@@ -119,19 +123,41 @@ function sumsRow(view: SalesInvoiceDocumentView): string {
 </tr>`;
 }
 
+/** The discount, fees and tax an order holds on itself; the form's columns only show what its rows carry. */
+function orderRows(view: SalesInvoiceDocumentView, row: (label: string, value: string) => string) {
+    if (!view.order) return { before: "", after: "" };
+    const amount = (rial: number) => money(rial, view.currencyDisplay);
+    const { discount_total: discount, tax_total: tax } = view.totals;
+    const codes = view.order.discountCodes;
+    const restOfTax = view.pricesIncludeTax ? 0 : tax - view.lines.reduce((sum, line) => sum + line.tax, 0);
+    return {
+        before: discount > 0 ? row(`تخفیف سفارش${codes ? ` (${text(codes)})` : ""}`, `${amount(discount)}−`) : "",
+        after: [
+            ...view.order.fees.map((fee) => row(text(fee.label), amount(fee.amount))),
+            restOfTax > 0 ? row("مالیات و عوارض ارزش افزوده", amount(restOfTax)) : "",
+        ].join(""),
+    };
+}
+
 /** Shipping and the payable total under the table, as the form's last rows. */
 function closingRows(view: SalesInvoiceDocumentView): string {
     const amount = (rial: number) => money(rial, view.currencyDisplay);
+    const row = (label: string, value: string) =>
+        `<tr><td colspan="10" class="label-cell">${label}</td><td class="n">${value}</td></tr>`;
     const shipping =
         view.totals.shipping_total > 0 || view.shippingTitle
             ? `<tr><td colspan="10" class="label-cell">هزینهٔ ارسال${view.shippingTitle ? ` (${text(view.shippingTitle)})` : ""}</td><td class="n">${amount(view.totals.shipping_total)}</td></tr>`
             : "";
-    return `${shipping}<tr class="grand"><td colspan="10" class="label-cell"><div class="grand-label"><span>مبلغ قابل پرداخت</span><span class="words">به حروف: ${inWords(view)}</span></div></td><td class="n">${amount(view.totals.grand_total)}</td></tr>`;
+    return `${orderRows(view, row).before}${shipping}${orderRows(view, row).after}<tr class="grand"><td colspan="10" class="label-cell"><div class="grand-label"><span>${amountLabel(view)}</span><span class="words">به حروف: ${inWords(view)}</span></div></td><td class="n">${amount(view.totals.grand_total)}</td></tr>`;
 }
 
 function terms(view: SalesInvoiceDocumentView): string {
     const parts = [
-        `<span><b>شرایط و نحوهٔ فروش:</b> نقدی، پرداخت آنلاین</span>`,
+        `<span><b>شرایط و نحوهٔ فروش:</b> ${view.order ? (filled(view.order.paymentMethod, text) ?? "—") : "نقدی، پرداخت آنلاین"}</span>`,
+        view.order?.refunded
+            ? `<span><b>بازگشت وجه:</b> ${money(view.order.refunded, view.currencyDisplay)} ${currencyName(view)}</span>`
+            : "",
+        view.order?.notice ? `<span><b>${view.order.notice}</b></span>` : "",
         view.pricesIncludeTax ? "<span>قیمت‌ها شامل مالیات بر ارزش افزوده است.</span>" : "",
         view.mark === "paid" && view.paidAt !== null ? `<span><b>تاریخ پرداخت:</b> ${jalali.format(view.paidAt)}</span>` : "",
     ];
@@ -210,7 +236,7 @@ export function renderOfficialInvoice(view: SalesInvoiceDocumentView, assets: Sa
     const currency = currencyName(view);
     const due = deadline(view);
     const facts = [
-        `<div><b>شمارهٔ سریال:</b><span>${view.number === null ? "—" : docNumber(view.number)}</span></div>`,
+        `<div><b>${view.order ? "شمارهٔ سفارش" : "شمارهٔ سریال"}:</b><span>${view.number === null ? "—" : docNumber(view.number)}</span></div>`,
         view.proformaNumber === null ? "" : `<div><b>شمارهٔ پیش‌فاکتور:</b><span>${docNumber(view.proformaNumber)}</span></div>`,
         `<div><b>تاریخ:</b><span>${view.issuedAt === null ? "—" : jalali.format(view.issuedAt)}</span></div>`,
         due === null ? "" : `<div><b>${deadlineLabel(view)}:</b><span>${due}</span></div>`,
@@ -226,7 +252,7 @@ ${watermark(view)}
 <div class="head-wrap">
 <div class="top">
 <div class="logo-slot">${image(assets.logo, "logo")}</div>
-<div class="title"><h1>${title}</h1><div class="kind">${stateLabel(view.mark)}</div></div>
+<div class="title"><h1>${title}</h1><div class="kind">${view.order?.state.label ?? stateLabel(view.mark)}</div></div>
 <div class="facts">${facts}</div>
 </div>
 ${paidStamp(view)}

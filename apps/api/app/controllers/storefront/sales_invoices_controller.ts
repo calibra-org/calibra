@@ -1,9 +1,10 @@
 import type { HttpContext } from "@adonisjs/core/http";
 
 import { SalesInvoiceError } from "#exceptions/sales_invoice_error";
+import { sendPdf } from "#services/pdf/document_files";
 import { salesInvoiceByToken } from "#services/sales_invoices/links";
 import { paySalesInvoice } from "#services/sales_invoices/payment";
-import { salesInvoicePdf, sendPdf } from "#services/sales_invoices/pdf";
+import { salesInvoicePdf } from "#services/sales_invoices/pdf";
 import { addSalesInvoiceAddress, publicSalesInvoice, recordSalesInvoiceView } from "#services/sales_invoices/public_view";
 import { chargeUnknownSalesInvoice } from "#start/limiter";
 import {

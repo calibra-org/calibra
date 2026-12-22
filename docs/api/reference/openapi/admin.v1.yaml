@@ -1389,6 +1389,11 @@ paths:
     /api/v1/admin/reviews/{id}/reply/publish:
         post:
             $ref: "./admin/paths/catalog/reviews-id-reply-publish.post.yaml"
+    /api/v1/admin/orders/pdf:
+        get:
+            $ref: "./admin/paths/orders/orders-pdf.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/admin/orders/export:
         get:
             $ref: "./admin/paths/orders/orders-export.get.yaml"

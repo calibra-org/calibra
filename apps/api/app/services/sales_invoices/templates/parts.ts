@@ -27,7 +27,7 @@ export function docNumber(value: number): string {
 
 /** Stored amounts are Rial; the document prints the shop's display currency. */
 export function money(rial: number, currency: string): string {
-    return number.format(currency === "IRR" ? rial : rial / 10);
+    return number.format(currency === "IRR" ? rial : Math.round(rial / 10));
 }
 
 /**
@@ -103,7 +103,7 @@ export function termsText(line: DocumentLine): string {
 /** The grand total in words, in the currency it is printed in. */
 export function inWords(view: SalesInvoiceDocumentView): string {
     const rial = view.totals.grand_total;
-    return `${numberToPersianWords(view.currencyDisplay === "IRR" ? rial : rial / 10)} ${currencyName(view)}`;
+    return `${numberToPersianWords(view.currencyDisplay === "IRR" ? rial : Math.round(rial / 10))} ${currencyName(view)}`;
 }
 
 /** Whether the customer can still pay, so the deadline is worth printing. */
@@ -137,6 +137,20 @@ export function stateLabel(mark: SalesInvoiceDocumentMark): string {
         superseded: "نسخهٔ قبلی",
     };
     return labels[mark];
+}
+
+/** The columns the rows need: an order usually keeps its discount and tax in the totals instead. */
+export function rowColumns(view: SalesInvoiceDocumentView): { discount: boolean; tax: boolean } {
+    if (!view.order) return { discount: true, tax: view.taxEnabled };
+    return {
+        discount: view.lines.some((line) => line.line_discount > 0),
+        tax: view.lines.some((line) => line.tax > 0),
+    };
+}
+
+/** What the grand total is called. */
+export function amountLabel(view: SalesInvoiceDocumentView): string {
+    return view.order?.amountLabel ?? (view.mark === "paid" ? "مبلغ پرداخت‌شده" : "مبلغ قابل پرداخت");
 }
 
 /** The big words behind the page, by state. */

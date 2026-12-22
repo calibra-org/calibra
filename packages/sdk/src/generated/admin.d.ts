@@ -7926,6 +7926,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/orders/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The invoice or the packing slip of orders, as one PDF (admin)
+         * @description One file (A4, Persian) with the document of every order in `ids`, in that order, made on request and never stored. `invoice` prints in the layout of `template`, or the shop's default (`pdf_template` in the invoice settings); an order paid through a sales invoice prints that document instead of a second one. `packing_slip` has one layout and carries no price except what the courier collects. 404 when one of the orders does not exist. 503 `E_PDF_UNAVAILABLE` while the PDF service is off, busy or down: try again in a few minutes. Every order counts as one render of the shop's hourly budget. Dashboard only.
+         */
+        get: operations["adminOrdersPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/orders/export": {
         parameters: {
             query?: never;
@@ -16044,6 +16082,16 @@ export interface components {
             template_key: string;
         };
         /**
+         * @description A printed document of an order. `invoice`: what was sold and for how much. `packing_slip`: what goes in the box and where it goes.
+         * @enum {string}
+         */
+        OrderPdfDocument: "invoice" | "packing_slip";
+        /**
+         * @description A printed layout of a sales invoice. `modern`: the shop's own branded document, A4 portrait in its accent colour. `official`: the standard Iranian «صورتحساب فروش کالا و خدمات» form, A4 landscape, black on white.
+         * @enum {string}
+         */
+        SalesInvoicePdfTemplate: "modern" | "official";
+        /**
          * AdminOrderExport
          * @description One queued orders CSV export — matches `OrderExportTransformer`. Only exports above the synchronous ceiling are queued. `status` walks `queued` → `running` → `completed` | `failed`; live progress streams on the Transmit channel `order-exports/{id}`. The download token is never part of this shape (see `GET /orders/exports/{id}`).
          */
@@ -16959,11 +17007,6 @@ export interface components {
         SalesInvoiceCancelRequest: {
             reason?: string | null;
         };
-        /**
-         * @description A printed layout of a sales invoice. `modern`: the shop's own branded document, A4 portrait in its accent colour. `official`: the standard Iranian «صورتحساب فروش کالا و خدمات» form, A4 landscape, black on white.
-         * @enum {string}
-         */
-        SalesInvoicePdfTemplate: "modern" | "official";
         /**
          * SalesInvoiceSeller
          * @description The seller block of the invoice settings (`docs/invoices.md` §6.6), printed on every document; every field optional. Codes are stored with Latin digits. `stamp` and `signature` are media library images.
@@ -30570,6 +30613,40 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    adminOrdersPdf: {
+        parameters: {
+            query: {
+                /** @description Order ids separated by commas, 30 at most. */
+                ids: string;
+                document: components["schemas"]["OrderPdfDocument"];
+                template?: components["schemas"]["SalesInvoicePdfTemplate"];
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The PDF file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminOrdersExport: {

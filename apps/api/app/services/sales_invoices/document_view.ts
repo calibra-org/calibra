@@ -237,6 +237,22 @@ type LineSnapshot = ReturnType<typeof lineSnapshot>;
 /** How the printed document stands: its state, or an earlier version of a document that moved on. */
 export type SalesInvoiceDocumentMark = SalesInvoiceState | "superseded";
 
+/** What a printed shop order adds to the document; a sales invoice has none of it. */
+export interface PrintedOrderFacts {
+    /** The payment state in words, in place of the document's own state. */
+    state: { label: string; tone: "neutral" | "accent" | "success" | "warning" | "danger" };
+    /** What the grand total is called («مبلغ قابل پرداخت»). */
+    amountLabel: string;
+    paymentMethod: string | null;
+    /** Printed only when it differs from the delivery address. */
+    billingAddress: string | null;
+    discountCodes: string | null;
+    fees: { label: string; amount: number }[];
+    refunded: number;
+    /** The sentence about cash the courier collects. */
+    notice: string | null;
+}
+
 /**
  * Everything the printed document shows (`docs/invoices.md` §8), in the units and names of the version
  * snapshot, so the PDF prints the same stored amounts the pay page and the dashboard show. Buyer data is
@@ -268,6 +284,8 @@ export interface SalesInvoiceDocumentView {
     pricesIncludeTax: boolean;
     notesCustomer: string | null;
     totals: ContentSnapshot["totals"];
+    /** Set when the document prints a shop order (`#services/orders/documents`). */
+    order?: PrintedOrderFacts;
 }
 
 /** The document a render prints. `superseded` carries the earlier version asked for. */

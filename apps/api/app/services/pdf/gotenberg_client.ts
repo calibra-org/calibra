@@ -40,6 +40,8 @@ export interface PdfRenderer {
     available(): boolean;
     /** The PDF bytes. Throws {@link PdfRenderError}. */
     render(document: PdfDocument, options: PdfRenderOptions): Promise<Buffer>;
+    /** Several PDFs as one, in order; each keeps its own page numbers. Throws {@link PdfRenderError}. */
+    merge(files: readonly Buffer[], options: PdfRenderOptions): Promise<Buffer>;
 }
 
 /**
@@ -87,6 +89,16 @@ function formData(document: PdfDocument): FormData {
     return form;
 }
 
+/** The service merges files in the order of their names. */
+function mergeData(files: readonly Buffer[]): FormData {
+    const form = new FormData();
+    files.forEach((file, index) => {
+        const name = `${String(index + 1).padStart(4, "0")}.pdf`;
+        form.append("files", new Blob([new Uint8Array(file)], { type: "application/pdf" }), name);
+    });
+    return form;
+}
+
 export class GotenbergClient implements PdfRenderer {
     readonly #url: string | undefined;
     readonly #timeoutMs: number;
@@ -108,10 +120,18 @@ export class GotenbergClient implements PdfRenderer {
         return this.#url !== undefined && this.#now() >= this.#openUntil;
     }
 
-    async render(document: PdfDocument, options: PdfRenderOptions): Promise<Buffer> {
+    render(document: PdfDocument, options: PdfRenderOptions): Promise<Buffer> {
+        return this.#recorded("/forms/chromium/convert/html", () => formData(document), options);
+    }
+
+    merge(files: readonly Buffer[], options: PdfRenderOptions): Promise<Buffer> {
+        return this.#recorded("/forms/pdfengines/merge", () => mergeData(files), options);
+    }
+
+    async #recorded(path: string, body: () => FormData, options: PdfRenderOptions): Promise<Buffer> {
         const startedAt = performance.now();
         try {
-            const pdf = await this.#guarded(document, options);
+            const pdf = await this.#guarded(path, body, options);
             recordPdfRender("ok", (performance.now() - startedAt) / 1000);
             return pdf;
         } catch (error) {
@@ -122,7 +142,7 @@ export class GotenbergClient implements PdfRenderer {
         }
     }
 
-    async #guarded(document: PdfDocument, options: PdfRenderOptions): Promise<Buffer> {
+    async #guarded(path: string, body: () => FormData, options: PdfRenderOptions): Promise<Buffer> {
         this.#assertAvailable();
         const signal = AbortSignal.timeout(this.#timeoutMs);
         await this.#acquire(signal);
@@ -130,7 +150,7 @@ export class GotenbergClient implements PdfRenderer {
             /** The renders ahead of this one may have opened the breaker meanwhile. */
             this.#assertAvailable();
             if (signal.aborted) throw new PdfRenderError("busy", "no render slot came free in time");
-            const pdf = await this.#convert(document, options, signal);
+            const pdf = await this.#convert(path, body(), options, signal);
             this.#failures = 0;
             return pdf;
         } catch (error) {
@@ -180,14 +200,14 @@ export class GotenbergClient implements PdfRenderer {
         else this.#running -= 1;
     }
 
-    async #convert(document: PdfDocument, options: PdfRenderOptions, signal: AbortSignal): Promise<Buffer> {
+    async #convert(path: string, form: FormData, options: PdfRenderOptions, signal: AbortSignal): Promise<Buffer> {
         let response: Response;
         let body: Buffer;
         try {
-            response = await this.#fetch(`${this.#url}/forms/chromium/convert/html`, {
+            response = await this.#fetch(`${this.#url}${path}`, {
                 method: "POST",
                 headers: { "Gotenberg-Trace": options.traceId },
-                body: formData(document),
+                body: form,
                 signal,
             });
             body = Buffer.from(await response.arrayBuffer());

@@ -1,6 +1,6 @@
 /**
- * A tiny Code 128 (set B) encoder for the packing slip's order-number barcode (`docs/detail-pages.md`
- * §3.7). No dependency: the 107 symbol patterns below are the standard's bar/space widths in modules,
+ * A tiny Code 128 (set B) encoder for the packing slip's order-number barcode (`docs/invoices.md`
+ * §8.8). No dependency: the 107 symbol patterns below are the standard's bar/space widths in modules,
  * and the slip draws the bars as inline SVG.
  */
 

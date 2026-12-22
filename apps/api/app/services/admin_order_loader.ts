@@ -61,7 +61,7 @@ async function loadSalesInvoice(order: Order): Promise<void> {
  * Older lines carry no `variant_terms` in their snapshot: resolve their variation's current term
  * names once for the whole order (`$extras.variantTerms`), so every line can show «مشکی / ۱۲۸GB».
  */
-async function loadVariantTerms(order: Order): Promise<void> {
+export async function loadVariantTerms(order: Order): Promise<void> {
     const missing = (order.lineItems ?? []).filter(
         (line) => line.variationId !== null && snapshotVariantTerms(line.attributesSnapshot) === null,
     );

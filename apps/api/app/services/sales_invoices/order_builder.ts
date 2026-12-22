@@ -25,7 +25,7 @@ import { nextNumber } from "#services/tenant_numbering_service";
  * The order a document is paid through (`docs/invoices.md` §4.3). It writes the document's stored
  * `computeInvoice` results in checkout's line meaning (`total` = what the customer pays for the row,
  * VAT included, before the document discount; tax only on the order header) and never recomputes, so
- * refunds, the print view and the reports read a document order like any other. The mapping itself is
+ * refunds, the order PDFs and the reports read a document order like any other. The mapping itself is
  * pure ({@link orderMapping}) and reconciled against `calculateTotals` in
  * `tests/unit/sales_invoices/order_builder.spec.ts`.
  */

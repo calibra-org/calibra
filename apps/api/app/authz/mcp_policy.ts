@@ -544,6 +544,7 @@ export const MCP_ROUTES_DASHBOARD_ONLY: Readonly<Record<string, string>> = route
             "admin.exports.download",
             "admin.orders.exports.download",
             "admin.orders.export",
+            "admin.orders.pdf",
             "admin.coupons.export",
             "admin.imports.template",
         ],

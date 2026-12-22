@@ -4,6 +4,7 @@ import type { SalesInvoiceDocumentAssets } from "#services/sales_invoices/docume
 import type { SalesInvoiceDocumentView } from "#services/sales_invoices/document_view";
 import {
     addressText,
+    amountLabel,
     amountSize,
     baseStyles,
     buyerPerson,
@@ -25,6 +26,7 @@ import {
     percent,
     phone,
     qrCaption,
+    rowColumns,
     safeColor,
     stateLabel,
     termsText,
@@ -89,6 +91,7 @@ function buyerCard(view: SalesInvoiceDocumentView): string {
         company ? line("شمارهٔ ثبت", filled(buyer.registration_number, digits)) : "",
         line("تلفن", filled(buyer.phone, phone)),
         line("کد پستی", filled(address?.postcode ?? buyer.postal_code, digits)),
+        line("نشانی صورت‌حساب", filled(view.order?.billingAddress, text)),
         address ? line("نشانی تحویل", filled(addressText(address), text)) : "",
         recipient !== null && recipient !== person ? line("گیرنده", text(recipient)) : "",
         address && address.recipient_phone !== buyer.phone ? line("تلفن گیرنده", filled(address.recipient_phone, phone)) : "",
@@ -108,6 +111,7 @@ function lineRow(
     const terms = termsText(item);
     const details = [terms ? text(terms) : "", item.sku ? `کد ${code(item.sku)}` : ""].filter(Boolean).join(" · ");
     const discount = item.line_discount;
+    const columns = rowColumns(view);
     const rate =
         view.taxEnabled && item.tax_rate_bp > 0 ? `<span class="rate">٪${percent.format(item.tax_rate_bp / 100)}</span>` : "";
     return `<tr>
@@ -115,8 +119,8 @@ function lineRow(
 <td class="desc"><div class="item">${photos ? `<span class="photo">${image(photo, "thumb")}</span>` : ""}<div class="about"><span class="name">${text(item.name)}</span>${details ? `<span class="sub">${details}</span>` : ""}${item.note ? `<span class="sub note">${escapeHtml(item.note)}</span>` : ""}</div></div></td>
 <td class="qty">${formatQuantity(item.quantity_milli, "fa-IR")}${item.unit ? `<span class="unit">${text(item.unit)}</span>` : ""}</td>
 <td class="n">${amount(item.unit_price)}</td>
-<td class="n muted">${discount === 0 ? "—" : `${amount(discount)}−`}</td>
-${view.taxEnabled ? `<td class="n muted">${item.tax === 0 ? "—" : amount(item.tax)}${rate}</td>` : ""}
+${columns.discount ? `<td class="n muted">${discount === 0 ? "—" : `${amount(discount)}−`}</td>` : ""}
+${columns.tax ? `<td class="n muted">${item.tax === 0 ? "—" : amount(item.tax)}${rate}</td>` : ""}
 <td class="n strong">${amount(item.total)}</td>
 </tr>`;
 }
@@ -129,11 +133,18 @@ function totals(view: SalesInvoiceDocumentView): string {
     const shipping = view.shippingTitle ? `ارسال (${text(view.shippingTitle)})` : "هزینهٔ ارسال";
     return [
         row("جمع اقلام", amount(sums.subtotal)),
-        sums.discount_total > 0 ? row("تخفیف", `${amount(sums.discount_total)}−`, "off") : "",
+        sums.discount_total > 0
+            ? row(
+                  view.order?.discountCodes ? `تخفیف (${text(view.order.discountCodes)})` : "تخفیف",
+                  `${amount(sums.discount_total)}−`,
+                  "off",
+              )
+            : "",
         view.taxEnabled
             ? row(view.pricesIncludeTax ? "مالیات (در قیمت‌ها)" : "مالیات بر ارزش افزوده", amount(sums.tax_total))
             : "",
         sums.shipping_total > 0 || view.shippingTitle ? row(shipping, amount(sums.shipping_total)) : "",
+        ...(view.order?.fees ?? []).map((fee) => row(text(fee.label), amount(fee.amount))),
     ].join("");
 }
 
@@ -211,6 +222,8 @@ td.n { font-size: ${amountSize(view, 9.5)}; }
 .grand span:first-child { font-size: 10px; }
 .grand .n { font-size: 15px; font-weight: 700; }
 .grand small { font-size: 9px; font-weight: 400; margin-inline-start: 3px; }
+.after { margin-top: 4px; }
+.notice { margin-top: 10px; border: 1px solid var(--accent); border-radius: 10px; padding: 7px 12px; font-weight: 700; }
 .text { margin-top: 12px; border-inline-start: 3px solid var(--accent); padding-inline-start: 10px; break-inside: avoid; }
 .text h3 { font-size: 9px; color: var(--accent); }
 .text p { white-space: pre-line; overflow-wrap: anywhere; }
@@ -240,18 +253,18 @@ export function renderModernInvoice(view: SalesInvoiceDocumentView, assets: Sale
     const due = deadline(view);
     const number_ = view.number === null ? null : docNumber(view.number);
     const facts = [
-        fact("تاریخ صدور", view.issuedAt === null ? null : jalali.format(view.issuedAt)),
+        fact(view.order ? "تاریخ سفارش" : "تاریخ صدور", view.issuedAt === null ? null : jalali.format(view.issuedAt)),
         due === null ? "" : fact(deadlineLabel(view), due),
         view.mark === "paid" && view.paidAt !== null ? fact("تاریخ پرداخت", jalali.format(view.paidAt)) : "",
         view.proformaNumber === null ? "" : fact("از پیش‌فاکتور", docNumber(view.proformaNumber)),
         view.mark === "superseded" ? fact("نسخه", number.format(view.version)) : "",
-        fact(
-            view.mark === "paid" ? "مبلغ پرداخت‌شده" : "مبلغ قابل پرداخت",
-            `${amount(view.totals.grand_total)} ${currency}`,
-            "due",
-        ),
+        fact("روش پرداخت", filled(view.order?.paymentMethod, text)),
+        fact(amountLabel(view), `${amount(view.totals.grand_total)} ${currency}`, "due"),
     ].join("");
     const website = assets.brand.website;
+    const columns = rowColumns(view);
+    const state = view.order?.state ?? { label: stateLabel(view.mark), tone: STATE_TONE[view.mark] };
+    const refunded = view.order?.refunded ?? 0;
     const photos = assets.lineImages.some((name) => name !== null);
 
     return `<!doctype html>
@@ -263,7 +276,7 @@ ${watermark(view)}
 <div class="bar"></div>
 <header>
 <div class="brand">${image(assets.logo, "logo")}<div><h2>${text(view.seller.name ?? "")}</h2>${assets.brand.tagline ? `<p class="tag">${text(assets.brand.tagline)}</p>` : ""}</div></div>
-<div class="doc"><h1>${title}</h1><p class="no">شماره <b>${number_ ?? "—"}</b></p><span class="pill ${STATE_TONE[view.mark]}">${stateLabel(view.mark)}</span></div>
+<div class="doc"><h1>${title}</h1><p class="no">${view.order ? "سفارش" : "شماره"} <b>${number_ ?? "—"}</b></p><span class="pill ${state.tone}">${state.label}</span></div>
 </header>
 ${paidStamp(view)}
 </div>
@@ -273,8 +286,8 @@ ${paidStamp(view)}
 <section class="card"><h3>خریدار</h3>${buyerCard(view)}</section>
 </div>
 <table>
-<colgroup><col style="width:5%"><col style="width:${view.taxEnabled ? 37 : 46}%"><col style="width:10%"><col style="width:13%"><col style="width:11%">${view.taxEnabled ? `<col style="width:10%">` : ""}<col style="width:14%"></colgroup>
-<thead><tr><th class="idx">#</th><th>شرح کالا / خدمت</th><th class="qty">تعداد</th><th class="n">قیمت واحد</th><th class="n">تخفیف</th>${view.taxEnabled ? `<th class="n">مالیات</th>` : ""}<th class="n">جمع (${currency})</th></tr></thead>
+<colgroup><col style="width:5%"><col style="width:${58 - (columns.discount ? 11 : 0) - (columns.tax ? 10 : 0)}%"><col style="width:10%"><col style="width:13%">${columns.discount ? `<col style="width:11%">` : ""}${columns.tax ? `<col style="width:10%">` : ""}<col style="width:14%"></colgroup>
+<thead><tr><th class="idx">#</th><th>شرح کالا / خدمت</th><th class="qty">تعداد</th><th class="n">قیمت واحد</th>${columns.discount ? `<th class="n">تخفیف</th>` : ""}${columns.tax ? `<th class="n">مالیات</th>` : ""}<th class="n">جمع (${currency})</th></tr></thead>
 <tbody>
 ${view.lines.map((item, position) => lineRow(item, position, view, assets.lineImages[position] ?? null, photos)).join("\n")}
 </tbody>
@@ -282,10 +295,11 @@ ${view.lines.map((item, position) => lineRow(item, position, view, assets.lineIm
 <div class="summary">
 <div class="left">
 ${view.totals.grand_total > 0 ? `<div class="words"><span class="k">مبلغ به حروف</span><p>${inWords(view)}</p></div>` : ""}
+${view.order?.notice ? `<p class="notice">${view.order.notice}</p>` : ""}
 ${textBlock("توضیحات", view.notesCustomer)}
 ${textBlock("", view.seller.footer_note)}
 </div>
-<div class="box">${totals(view)}<div class="grand"><span>${view.mark === "paid" ? "پرداخت‌شده" : "قابل پرداخت"}</span><span class="n">${amount(view.totals.grand_total)}<small>${currency}</small></span></div></div>
+<div class="box">${totals(view)}<div class="grand"><span>${amountLabel(view).replace("مبلغ ", "")}</span><span class="n">${amount(view.totals.grand_total)}<small>${currency}</small></span></div>${refunded > 0 ? `<div class="tr after"><span>بازگشت وجه</span><span class="n">${amount(refunded)}</span></div>` : ""}</div>
 </div>
 <div class="foot">
 ${assets.qr === null ? "<span></span>" : `<div class="scan">${image(assets.qr, "qr")}<p><b>${view.mark === "paid" ? "اعتبارسنجی فاکتور" : "پرداخت آنلاین"}</b>${view.mark === "paid" ? "برای بررسی اصالت اسکن کنید" : qrCaption(view.mark)}</p></div>`}

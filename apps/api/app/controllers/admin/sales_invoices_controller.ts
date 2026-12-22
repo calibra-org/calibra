@@ -8,6 +8,7 @@ import type SalesInvoiceLine from "#models/sales_invoice_line";
 import { refuseForGrant } from "#services/ai/field_refusals";
 import { ActorDirectory } from "#services/members/actor_directory";
 import { toLatinDigits } from "#services/messaging/phone";
+import { sendPdf } from "#services/pdf/document_files";
 import { addressWithRegion } from "#services/sales_invoices/address_region";
 import { checkSalesInvoicePayment } from "#services/sales_invoices/check_payment";
 import { customerMatch, customerPhone } from "#services/sales_invoices/customers";
@@ -21,7 +22,7 @@ import {
     updateSalesInvoice,
 } from "#services/sales_invoices/invoice_service";
 import { paymentStates } from "#services/sales_invoices/payment_state";
-import { salesInvoicePdf, sendPdf } from "#services/sales_invoices/pdf";
+import { salesInvoicePdf } from "#services/sales_invoices/pdf";
 import {
     cancelSalesInvoice,
     lastSalesInvoiceSms,
