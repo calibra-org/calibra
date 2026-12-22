@@ -16,6 +16,8 @@ export const AUDITED_SERVICES: Readonly<Record<string, string>> = {
     auditPage: "app/services/pages/page_service.ts",
     auditComposer: "app/services/composer/editor_context.ts",
     auditPost: "app/services/posts/post_service.ts",
+    createSalesInvoice: "app/services/sales_invoices/invoice_service.ts",
+    updateSalesInvoice: "app/services/sales_invoices/invoice_service.ts",
 };
 
 type Constructor = { prototype: Record<string, unknown>; name: string };
