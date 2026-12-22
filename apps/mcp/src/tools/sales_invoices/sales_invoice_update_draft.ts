@@ -5,6 +5,7 @@ import { adminPath } from "../../conventions/links";
 import { conventionsOf, ok, shopOf, text } from "../common";
 import type { ToolDefinition } from "../types";
 
+import { contentOf } from "./content";
 import {
     discountBody,
     discountInput,
@@ -20,7 +21,6 @@ import {
     SALES_INVOICES_PATH,
     shippingBody,
     shippingInput,
-    SHOWN_ROWS,
     warningsOf,
     writeOutputFields,
     writtenOf,
@@ -30,8 +30,9 @@ import {
 /**
  * `sales_invoice_update_draft` (`docs/mcp.md` §5.12): change a draft. The API refuses a sent document
  * (`E_MCP_DRAFT_ONLY`) and a new buyer mobile once the draft has a customer. It takes the row list
- * whole and resets what a row leaves out, so a change of rows reads the draft first (one counted
- * customer row), fills the rows continued by `id`, and saves against the `updated_at` it read.
+ * whole and resets what a row leaves out, and a shipping block the same way, so a change of rows,
+ * or of the shipping amount alone, reads the draft first (one counted customer row), fills in what the
+ * call left out, and saves against the `updated_at` it read.
  */
 
 const CHANGES = ["buyer", "lines", "discount", "shipping", "notes_customer"] as const;
@@ -60,7 +61,12 @@ const input = z
             .optional()
             .describe("The whole new row list in order: a row you leave out is removed. Keep a row with { id }."),
         discount: discountInput.nullable().optional().describe("Discount on the whole document; null removes it."),
-        shipping: shippingInput.nullable().optional().describe("null removes shipping and the delivery address."),
+        shipping: shippingInput
+            .nullable()
+            .optional()
+            .describe(
+                "null removes shipping and the delivery address. An amount without a title keeps the draft's title and shipping method; a title replaces them with a typed cost.",
+            ),
         notes_customer: z
             .string()
             .trim()
@@ -97,25 +103,26 @@ export const salesInvoiceUpdateDraft: ToolDefinition<typeof input, typeof output
         if (args.updated_at !== undefined) body.expected_updated_at = args.updated_at;
         if (args.buyer !== undefined) body.buyer = args.buyer;
         if (args.discount !== undefined) body.discount = discountBody(args.discount, "discount");
-        if (args.shipping !== undefined) body.shipping = shippingBody(args.shipping);
         if (args.notes_customer !== undefined) body.notes_customer = args.notes_customer;
-        if (args.lines !== undefined) {
+        const amountOnly = args.shipping !== undefined && args.shipping !== null && args.shipping.title === undefined;
+        let stored: Row = {};
+        if (args.lines !== undefined || amountOnly) {
             const shown = await ctx.api.request<{ data?: Row }>({ route: "admin.sales_invoices.show", method: "GET", path });
-            const stored = rowOf(shown.data?.data);
+            stored = rowOf(shown.data?.data);
+            const readAt = args.updated_at ?? text(stored.updated_at);
+            if (readAt !== null) body.expected_updated_at = readAt;
+        }
+        if (args.shipping !== undefined) body.shipping = shippingBody(args.shipping, rowOf(stored.shipping));
+        if (args.lines !== undefined) {
             const storedLines = rowsOf(stored.lines);
-            if (storedLines.length > SHOWN_ROWS) {
+            if (contentOf(stored, context).lines_truncated === true) {
                 throw toolError(
                     "NOT_AVAILABLE_OVER_AI",
-                    `The draft has ${storedLines.length} rows; its rows change in the dashboard.`,
-                    {
-                        field: "lines",
-                        admin_url: adminUrl,
-                    },
+                    `The draft's ${storedLines.length} rows are more than an answer lists; they change in the dashboard.`,
+                    { field: "lines", admin_url: adminUrl },
                 );
             }
             body.lines = linesBody(args.lines, storedLines);
-            const readAt = args.updated_at ?? text(stored.updated_at);
-            if (readAt !== null) body.expected_updated_at = readAt;
         }
 
         const saved = await ctx.api.request<{ data?: Row; changed?: unknown }>({
@@ -127,11 +134,11 @@ export const salesInvoiceUpdateDraft: ToolDefinition<typeof input, typeof output
         const document = rowOf(saved.data?.data);
         const changed = saved.data?.changed === true;
         const invoice = writtenOf(document, context);
-        const warnings = warningsOf(document, context);
+        const warned = warningsOf(document, context);
         const head = `${documentLabel(invoice)}: ${changed ? "draft updated." : "it already had these values; nothing changed."}`;
         return ok(
-            { invoice, changed, warnings, next_step: NEXT_STEP, admin_url: adminUrl, shop: shopOf(ctx.grant) },
-            writtenText(head, invoice, warnings, adminUrl),
+            { invoice, changed, ...warned, next_step: NEXT_STEP, admin_url: adminUrl, shop: shopOf(ctx.grant) },
+            writtenText(head, invoice, warned.warnings, adminUrl),
         );
     },
 };

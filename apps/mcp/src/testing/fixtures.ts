@@ -79,9 +79,10 @@ export interface StubApi extends ToolApi {
 
 /**
  * A {@link ToolApi} answering from `routes` (keyed by route name). A route value that is a function
- * gets the request; a thrown error propagates as the API client's would.
+ * gets the request; a thrown error propagates as the API client's would. `statuses` names the routes
+ * that answer something other than 200.
  */
-export function stubApi(routes: Record<string, unknown>): StubApi {
+export function stubApi(routes: Record<string, unknown>, statuses: Record<string, number> = {}): StubApi {
     const calls: ApiRequest[] = [];
     return {
         calls,
@@ -90,7 +91,7 @@ export function stubApi(routes: Record<string, unknown>): StubApi {
             if (!(request.route in routes)) throw new Error(`unexpected route ${request.route}`);
             const entry = routes[request.route];
             const data = typeof entry === "function" ? (entry as Route)(request) : entry;
-            return { status: 200, data: data as T, headers: new Headers() };
+            return { status: statuses[request.route] ?? 200, data: data as T, headers: new Headers() };
         },
     };
 }

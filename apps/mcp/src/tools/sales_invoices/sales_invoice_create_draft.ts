@@ -28,7 +28,9 @@ import {
 
 /**
  * `sales_invoice_create_draft` (`docs/mcp.md` §5.12): a new draft. `request_id` becomes the API's
- * `client_ref`, so a retry answers the first draft. The API stores the buyer as typed and never looks
+ * `client_ref`, so a retry answers the first draft. That ref never expires, while the API's check that a retry has the
+ * same body does (24 hours), so an API answer of 200 (an existing document, whatever it holds or became)
+ * is told apart from 201 and never reported as saved. The API stores the buyer as typed and never looks
  * them up, and a `customer_id` only links that customer (no identity oracle through drafts). The
  * shop's defaults are read afterwards so the merchant hears which tax and validity the draft got.
  */
@@ -66,7 +68,9 @@ const input = z
 
 const output = z.object({
     ...writeOutputFields,
-    /** What the invoice settings filled in; `null` when they could not be read. */
+    /** `false`: the `request_id` had already made `invoice`, and this call saved nothing. */
+    created: z.boolean(),
+    /** What the invoice settings filled in; `null` when they could not be read or nothing was created. */
     defaults: z
         .object({
             tax_percent: z.number().nullable(),
@@ -84,11 +88,17 @@ function defaultsText(defaults: z.infer<typeof output>["defaults"]): string {
     return ` Shop defaults: ${tax}, payable for ${defaults.validity_hours ?? "?"} hours after sending.`;
 }
 
+/** What a person does next with a document an earlier call made: only a draft is still unsent. */
+function existingNextStep(state: string): string {
+    if (state === "draft") return NEXT_STEP;
+    return `This document is no longer a draft (${state}); it changes only in the Raayti dashboard (admin_url).`;
+}
+
 export const salesInvoiceCreateDraft: ToolDefinition<typeof input, typeof output> = {
     name: "sales_invoice_create_draft",
     title: "Draft a sales invoice",
     description:
-        "Draft a sales invoice or proforma / ساخت پیش‌نویس فاکتور یا پیش‌فاکتور with catalog products and free rows, discount, shipping and a note (money needs a unit). It is only a draft: a shop member reviews and sends it in the dashboard; it cannot be sent, texted or shared from here. Pass request_id and reuse it when retrying.",
+        "Draft a sales invoice or proforma / ساخت پیش‌نویس فاکتور یا پیش‌فاکتور with catalog products and free rows, discount, shipping and a note (money needs a unit). It is only a draft: a shop member reviews and sends it in the dashboard; it cannot be sent, texted or shared from here. Pass request_id: reuse it only to retry the same draft, and use a new one for every new document (created: false means the id was already used and nothing was saved).",
     toolset: "sales_invoices",
     access: "write",
     capability: "sales_invoices.manage",
@@ -117,6 +127,18 @@ export const salesInvoiceCreateDraft: ToolDefinition<typeof input, typeof output
             body,
         });
         const document = rowOf(created.data?.data);
+        const invoice = writtenOf(document, context);
+        const warned = warningsOf(document, context);
+        const adminUrl = ctx.adminUrl(adminPath("salesInvoice", { id: invoice.id }));
+        const shop = shopOf(ctx.grant);
+        if (created.status !== 201) {
+            const nextStep = existingNextStep(invoice.state);
+            const head = `Nothing new was saved: this request_id already made ${documentLabel(invoice)}, id ${invoice.id}, shown here. For another document, call again with a new request_id.`;
+            return ok(
+                { invoice, created: false, ...warned, next_step: nextStep, admin_url: adminUrl, shop, defaults: null },
+                writtenText(head, invoice, warned.warnings, adminUrl, nextStep),
+            );
+        }
         const settings = await optional(() =>
             ctx.api.request<{ data?: Row }>({
                 route: "admin.settings.sales_invoices.show",
@@ -133,13 +155,10 @@ export const salesInvoiceCreateDraft: ToolDefinition<typeof input, typeof output
                       prices_include_tax: values.prices_include_tax === true,
                       validity_hours: num(values.validity_hours),
                   };
-        const invoice = writtenOf(document, context);
-        const warnings = warningsOf(document, context);
-        const adminUrl = ctx.adminUrl(adminPath("salesInvoice", { id: invoice.id }));
         const head = `${documentLabel(invoice)} saved, id ${invoice.id}.${defaultsText(defaults)}`;
         return ok(
-            { invoice, warnings, next_step: NEXT_STEP, admin_url: adminUrl, shop: shopOf(ctx.grant), defaults },
-            writtenText(head, invoice, warnings, adminUrl),
+            { invoice, created: true, ...warned, next_step: NEXT_STEP, admin_url: adminUrl, shop, defaults },
+            writtenText(head, invoice, warned.warnings, adminUrl),
         );
     },
 };

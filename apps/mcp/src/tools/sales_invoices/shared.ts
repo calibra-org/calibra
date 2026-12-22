@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { toolError } from "../../api/errors";
+import { fitItems } from "../../conventions/budget";
 import { maybeMoneyOut, moneyInput, moneyOutput, toRial } from "../../conventions/money";
 import { clip } from "../../conventions/text";
 import { num, shopOutput, text } from "../common";
@@ -22,10 +23,12 @@ const BASIS_POINTS_PER_PERCENT = 100;
 /** The API's row limit (`INVOICE_LIMITS.lines.max` in `@raayti/invoicing`). */
 export const MAX_ROWS = 200;
 /**
- * The most rows an answer lists. A longer document's rows are changed in the dashboard only: `lines`
+ * The most rows an answer lists; long rows are cut earlier (`contentOf`). A longer document's rows are changed in the dashboard only: `lines`
  * replaces the whole list, so a client that saw part of it would drop the rest.
  */
 export const SHOWN_ROWS = 50;
+/** The most row warnings an answer lists, so they leave room for the rows. */
+const SHOWN_ROW_WARNINGS = 10;
 
 export const idInput = z.number().int().positive();
 export const invoiceIdInput = idInput.describe("Document id (from sales_invoices_list), not its number.");
@@ -90,12 +93,19 @@ export function discountBody(discount: DiscountInput | null, field: string): Row
     return { kind: "fixed", value: toRial(discount.amount, `${field}.amount`) };
 }
 
-/** A typed shipping cost as the API takes it; `null` is no shipping. */
-export function shippingBody(shipping: ShippingInput | null): Row {
+/**
+ * A shipping cost as the API takes it; `null` is no shipping. The API resets what a shipping block
+ * leaves out, so an amount without a title keeps the title and the shop method of `stored`, the
+ * draft's own shipping. A title makes it a typed cost of its own.
+ */
+export function shippingBody(shipping: ShippingInput | null, stored: Row = {}): Row {
     if (shipping === null) return { mode: "none" };
-    const body: Row = { mode: "amount", amount: toRial(shipping.amount, "shipping.amount") };
-    if (shipping.title !== undefined) body.title = shipping.title;
-    return body;
+    const amount = toRial(shipping.amount, "shipping.amount");
+    if (shipping.title !== undefined) return { mode: "amount", amount, title: shipping.title };
+    const title = text(stored.title);
+    const kept = title === null ? {} : { title };
+    if (stored.mode === "method") return { mode: "method", method_code: text(stored.method_code), amount, ...kept };
+    return { mode: "amount", amount, ...kept };
 }
 
 /** The row fields a call gave, in the API's names and units. */
@@ -199,10 +209,23 @@ export const warningOutput = z.object({
     current_price: moneyOutput.nullable(),
 });
 
-/** The API's warnings with the row they are about by its place and name. */
-export function warningsOf(document: Row, context: ShopContext): Array<z.infer<typeof warningOutput>> {
+export const warningsOutputFields = {
+    warnings: z.array(warningOutput),
+    /** More rows have warnings than are listed; the dashboard shows them all. */
+    warnings_truncated: z.boolean().optional(),
+};
+type Warnings = z.infer<z.ZodObject<typeof warningsOutputFields>>;
+
+/**
+ * The API's warnings with the row they are about by its place and name: every document warning and the
+ * first {@link SHOWN_ROW_WARNINGS} row warnings.
+ */
+export function warningsOf(document: Row, context: ShopContext): Warnings {
     const lines = rowsOf(document.lines);
-    return rowsOf(document.warnings).map((warning) => {
+    const all = rowsOf(document.warnings);
+    const listed = new Set(all.filter((warning) => num(warning.line) !== null).slice(0, SHOWN_ROW_WARNINGS));
+    const shown = all.filter((warning) => num(warning.line) === null || listed.has(warning));
+    const warnings = shown.map((warning) => {
         const position = num(warning.line);
         const name = position === null ? null : text(lines[position]?.name);
         return {
@@ -212,12 +235,13 @@ export function warningsOf(document: Row, context: ShopContext): Array<z.infer<t
             current_price: maybeMoneyOut(num(warning.current_price), context.money),
         };
     });
+    return { warnings, ...(shown.length < all.length ? { warnings_truncated: true } : {}) };
 }
 
 export function warningsText(warnings: ReadonlyArray<z.infer<typeof warningOutput>>): string | null {
     if (warnings.length === 0) return null;
     const parts = warnings.slice(0, 6).map((entry) => (entry.row === null ? entry.code : `${entry.code} (row ${entry.row})`));
-    const more = warnings.length > 6 ? ` and ${warnings.length - 6} more` : "";
+    const more = warnings.length > 6 ? " and more" : "";
     return `Warnings: ${parts.join(", ")}${more}.`;
 }
 
@@ -231,6 +255,7 @@ export const writtenOutput = z.object({
     kind: z.string(),
     state: z.string(),
     number: z.number().nullable(),
+    shipping: z.object({ mode: z.string(), title: z.string().nullable(), amount: moneyOutput.nullable() }),
     grand_total: moneyOutput.nullable(),
     updated_at: z.string().nullable(),
     lines: z.array(
@@ -248,7 +273,7 @@ export type Written = z.infer<typeof writtenOutput>;
 
 export const writeOutputFields = {
     invoice: writtenOutput,
-    warnings: z.array(warningOutput),
+    ...warningsOutputFields,
     next_step: z.string(),
     admin_url: z.string(),
     shop: shopOutput,
@@ -257,11 +282,13 @@ export const writeOutputFields = {
 export function writtenOf(document: Row, context: ShopContext): Written {
     const money = (value: unknown) => maybeMoneyOut(num(value), context.money);
     const lines = rowsOf(document.lines);
+    const shipping = rowOf(document.shipping);
     const out: Written = {
         id: num(document.id) ?? 0,
         kind: text(document.kind) ?? "unknown",
         state: text(document.state) ?? "draft",
         number: numberOf(document),
+        shipping: { mode: text(shipping.mode) ?? "none", title: text(shipping.title), amount: money(shipping.amount) },
         grand_total: money(document.grand_total),
         updated_at: text(document.updated_at),
         lines: lines.slice(0, SHOWN_ROWS).map((line) => ({
@@ -272,7 +299,8 @@ export function writtenOf(document: Row, context: ShopContext): Written {
             total: money(line.total),
         })),
     };
-    if (lines.length > SHOWN_ROWS) out.lines_truncated = true;
+    out.lines = fitItems(out.lines, (kept) => ({ ...out, lines: kept })).kept;
+    if (lines.length > out.lines.length) out.lines_truncated = true;
     return out;
 }
 
@@ -282,12 +310,16 @@ export function writtenText(
     invoice: Written,
     warnings: ReadonlyArray<z.infer<typeof warningOutput>>,
     adminUrl: string,
+    nextStep: string = NEXT_STEP,
 ): string {
     const rows = invoice.lines
         .slice(0, 6)
         .map((line) => `- ${line.quantity} × ${clip(line.name, 80)}: ${line.total?.display ?? "?"}`);
     if (invoice.lines.length > 6) rows.push(`… ${invoice.lines.length - 6} more row(s).`);
-    return [head, ...rows, `Total: ${invoice.grand_total?.display ?? "?"}.`, warningsText(warnings), NEXT_STEP, adminUrl]
+    if (invoice.shipping.mode !== "none") {
+        rows.push(`Shipping: ${clip(invoice.shipping.title ?? "—", 80)}, ${invoice.shipping.amount?.display ?? "?"}.`);
+    }
+    return [head, ...rows, `Total: ${invoice.grand_total?.display ?? "?"}.`, warningsText(warnings), nextStep, adminUrl]
         .filter((part) => part !== null)
         .join("\n");
 }

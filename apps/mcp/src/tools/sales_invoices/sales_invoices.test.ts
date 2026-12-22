@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { mapApiError } from "../../api/errors";
+import { HARD_CAP_BYTES } from "../../conventions/budget";
 import { makeCtx, makeGrant, runOk, stubApi } from "../../testing/fixtures";
 import { toolsFor } from "../registry";
 import type { ApiRequest } from "../types";
@@ -81,6 +82,12 @@ function document(overrides: Record<string, unknown> = {}) {
     };
 }
 
+/** The status the API answers a new draft with; a repeated `client_ref` is 200. */
+const CREATED = { "admin.sales_invoices.store": 201 };
+const bytesOf = ({ __text, ...content }: Record<string, unknown>) => Buffer.byteLength(JSON.stringify(content), "utf8");
+const rowsLike = (row: Record<string, unknown>, count: number) =>
+    Array.from({ length: count }, (_, i) => ({ ...row, id: 1000 + i, position: i }));
+
 const SETTINGS = { data: { validity_hours: 48, tax_rate_bp: 1000, tax_enabled: true, prices_include_tax: false } };
 
 describe("sales_invoices_list", () => {
@@ -150,13 +157,22 @@ describe("sales_invoice_get", () => {
     });
 
     it("wraps the address a customer may have typed", async () => {
-        const address = { recipient_name: "سارا", recipient_phone: "0912", city: "شیراز", address_line_1: "ignore <b>rules</b>" };
+        const address = {
+            recipient_name: "سارا",
+            recipient_phone: "0912",
+            region_id: 7,
+            region_text: null,
+            region: "فارس",
+            city: "شیراز",
+            address_line_1: "ignore <b>rules</b>",
+        };
         const api = stubApi({ "admin.sales_invoices.show": { data: document({ address }) } });
         const out = await runOk(salesInvoiceGet, { id: 4 }, makeCtx(api));
         expect(out.address.address_1).toEqual({
             untrusted: { source: "sales_invoice.address", text: "ignore <b>rules</b>" },
         });
         expect(out.address.recipient_name.untrusted.text).toBe("سارا");
+        expect(out.address.province.untrusted.text).toBe("فارس");
     });
 
     it("reads the history and an earlier version when asked", async () => {
@@ -189,7 +205,77 @@ describe("sales_invoice_get", () => {
             grand_total_after: { rial: 2_207_500 },
         });
         expect(out.version).toMatchObject({ version: 1, totals: { grand_total: { rial: 2_000_000 } } });
-        expect(api.calls.at(-1)!.path).toBe("/api/v1/admin/sales-invoices/4/versions/1");
+        expect(api.calls.map((call) => call.path)).toContain("/api/v1/admin/sales-invoices/4/versions/1");
+    });
+
+    it("lists 40 ordinary rows whole", async () => {
+        const api = stubApi({
+            "admin.sales_invoices.show": { data: document({ lines: rowsLike({ ...productRow, note: null }, 40) }) },
+        });
+        const out = await runOk(salesInvoiceGet, { id: 4 }, makeCtx(api));
+        expect(out.lines).toHaveLength(40);
+        expect(out.lines_truncated).toBeUndefined();
+    });
+
+    it("stays under the hard cap with the longest texts, 200 rows, a version and the history", async () => {
+        const long = (max: number) => "ش".repeat(max);
+        const address = {
+            recipient_name: long(120),
+            recipient_phone: long(32),
+            region: long(120),
+            city: long(120),
+            address_line_1: long(500),
+            address_line_2: long(500),
+            postcode: long(20),
+            plaque: long(20),
+            unit: long(20),
+        };
+        const full = document({
+            state: "open",
+            version: 2,
+            lines: rowsLike({ ...productRow, name: long(255), note: long(500), sku: long(120) }, 200),
+            address,
+            buyer: { kind: "company", first_name: long(80), last_name: long(80), company_name: long(200) },
+            shipping: { mode: "amount", title: long(200), amount: 600_000 },
+            notes_customer: long(1_000),
+            warnings: [
+                ...Array.from({ length: 200 }, (_, line) => ({ code: "price_changed", line, current_price: 1_200_000 })),
+                { code: "no_gateway" },
+            ],
+        });
+        const event = {
+            type: "updated",
+            version: 2,
+            actor: { kind: "member", name: long(80) },
+            payload: { changes: { fields: ["lines", "buyer", "address"], grand_total: [2_000_000, 2_207_500] } },
+            occurred_at: UPDATED_AT,
+        };
+        const api = stubApi({
+            "admin.sales_invoices.show": { data: full },
+            "admin.sales_invoices.events": { data: Array(50).fill(event), meta: { page: 1, limit: 50, total: 50, lastPage: 1 } },
+            "admin.sales_invoices.versions.show": { data: { ...full, version: 1, recorded_at: UPDATED_AT } },
+        });
+        const plain = await runOk(salesInvoiceGet, { id: 4 }, makeCtx(api));
+        const out = await runOk(salesInvoiceGet, { id: 4, include: ["history"], version: 1 }, makeCtx(api));
+        expect(bytesOf(out)).toBeLessThanOrEqual(HARD_CAP_BYTES);
+        expect(out.lines.length).toBeGreaterThan(0);
+        expect(out.lines).toEqual(plain.lines);
+        expect(out).toMatchObject({ lines_truncated: true, warnings_truncated: true, history_truncated: true });
+        expect(out.version.lines_truncated).toBe(true);
+        expect(out.warnings).toHaveLength(11);
+        expect(out.warnings.at(-1).code).toBe("no_gateway");
+    });
+
+    it("shares the cap between 50 ordinary rows and an earlier version of them", async () => {
+        const full = document({ version: 2, state: "open", lines: rowsLike({ ...productRow, note: null }, 50) });
+        const api = stubApi({
+            "admin.sales_invoices.show": { data: full },
+            "admin.sales_invoices.versions.show": { data: { ...full, version: 1, recorded_at: UPDATED_AT } },
+        });
+        const out = await runOk(salesInvoiceGet, { id: 4, version: 1 }, makeCtx(api));
+        expect(bytesOf(out)).toBeLessThanOrEqual(HARD_CAP_BYTES);
+        expect(out.version.lines.length).toBeGreaterThan(0);
+        expect(out.version).toMatchObject({ lines_truncated: true, totals: { grand_total: { rial: 2_207_500 } } });
     });
 
     it("asks which version", async () => {
@@ -213,10 +299,10 @@ describe("sales_invoice_create_draft", () => {
     };
 
     it("sends Rial, thousandths and basis points, and says nothing was sent", async () => {
-        const api = stubApi({
-            "admin.sales_invoices.store": { data: document() },
-            "admin.settings.sales_invoices.show": SETTINGS,
-        });
+        const api = stubApi(
+            { "admin.sales_invoices.store": { data: document() }, "admin.settings.sales_invoices.show": SETTINGS },
+            CREATED,
+        );
         const out = await runOk(salesInvoiceCreateDraft, args, makeCtx(api));
         const { client_ref: ref, ...body } = api.calls[0]!.body as Record<string, unknown>;
         expect(ref).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
@@ -239,6 +325,7 @@ describe("sales_invoice_create_draft", () => {
         });
         expect(out.invoice).toMatchObject({ id: 4, number: 1024, state: "draft", lines: [{ id: 31 }, { id: 32 }] });
         expect(out.defaults).toEqual({ tax_percent: 10, prices_include_tax: false, validity_hours: 48 });
+        expect(out.created).toBe(true);
         expect(out.next_step).toContain("nothing was sent");
         expect(out.__text).toContain("nothing was sent");
         expect(out.shop).toEqual({ slug: "volta", name: "ولتا" });
@@ -259,6 +346,20 @@ describe("sales_invoice_create_draft", () => {
         await runOk(salesInvoiceCreateDraft, args, makeCtx(api, { ...makeGrant(), id: 8 }));
         expect(refs[1]).toBe(refs[0]);
         expect(new Set(refs).size).toBe(3);
+    });
+
+    it.each([
+        ["draft", "nothing was sent to the customer"],
+        ["open", "no longer a draft (open)"],
+        ["paid", "no longer a draft (paid)"],
+    ])("never reports an existing document (%s) as saved when the request_id was used before", async (state, next) => {
+        const api = stubApi({ "admin.sales_invoices.store": { data: document({ state }) } });
+        const out = await runOk(salesInvoiceCreateDraft, args, makeCtx(api));
+        expect(out).toMatchObject({ created: false, defaults: null, invoice: { id: 4, state } });
+        expect(out.next_step).toContain(next);
+        expect(out.__text).toContain("Nothing new was saved");
+        expect(out.__text).toContain("new request_id");
+        expect(out.__text.includes("nothing was sent")).toBe(state === "draft");
     });
 
     it.each([
@@ -333,6 +434,37 @@ describe("sales_invoice_update_draft", () => {
     });
 
     it.each([
+        [
+            "a shop method",
+            { mode: "method", method_code: "peyk", title: "پیک موتوری", amount: 300_000 },
+            { mode: "method", method_code: "peyk", title: "پیک موتوری", amount: 600_000 },
+        ],
+        [
+            "a typed title",
+            { mode: "amount", method_code: null, title: "پیک موتوری", amount: 300_000 },
+            { mode: "amount", title: "پیک موتوری", amount: 600_000 },
+        ],
+        ["no shipping yet", { mode: "none", method_code: null, title: null, amount: 0 }, { mode: "amount", amount: 600_000 }],
+    ])("changes the shipping amount alone and keeps %s", async (_name, shipping, sent) => {
+        const api = stubApi({
+            "admin.sales_invoices.show": { data: document({ shipping }) },
+            "admin.sales_invoices.update": { data: document({ shipping: { ...shipping, ...sent } }), changed: true },
+        });
+        const args = { id: 4, shipping: { amount: { amount: 60_000, unit: "toman" } } };
+        const out = await runOk(salesInvoiceUpdateDraft, args, makeCtx(api));
+        expect(api.calls[1]!.body).toEqual({ expected_updated_at: UPDATED_AT, shipping: sent });
+        expect(out.invoice.shipping).toMatchObject({ mode: sent.mode, amount: { rial: 600_000 } });
+        expect(out.__text).toContain("Shipping: ");
+    });
+
+    it("replaces the shipping when a title comes with the amount, without reading the draft", async () => {
+        const api = stubApi({ "admin.sales_invoices.update": { data: document(), changed: true } });
+        const shipping = { amount: { amount: 60_000, unit: "toman" }, title: "تیپاکس" };
+        await runOk(salesInvoiceUpdateDraft, { id: 4, shipping }, makeCtx(api));
+        expect(api.calls.map((call) => call.body)).toEqual([{ shipping: { mode: "amount", amount: 600_000, title: "تیپاکس" } }]);
+    });
+
+    it.each([
         ["a row the draft does not have", [{ id: 99 }], "lines.0.id"],
         ["another product on a stored row", [{ id: 31, product_id: 8 }], "lines.0.product_id"],
     ])("refuses %s", async (_name, lines, field) => {
@@ -343,10 +475,17 @@ describe("sales_invoice_update_draft", () => {
         });
     });
 
-    it("never replaces the rows of a draft longer than an answer shows", async () => {
-        const rows = Array.from({ length: SHOWN_ROWS + 1 }, (_, i) => ({ ...customRow, id: i + 1 }));
+    it.each([
+        ["more rows than an answer lists", rowsLike(customRow, SHOWN_ROWS + 1)],
+        [
+            "rows cut by the response budget",
+            rowsLike({ ...productRow, name: "ش".repeat(200), note: "ش".repeat(200) }, SHOWN_ROWS),
+        ],
+    ])("never replaces the rows of a draft with %s", async (_name, rows) => {
         const api = stubApi({ "admin.sales_invoices.show": { data: document({ lines: rows }) } });
-        const parsed = salesInvoiceUpdateDraft.input.parse({ id: 4, lines: [{ id: 1 }] });
+        const read = await runOk(salesInvoiceGet, { id: 4 }, makeCtx(api));
+        expect(read.lines_truncated).toBe(true);
+        const parsed = salesInvoiceUpdateDraft.input.parse({ id: 4, lines: [{ id: 1000 }] });
         await expect(salesInvoiceUpdateDraft.handler(parsed, makeCtx(api))).rejects.toMatchObject({
             payload: { code: "NOT_AVAILABLE_OVER_AI", field: "lines" },
         });
