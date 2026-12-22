@@ -1205,6 +1205,45 @@ html:not([lang="fa"]) {
 }
 
 /**
+ * A toned callout or banner (`next-step.tsx`): a pale wash with a hairline of the same hue. A
+ * `secondary` or `outline` button on it turns white with the hue's own text and edge, because the
+ * neutral grey fill reads as a dirty patch on a coloured surface.
+ */
+.callout {
+    border-color: color-mix(in oklab, hsl(var(--callout-solid)) 32%, hsl(var(--card)));
+    background-color: color-mix(in oklab, hsl(var(--callout-bg)) 50%, hsl(var(--card)));
+}
+.callout-info {
+    --callout-bg: var(--blue-bg);
+    --callout-solid: var(--blue-solid);
+    --callout-fg: var(--blue-fg);
+}
+.callout-success {
+    --callout-bg: var(--green-bg);
+    --callout-solid: var(--green-solid);
+    --callout-fg: var(--green-fg);
+}
+.callout-warning {
+    --callout-bg: var(--amber-bg);
+    --callout-solid: var(--amber-solid);
+    --callout-fg: var(--amber-fg);
+}
+.callout-danger {
+    --callout-bg: var(--red-bg);
+    --callout-solid: var(--red-solid);
+    --callout-fg: var(--red-fg);
+}
+.callout :is([data-variant="secondary"], [data-variant="outline"]):not(:disabled) {
+    border: 1px solid color-mix(in oklab, hsl(var(--callout-solid)) 45%, hsl(var(--card)));
+    background-color: hsl(var(--card));
+    color: hsl(var(--callout-fg));
+    &:hover,
+    &[data-popup-open] {
+        background-color: hsl(var(--callout-bg));
+    }
+}
+
+/**
  * A page being written while its PDF is made (`pdf-making.tsx`): each stroke grows from the line's
  * start in its turn (`--ink-step`), stays, then the page clears and starts again.
  */

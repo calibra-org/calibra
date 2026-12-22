@@ -656,7 +656,7 @@ One component, `EmptyState`, for every empty surface in the admin: lists, cards,
 - **Neutral label / chip** (guest, type, variants): `h-5 rounded-sm bg-secondary px-1.5 text-meta text-muted-foreground` (6.99:1 light, 7.62:1 dark).
 - **Count chip:** `h-4.5 min-w-5 rounded-full bg-muted px-1.5 text-micro font-semibold tabular-nums text-muted-foreground`.
 - **Tag** (product tags, chips in a field): `rounded-md bg-muted px-2 text-meta text-muted-foreground`, no edge.
-- **Callout / banner:** `rounded-lg border border-{tone}-border bg-{tone}-subtle px-3 py-2.5` (the border token equals the fill, so it reads borderless). Title and icon `text-{tone}`, body `text-foreground`.
+- **Callout / banner:** `calloutClass(tone)` (`components/record/next-step.tsx`): `rounded-lg border px-3 py-2.5` on a pale wash of the tone with a hairline of the same hue. Title and icon `text-{tone}`, body `text-foreground`. A `secondary` or `outline` button on it turns white with the tone's text and edge by itself (`.callout` in `globals.css`); never put a grey fill on a coloured surface.
 - **Consistency.** One status maps to one tone everywhere. Active is success on customers, payments and deals alike. The map lives in one `status-tone.ts` per domain.
 - **Banned:**
   - filled tone badges (a solid is only for a count badge);
