@@ -7,7 +7,7 @@ import { type ReactNode, useCallback, useEffect, useMemo } from "react";
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { PaymentStatusBadge } from "#/components/PaymentStatusBadge";
 import { Button, IconButton } from "#/components/ui/button";
-import { SheetClose, SheetTitle } from "#/components/ui/sheet";
+import { SheetClose, SheetCloseFallback, SheetTitle } from "#/components/ui/sheet";
 import { ChevronLeft, ChevronRight, ExternalLink, TriangleAlert, X } from "#/icons";
 import { formatDateTime, formatMoney, formatOrderNumber, formatRelativeTime } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
@@ -82,8 +82,12 @@ export function QuickPreviewDrawer(): ReactNode {
 
     if (fullQuery.isError && proxyErrorStatus(fullQuery.error) === 404) return <SheetNotFound />;
     if (view === null) {
-        if (fullQuery.isError) return <PreviewError onRetry={() => void fullQuery.refetch()} standalone />;
-        return <PreviewSkeleton />;
+        return (
+            <>
+                {fullQuery.isError ? <PreviewError onRetry={() => void fullQuery.refetch()} standalone /> : <PreviewSkeleton />}
+                <SheetCloseFallback />
+            </>
+        );
     }
 
     return (

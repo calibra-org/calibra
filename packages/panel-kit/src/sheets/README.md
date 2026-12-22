@@ -35,6 +35,7 @@ The reference is stridge-foundation's `client/modules/src/sheets` (`stack.tsx`, 
 - **The stacked «Back»** (`SheetBackButton`): the top layer of a stack offers a way down to the layer below, in the header's start corner (RTL-aware arrow).
 - **View memory per record** (`useSheetScrollMemory`, `useSheetViewState`): scroll offset and small UI state (a tab) are kept per `<sheet>~<entity>` for the tab's session, so a stack restored by Back, Forward or a reload comes back where it was.
 - **Prev / next sequences**: a list publishes its order (`usePublishSequence`), the content reads `useNeighbours()` and steps with `useOpen()(…, { mode: "replace" })`.
+- **A sheet is always closable by touch.** On a phone it covers the screen: no backdrop to tap, no Esc. The shell draws a corner × by default. Turn it off (`withCloseButton: false`) only when the content's own header has a ×, and put `<SheetCloseFallback />` in any state drawn before that header. `SheetFrame` and `SheetLoading` already include it.
 - **`SheetFrame`**: the standard content chrome (header with Back and title, a scroll-remembering body, a pinned footer) for content that used the convenience `<Sheet title footer>`.
 
 **The rule.** A record or a sub-task view is a URL sheet. A confirmation, a small menu, a picker's popup or the nav drawer is not: those stay local overlays (`OverlayTarget` / plain `open`).

@@ -180,7 +180,7 @@ export function MediaDetailsSheet({
             </header>
 
             {row === null ? (
-                <SheetLoading />
+                <SheetLoading closable={false} />
             ) : (
                 <Body
                     key={row.id}

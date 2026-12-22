@@ -34,6 +34,7 @@ import { cn } from "../lib/cn";
 import {
     SHEET_SIZE_WIDTH,
     SheetBody,
+    SheetCloseFallback,
     SheetContent,
     type SheetContentProps,
     SheetDescription,
@@ -382,13 +383,19 @@ export function useSheetViewState<T>(key: string, initial: T): [T, (next: T) => 
  * Presentational pieces
  * ---------------------------------------------------------------------------------------------- */
 
-/** Centred spinner while a sheet's chunk or record loads. */
-export function SheetLoading({ className }: { className?: string }) {
+/**
+ * Centred spinner while a sheet's chunk or record loads, closable even when the shell has no × of its
+ * own. Pass `closable={false}` under a header that already has one.
+ */
+export function SheetLoading({ className, closable = true }: { className?: string; closable?: boolean }) {
     const t = useTranslations("PanelKit.sheets");
     return (
-        <output aria-label={t("loading")} className={cn("flex flex-1 items-center justify-center py-24", className)}>
-            <Spinner className="text-muted-foreground" />
-        </output>
+        <>
+            <output aria-label={t("loading")} className={cn("flex flex-1 items-center justify-center py-24", className)}>
+                <Spinner className="text-muted-foreground" />
+            </output>
+            {closable ? <SheetCloseFallback /> : null}
+        </>
     );
 }
 
@@ -446,7 +453,7 @@ export function SheetNotFound({ title, description }: { title?: ReactNode; descr
 }
 
 /**
- * The standard chrome of a sheet's content: header (the stacked «Back», the title, a description),
+ * The standard chrome of a sheet's content: header (the stacked «Back», the title, a description, a ×),
  * a scrolling body that remembers its offset per record, and an optional pinned footer. Content that
  * used panel-kit's convenience `<Sheet title description footer>` renders this inside its layer.
  */
@@ -466,7 +473,7 @@ export function SheetFrame({
     const scrollMemory = useSheetScrollMemory<HTMLDivElement>();
     return (
         <>
-            <SheetHeader>
+            <SheetHeader className="pe-12">
                 <div className="flex min-w-0 items-center gap-1">
                     <SheetBackButton />
                     <SheetTitle className="truncate">{title}</SheetTitle>
@@ -477,6 +484,7 @@ export function SheetFrame({
                 {children}
             </SheetBody>
             {footer === undefined ? null : <SheetFooter>{footer}</SheetFooter>}
+            <SheetCloseFallback />
         </>
     );
 }

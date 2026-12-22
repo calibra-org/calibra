@@ -12,5 +12,5 @@ export const postCommentSheet = defineSheet({
     scope: "page",
     load: () => import("./comment-sheet"),
     exportName: "PostCommentSheet",
-    shell: { width: "34rem", withCloseButton: false },
+    shell: { width: "34rem" },
 });

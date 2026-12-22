@@ -13,5 +13,5 @@ export const postCategorySheet = defineSheet({
     scope: "page",
     load: () => import("./category-sheet"),
     exportName: "PostCategorySheet",
-    shell: { width: "32rem", withCloseButton: false },
+    shell: { width: "32rem" },
 });

@@ -13,5 +13,5 @@ export const postTagSheet = defineSheet({
     scope: "page",
     load: () => import("./tag-sheet"),
     exportName: "PostTagSheet",
-    shell: { width: "28rem", withCloseButton: false },
+    shell: { width: "28rem" },
 });

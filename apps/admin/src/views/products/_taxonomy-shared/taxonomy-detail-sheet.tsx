@@ -6,7 +6,7 @@ import { type ReactNode, useEffect, useState } from "react";
 
 import { useEditingLocale } from "#/components/localized";
 import { localizedRowText } from "#/components/localized/translation-rows";
-import { SheetBody, SheetTitle } from "#/components/ui/sheet";
+import { SheetBody, SheetCloseFallback, SheetTitle } from "#/components/ui/sheet";
 import { SheetNotFound, useCloseSheet } from "#/lib/sheets";
 
 import { type AdminBrandDraft, BrandInspector } from "../brands/brand-inspector";
@@ -56,11 +56,19 @@ function SheetState({ isPending, isError, ready, children }: SheetStateProps) {
     if (isError) {
         return (
             <SheetBody>
-                <p className="text-muted-foreground text-ui">{t("taxonomySheet.loadError")}</p>
+                <p className="pe-8 text-muted-foreground text-ui">{t("taxonomySheet.loadError")}</p>
+                <SheetCloseFallback />
             </SheetBody>
         );
     }
-    if (isPending || !ready) return <SheetBody isLoading />;
+    if (isPending || !ready) {
+        return (
+            <>
+                <SheetBody isLoading />
+                <SheetCloseFallback />
+            </>
+        );
+    }
     /**
      * The inspector brings the §6.9 sheet anatomy itself: its `h-11` header with the close button, a
      * scrolling `p-4` body and a `border-t` footer that stays pinned at the sheet's foot. A padded,

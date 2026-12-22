@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
-import type { ComponentProps, CSSProperties, ReactNode } from "react";
+import { type ComponentProps, createContext, type CSSProperties, type ReactNode, useContext } from "react";
 
 import { cn } from "../lib/cn";
 import { useEnterAnimatedOpen } from "../lib/motion";
@@ -9,6 +9,19 @@ import { NestedOverlayScope, OverlayCloseButton, useFrozenChildren, useInsideOve
 import { Skeleton } from "../skeleton";
 
 import { SHEET_SIZE_WIDTH, type SheetSide, type SheetSize, sheetContent } from "./sheet.variants";
+
+/** Whether the surrounding `SheetContent` draws its corner ×. True outside a sheet, where nothing needs one. */
+const SheetCloseContext = createContext(true);
+
+/**
+ * The corner × for content whose shell turned the built-in one off (`withCloseButton: false`); nothing
+ * when the shell already draws it. A sheet covers a phone's whole screen, with no backdrop to tap and no
+ * Esc key, so every state of its content must show a way out. `SheetFrame` and `SheetLoading` include
+ * this; add it to a loading or error state drawn before the content's own header.
+ */
+export function SheetCloseFallback() {
+    return useContext(SheetCloseContext) ? null : <OverlayCloseButton size="md" />;
+}
 
 /** Logical sides — `start`/`end` flip automatically under RTL. `right` / `left` are kept as backwards-compat aliases. */
 export type SheetSideInput = SheetSide | "left" | "right";
@@ -65,7 +78,7 @@ export interface SheetContentProps extends Omit<ComponentProps<typeof SheetPrimi
      * host mounted its portal first. Leave unset for a standalone sheet.
      */
     stackIndex?: number;
-    /** Render the built-in close button (top-end). Defaults to `true`. */
+    /** Render the built-in close button (top-end). Defaults to `true`; turn it off only when the content's own header has one. */
     withCloseButton?: boolean;
     /** Backwards-compat alias for `withCloseButton={false}`. */
     hideCloseButton?: boolean;
@@ -125,7 +138,7 @@ export function SheetContent({
                     {...props}
                 >
                     <NestedOverlayScope>
-                        {children}
+                        <SheetCloseContext.Provider value={showClose}>{children}</SheetCloseContext.Provider>
                         {showClose && <OverlayCloseButton label={closeLabel} size="md" />}
                     </NestedOverlayScope>
                 </SheetPrimitive.Popup>

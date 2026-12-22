@@ -156,6 +156,16 @@ describe("PostCommentSheet", () => {
         expect(document.body.textContent).toContain("راهنمای خرید گوشی");
     });
 
+    it("always shows a close button, and it closes the sheet", async () => {
+        await render(2);
+        const close = [...document.querySelectorAll("[role=dialog] button")].find(
+            (button) => button.getAttribute("aria-label") === fa.PanelKit.close,
+        ) as HTMLButtonElement;
+        expect(close).toBeDefined();
+        await act(async () => close.click());
+        expect(window.location.search).not.toContain("posts.comment");
+    });
+
     it("approves from the footer", async () => {
         await render(2);
         await act(async () => (document.querySelector("[data-testid=post-comment-approve]") as HTMLButtonElement).click());

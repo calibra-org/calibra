@@ -5,6 +5,7 @@ import { Children, Fragment, isValidElement, type ReactNode } from "react";
 import {
     SheetBody,
     SheetClose,
+    SheetCloseFallback,
     SheetContent,
     type SheetContentProps,
     SheetDescription,
@@ -126,4 +127,15 @@ Sheet.displayName = "Sheet";
 
 export type { SheetContentProps, SheetSideInput, SheetSize };
 export { SHEET_SIZE_WIDTH };
-export { SheetBody, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetRoot, SheetTitle, SheetTrigger };
+export {
+    SheetBody,
+    SheetClose,
+    SheetCloseFallback,
+    SheetContent,
+    SheetDescription,
+    SheetFooter,
+    SheetHeader,
+    SheetRoot,
+    SheetTitle,
+    SheetTrigger,
+};
