@@ -90,6 +90,7 @@ async function approvedExport(
 test.group("mcp / plans", (group) => {
     group.each.setup(async () => {
         await resetMcp();
+        await admin().from("inventory_movements").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("products").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("customers").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("shipping_zones").where("tenant_id", TEST_TENANT_ID).where("name", ZONE_NAME).delete();
