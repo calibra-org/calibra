@@ -16545,7 +16545,7 @@ export interface components {
         };
         /**
          * SalesInvoiceAddress
-         * @description The delivery address snapshot, in order-address shape. `source` says who entered it (a member, or the customer on the pay page).
+         * @description The delivery address snapshot, in order-address shape. `source` says who entered it (a member, or the customer on the pay page). `region` (read-only) is the province by name, whether it was picked (`region_id`) or typed (`region_text`).
          */
         SalesInvoiceAddress: {
             recipient_name: string;
@@ -16554,6 +16554,8 @@ export interface components {
             country: string;
             region_id: number | null;
             region_text: string | null;
+            /** @description The province by name, in the request's locale. */
+            region: string | null;
             city: string | null;
             address_line_1: string;
             address_line_2: string | null;

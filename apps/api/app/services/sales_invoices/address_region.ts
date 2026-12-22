@@ -9,3 +9,8 @@ export async function addressRegionName(address: SalesInvoiceAddress | null, loc
     const region = await Region.query().where("id", address.region_id).preload("translations").first();
     return region ? (pickTranslation(region.translations, locale)?.name ?? region.code) : address.region_text;
 }
+
+/** An address as the admin reads answer it: the stored snapshot plus its province by name (`region`). */
+export async function addressWithRegion(address: SalesInvoiceAddress | null, locale: string) {
+    return address === null ? null : { ...address, region: await addressRegionName(address, locale) };
+}

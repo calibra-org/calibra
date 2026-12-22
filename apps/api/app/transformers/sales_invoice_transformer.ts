@@ -4,6 +4,7 @@ import type SalesInvoice from "#models/sales_invoice";
 import type SalesInvoiceEvent from "#models/sales_invoice_event";
 import type SalesInvoiceLine from "#models/sales_invoice_line";
 import { snapshotVariantTerms } from "#services/order_variant_terms";
+import type { addressWithRegion } from "#services/sales_invoices/address_region";
 import { buyerSnapshot, storedComputation, totalsView } from "#services/sales_invoices/document_view";
 import { displayState } from "#services/sales_invoices/invoice_rules";
 import type { SalesInvoicePaymentState } from "#services/sales_invoices/payment_state";
@@ -28,6 +29,8 @@ export interface SalesInvoiceListExtras {
 export interface SalesInvoiceDetailExtras extends SalesInvoiceListExtras {
     lines: readonly SalesInvoiceLine[];
     warnings: readonly SalesInvoiceWarning[];
+    /** The delivery address with its province by name. */
+    address: Awaited<ReturnType<typeof addressWithRegion>>;
     /** The latest SMS of the document (recipient masked), from `message_deliveries`. */
     lastSms: SalesInvoiceLastSms | null;
     /** The link SMS as it would go out now, with a placeholder token (`null` once paid or cancelled). */
@@ -155,7 +158,7 @@ export default class SalesInvoiceTransformer extends BaseTransformer<SalesInvoic
             buyer: buyerSnapshot(invoice.buyer ?? {}),
             client_ref: invoice.clientRef,
             customer_created_here: invoice.customerCreatedHere,
-            address: invoice.address,
+            address: extras.address,
             requires_address: invoice.requiresAddress,
             tax_enabled: invoice.taxEnabled,
             prices_include_tax: invoice.pricesIncludeTax,

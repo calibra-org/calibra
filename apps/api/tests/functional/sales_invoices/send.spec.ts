@@ -143,7 +143,7 @@ test.group("Admin sales invoices / send", (group) => {
         assert.lengthOf(texted, 1);
         assert.include(texted[0]!.text, body.link!.url);
 
-        const events = await db.from("sales_invoice_events").where("invoice_id", doc.id).select("type");
+        const events = await db.from("sales_invoice_events").where("invoice_id", doc.id).orderBy("id").select("type");
         assert.deepEqual(
             events.map((e) => e.type),
             ["created", "sent"],

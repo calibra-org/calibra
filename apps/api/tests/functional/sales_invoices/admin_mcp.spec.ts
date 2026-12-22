@@ -5,7 +5,8 @@ import { randomUUID } from "node:crypto";
 import Customer from "#models/customer";
 import { createGrant, grantRequest, requestLog, resetMcp } from "#tests/helpers/mcp";
 import { createMember } from "#tests/helpers/members";
-import { createDraft, errorOf, markOpen, resetSalesInvoices, SALES_INVOICES } from "#tests/helpers/sales_invoices";
+import { iranRegionId } from "#tests/helpers/orders";
+import { createDraft, errorOf, markOpen, resetSalesInvoices, SALES_INVOICES, sendDocument } from "#tests/helpers/sales_invoices";
 
 /**
  * A member's AI app on the sales-invoice routes (`docs/invoices.md` §5.5): drafts only, no type change,
@@ -222,6 +223,49 @@ test.group("Admin sales invoices / AI apps", (group) => {
                 [2, [linked.customer_id]],
             ],
         );
+    });
+
+    test("a repeated client_ref answers 200 with the document as it is now, never 201", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const grant = await createGrant(owner);
+        const body = {
+            client_ref: randomUUID(),
+            kind: "proforma",
+            buyer: { phone: "09121234567" },
+            lines: [{ kind: "custom", name: "نصب", quantity_milli: 1000, unit_price: 200_000 }],
+        };
+        const first = await grantRequest(client, "post", SALES_INVOICES, grant).json(body);
+        first.assertStatus(201);
+        await sendDocument(client, owner, first.body().data.id);
+        const other = { ...body, lines: [{ ...body.lines[0]!, name: "مشاوره" }] };
+        const again = await grantRequest(client, "post", SALES_INVOICES, grant).json(other);
+        again.assertStatus(200);
+        assert.equal(again.body().data.id, first.body().data.id);
+        assert.equal(again.body().data.state, "open");
+        assert.equal(again.body().data.lines[0].name, "نصب");
+    });
+
+    test("a picked province reads by name, on the document and on a version", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const grant = await createGrant(owner);
+        const doc = await createDraft(client, owner, {
+            buyer: { phone: "09121234567" },
+            shipping: { mode: "amount", title: "پیک", amount: 300_000 },
+            address: { recipient_name: "علی", region_id: await iranRegionId(), city: "تهران", address_line_1: "خیابان بهار" },
+        });
+        await sendDocument(client, owner, doc.id);
+        for (const path of ["", "/versions/1"]) {
+            const member = await client.get(`${SALES_INVOICES}/${doc.id}${path}`).loginAs(owner);
+            member.assertStatus(200);
+            member.assertAgainstApiSpec();
+            const res = await grantRequest(client, "get", `${SALES_INVOICES}/${doc.id}${path}`, grant).header(
+                "accept-language",
+                "fa",
+            );
+            res.assertStatus(200);
+            assert.isNull(res.body().data.address.region_text);
+            assert.equal(res.body().data.address.region, "تهران", path);
+        }
     });
 
     test("a grant's save against an old updated_at is refused, and one against the current keeps a row's snapshot", async ({

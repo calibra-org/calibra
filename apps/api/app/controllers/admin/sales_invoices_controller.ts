@@ -8,9 +8,10 @@ import type SalesInvoiceLine from "#models/sales_invoice_line";
 import { refuseForGrant } from "#services/ai/field_refusals";
 import { ActorDirectory } from "#services/members/actor_directory";
 import { toLatinDigits } from "#services/messaging/phone";
+import { addressWithRegion } from "#services/sales_invoices/address_region";
 import { checkSalesInvoicePayment } from "#services/sales_invoices/check_payment";
 import { customerMatch, customerPhone } from "#services/sales_invoices/customers";
-import { storedContent } from "#services/sales_invoices/document_view";
+import { type ContentSnapshot, storedContent } from "#services/sales_invoices/document_view";
 import {
     createSalesInvoice,
     deleteSalesInvoice,
@@ -128,11 +129,11 @@ async function creators(invoices: readonly SalesInvoice[]): Promise<Map<number, 
  */
 export default class SalesInvoicesController {
     /** The detail payload: rows, warnings, payment state and the creator's name. */
-    private async detail(invoice: SalesInvoice, lines?: readonly SalesInvoiceLine[]) {
+    private async detail(ctx: HttpContext, invoice: SalesInvoice, lines?: readonly SalesInvoiceLine[]) {
         const rows = lines ?? (await salesInvoiceLines(Number(invoice.id)));
         const now = new Date();
         const sendable = invoice.status === "draft" || invoice.status === "open";
-        const [payments, names, warnings, online, sms, texting, smsPreview] = await Promise.all([
+        const [payments, names, warnings, online, sms, texting, smsPreview, address] = await Promise.all([
             paymentStates([invoice]),
             creators([invoice]),
             lineWarnings(storedContent(invoice, rows).lines),
@@ -140,6 +141,7 @@ export default class SalesInvoicesController {
             lastSalesInvoiceSms([Number(invoice.id)]),
             sendable ? salesInvoiceSmsAvailable() : Promise.resolve(true),
             salesInvoiceSmsPreview(invoice, now),
+            addressWithRegion(invoice.address, ctx.i18n.locale),
         ]);
         const all: SalesInvoiceWarning[] = [...warnings];
         if (!online) all.push({ code: "no_gateway" });
@@ -148,6 +150,7 @@ export default class SalesInvoicesController {
         return new SalesInvoiceTransformer(invoice).forDetail({
             lines: rows,
             warnings: all,
+            address,
             payment,
             createdBy: invoice.createdByUserId === null ? null : (names.get(Number(invoice.createdByUserId)) ?? null),
             now,
@@ -157,8 +160,8 @@ export default class SalesInvoicesController {
     }
 
     /** The answer of send, renew and rotate (`SalesInvoiceSendResult`). */
-    private async sendResult(outcome: SalesInvoiceSendOutcome) {
-        return { data: await this.detail(outcome.invoice), link: outcome.link, sms: outcome.sms };
+    private async sendResult(ctx: HttpContext, outcome: SalesInvoiceSendOutcome) {
+        return { data: await this.detail(ctx, outcome.invoice), link: outcome.link, sms: outcome.sms };
     }
 
     /** `GET /api/v1/admin/sales-invoices` — TableView list + `tab`, `q`. */
@@ -230,7 +233,7 @@ export default class SalesInvoicesController {
         const payload = await ctx.request.validateUsing(salesInvoiceCreateValidator);
         const { invoice, created } = await createSalesInvoice(ctx, payload);
         ctx.response.status(created ? 201 : 200);
-        return { data: await this.detail(invoice) };
+        return { data: await this.detail(ctx, invoice) };
     }
 
     /** `GET /api/v1/admin/sales-invoices/customer-match?phone=` — who a typed mobile belongs to (read only). */
@@ -244,14 +247,14 @@ export default class SalesInvoicesController {
     /** `GET /api/v1/admin/sales-invoices/{id}`. */
     async show(ctx: HttpContext) {
         const invoice = await findSalesInvoice(Number(ctx.params.id));
-        return { data: await this.detail(invoice) };
+        return { data: await this.detail(ctx, invoice) };
     }
 
     /** `PUT /api/v1/admin/sales-invoices/{id}` — save; `changed: false` for a same-content save. */
     async update(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(salesInvoiceUpdateValidator);
         const { invoice, changed } = await updateSalesInvoice(ctx, Number(ctx.params.id), payload);
-        return { data: await this.detail(invoice), changed };
+        return { data: await this.detail(ctx, invoice), changed };
     }
 
     /** `DELETE /api/v1/admin/sales-invoices/{id}` — drafts only. */
@@ -264,7 +267,7 @@ export default class SalesInvoicesController {
     async duplicate(ctx: HttpContext) {
         const copy = await duplicateSalesInvoice(ctx, Number(ctx.params.id));
         ctx.response.status(201);
-        return { data: await this.detail(copy) };
+        return { data: await this.detail(ctx, copy) };
     }
 
     /** `GET /api/v1/admin/sales-invoices/{id}/events` — the history, newest first, actors by name. */
@@ -299,25 +302,25 @@ export default class SalesInvoicesController {
      */
     async send(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(salesInvoiceSendValidator);
-        return this.sendResult(await sendSalesInvoice(ctx, Number(ctx.params.id), payload));
+        return this.sendResult(ctx, await sendSalesInvoice(ctx, Number(ctx.params.id), payload));
     }
 
     /** `POST /api/v1/admin/sales-invoices/{id}/renew` — a new validity window, the same link. */
     async renew(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(salesInvoiceRenewValidator);
-        return this.sendResult(await renewSalesInvoice(ctx, Number(ctx.params.id), payload));
+        return this.sendResult(ctx, await renewSalesInvoice(ctx, Number(ctx.params.id), payload));
     }
 
     /** `POST /api/v1/admin/sales-invoices/{id}/rotate-link` — a new link; the old one stops working. */
     async rotateLink(ctx: HttpContext) {
-        return this.sendResult(await rotateSalesInvoiceLink(ctx, Number(ctx.params.id)));
+        return this.sendResult(ctx, await rotateSalesInvoiceLink(ctx, Number(ctx.params.id)));
     }
 
     /** `POST /api/v1/admin/sales-invoices/{id}/cancel` — withdraw an open document. */
     async cancel(ctx: HttpContext) {
         const { reason } = await ctx.request.validateUsing(salesInvoiceCancelValidator);
         const invoice = await cancelSalesInvoice(ctx, Number(ctx.params.id), reason?.trim() ? reason.trim() : null);
-        return { data: await this.detail(invoice) };
+        return { data: await this.detail(ctx, invoice) };
     }
 
     /**
@@ -325,7 +328,7 @@ export default class SalesInvoicesController {
      * about the payment in progress instead of waiting for the reconcile job.
      */
     async checkPayment(ctx: HttpContext) {
-        return { data: await this.detail(await checkSalesInvoicePayment(ctx, Number(ctx.params.id))) };
+        return { data: await this.detail(ctx, await checkSalesInvoicePayment(ctx, Number(ctx.params.id))) };
     }
 
     /** `GET /api/v1/admin/sales-invoices/{id}/link` — the link and share texts again. Never cached. */
@@ -350,8 +353,9 @@ export default class SalesInvoicesController {
         const invoice = await findSalesInvoice(Number(ctx.params.id));
         const version = Number(ctx.params.version);
         const event = await versionEvent(Number(invoice.id), version);
-        const snapshot = (event?.payload as { snapshot?: Record<string, unknown> } | undefined)?.snapshot;
+        const snapshot = (event?.payload as { snapshot?: ContentSnapshot } | undefined)?.snapshot;
         if (!event || !snapshot) throw salesInvoiceError("E_SALES_INVOICE_NOT_FOUND", { version });
-        return { data: { ...snapshot, version, recorded_at: event.occurredAt.toISO() } };
+        const address = await addressWithRegion(snapshot.address, ctx.i18n.locale);
+        return { data: { ...snapshot, address, version, recorded_at: event.occurredAt.toISO() } };
     }
 }
