@@ -23,6 +23,20 @@ export function Skeleton({ shape = "block", className }: { shape?: "line" | "blo
 }
 
 /**
+ * A label that is not known yet: `children` (the likeliest wording) holds the space, invisible, and
+ * a shimmering bar shows in its place, so nothing moves when the real words arrive. The control
+ * around it needs its own `aria-label` meanwhile.
+ */
+export function LabelSkeleton({ children }: { children: ReactNode }) {
+    return (
+        <span aria-hidden="true" className="relative inline-grid items-center">
+            <span className="invisible">{children}</span>
+            <Skeleton shape="line" className="absolute inset-x-0 h-[0.75em] bg-border" />
+        </span>
+    );
+}
+
+/**
  * An empty state: a lucide icon in a soft circle, a title, an optional body and action. Icon-based
  * on purpose (no illustrations). Never a dead end — pass an `action` that moves the shopper on.
  */

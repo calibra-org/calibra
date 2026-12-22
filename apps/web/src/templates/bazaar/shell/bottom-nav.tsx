@@ -12,6 +12,7 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { scrollBehavior, tabAriaCurrent, tabTapAction } from "../lib/tab-tap";
+import { LabelSkeleton } from "../ui/feedback";
 import { FOCUS_RING, localizedCountLabel } from "../ui/styles";
 
 interface NavItem {
@@ -101,6 +102,8 @@ export function BottomNav() {
                     const state = { active: item.match(pathname), atRoot: pathname === item.root };
                     const active = state.active;
                     const Icon = item.icon;
+                    /** Neither "sign in" nor "account" before we know which is true. */
+                    const pending = item.key === "account" && !known;
                     const label = item.key === "account" && !signedIn ? t("signIn") : t(`nav.${item.key}`);
                     return (
                         <li key={item.key} className="flex flex-1">
@@ -108,7 +111,13 @@ export function BottomNav() {
                                 href={state.active && !state.atRoot ? item.root : item.href}
                                 prefetch="eager"
                                 aria-current={tabAriaCurrent(state)}
-                                aria-label={item.key === "cart" && count > 0 ? t("cartWithCount", { count }) : undefined}
+                                aria-label={
+                                    item.key === "cart" && count > 0
+                                        ? t("cartWithCount", { count })
+                                        : pending
+                                          ? t("nav.account")
+                                          : undefined
+                                }
                                 onClick={(event) => {
                                     if (tabTapAction(state) !== "scroll-top") return;
                                     event.preventDefault();
@@ -138,7 +147,7 @@ export function BottomNav() {
                                     ) : null}
                                 </span>
                                 <span className={cn("text-caption leading-4", active ? "font-bold" : "font-medium")}>
-                                    {label}
+                                    {pending ? <LabelSkeleton>{label}</LabelSkeleton> : label}
                                 </span>
                             </ShopLink>
                         </li>

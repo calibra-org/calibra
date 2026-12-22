@@ -13,6 +13,7 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { IconLink } from "../ui/button";
+import { LabelSkeleton } from "../ui/feedback";
 import { buttonClasses, iconButtonClasses, localizedCountLabel } from "../ui/styles";
 
 import { LazyAccountMenu } from "./desktop-lazy";
@@ -152,7 +153,7 @@ export function AccountMenu() {
 
     /**
      * The cached page cannot know who is looking until the session streams in. Until then the button
-     * keeps its size but claims nothing, and leads to the account: the proxy sends a guest on to the
+     * keeps its size and shows a skeleton for its label, and leads to the account: the proxy sends a guest on to the
      * sign-in, so an early click is right for everyone.
      */
     if (!session) {
@@ -163,7 +164,7 @@ export function AccountMenu() {
                 className={buttonClasses({ variant: "outline", size: "md", className: "gap-2" })}
             >
                 <UserRound aria-hidden="true" className="size-5" />
-                <span className={known ? undefined : "invisible"}>{t("signInOrUp")}</span>
+                {known ? t("signInOrUp") : <LabelSkeleton>{t("signInOrUp")}</LabelSkeleton>}
             </ShopLink>
         );
     }
