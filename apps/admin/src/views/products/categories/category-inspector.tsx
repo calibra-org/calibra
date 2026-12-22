@@ -200,7 +200,7 @@ function InspectorForm({
                                     {isNew ? t("menu.createSibling") : t("menu.createChild")}
                                 </DropdownMenuItem>
                                 {!isNew && (
-                                    <DropdownMenuItem onClick={() => onDelete(draft.id)} className="text-danger">
+                                    <DropdownMenuItem onClick={() => onDelete(draft.id)} variant="danger">
                                         <Trash2 aria-hidden="true" />
                                         {t("menu.delete")}
                                     </DropdownMenuItem>

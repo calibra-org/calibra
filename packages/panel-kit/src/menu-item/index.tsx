@@ -30,7 +30,8 @@ export const MENU_POPUP_CLASS = cn(
 /** Row geometry and highlight for every option kind (plain, radio, checkbox, select item, submenu trigger). */
 export const MENU_ITEM_CLASS = cn(
     "relative flex h-8 w-full min-w-0 cursor-pointer select-none items-center gap-2 whitespace-nowrap rounded-md px-2 text-start text-ui outline-none pointer-coarse:h-10",
-    "[&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground [&_svg]:shrink-0",
+    /** A danger row's glyph takes the row's ink (set by the row), so the muted default skips it. */
+    "[&_svg:not([class*='size-'])]:size-4 [&:not([data-variant=danger])_svg:not([class*='text-'])]:text-muted-foreground [&_svg]:shrink-0",
     "data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground",
     "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
 );

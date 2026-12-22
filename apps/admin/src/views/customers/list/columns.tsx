@@ -332,7 +332,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
                                 ) : null}
                                 <DropdownMenuSeparator />
                                 {c.status !== "deleted" ? (
-                                    <DropdownMenuItem onClick={() => onSoftDelete(c)} className="text-danger">
+                                    <DropdownMenuItem onClick={() => onSoftDelete(c)} variant="danger">
                                         <ShieldOff className="me-2 size-4" aria-hidden="true" />
                                         {t("rowActions.delete")}
                                     </DropdownMenuItem>
