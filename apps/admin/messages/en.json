@@ -11898,8 +11898,6 @@
             "saveDraft": "Save draft",
             "saveChanges": "Save changes",
             "discard": "Discard changes",
-            "previewPdf": "Preview PDF",
-            "downloadPdf": "Download PDF",
             "copyLink": "Copy link",
             "copyLinkFailed": "Could not copy the link",
             "renew": "Renew",
@@ -11916,7 +11914,8 @@
             "checked": {
                 "paid": "The invoice is paid",
                 "unpaid": "This payment did not go through"
-            }
+            },
+            "exportPdf": "Export PDF"
         },
         "blocked": {
             "paying": "The customer is paying",
@@ -12194,7 +12193,8 @@
             "payingBanner": "The customer is paying; the invoice cannot change until that settles.",
             "openBanner": "The customer has this invoice's link; changes show there at once",
             "payingReason": "The customer is paying; check the payment first",
-            "unsavedReason": "You have unsaved changes; save them first"
+            "unsavedReason": "You have unsaved changes; save them first",
+            "pdfUnsavedNote": "Unsaved changes are not in the PDF."
         },
         "gateway": {
             "title": "The shop has no active payment gateway",
@@ -12267,7 +12267,33 @@
             "footerTitle": "Invoice footer",
             "footerHint": "Sale terms, warranty or returns; printed at the bottom.",
             "saved": "Invoice settings saved",
-            "saveError": "The settings were not saved"
+            "saveError": "The settings were not saved",
+            "pdfTitle": "PDF layout",
+            "pdfHint": "Customers download in this layout, and the export opens on it."
+        },
+        "export": {
+            "title": "Export PDF",
+            "template": "Layout",
+            "templates": {
+                "modern": {
+                    "name": "Modern",
+                    "hint": "In the shop’s colour and logo; for sending to the customer."
+                },
+                "official": {
+                    "name": "Official",
+                    "hint": "The standard sales invoice form; black and white, landscape."
+                }
+            },
+            "default": "Default",
+            "defaultHint": "Change the shop’s default layout in <link>invoice settings</link>.",
+            "previewTitle": "{template} layout preview",
+            "loading": "Making the PDF…",
+            "retry": "Try again",
+            "noViewer": "This browser cannot show a PDF inside the page.",
+            "openFile": "Open the file",
+            "openTab": "Open in a new tab",
+            "print": "Print",
+            "download": "Download PDF"
         }
     }
 }

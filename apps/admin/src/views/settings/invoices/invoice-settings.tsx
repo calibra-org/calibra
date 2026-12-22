@@ -11,14 +11,22 @@ import { SettingRow, SettingRowGroup } from "#/components/record/setting-row";
 import { QueryErrorState } from "#/components/shared/query-error-state";
 import { Input } from "#/components/ui/input";
 import { NumberField } from "#/components/ui/number-field";
+import { RadioCard, RadioGroup } from "#/components/ui/radio-group";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
 import { proxyErrorMessage } from "#/lib/queries/api-client";
-import { type SalesInvoiceSettings, useSalesInvoiceSettings, useUpdateSalesInvoiceSettings } from "#/lib/queries/sales-invoices";
+import {
+    SALES_INVOICE_PDF_TEMPLATES,
+    type SalesInvoicePdfTemplate,
+    type SalesInvoiceSettings,
+    useSalesInvoiceSettings,
+    useUpdateSalesInvoiceSettings,
+} from "#/lib/queries/sales-invoices";
 import { useRefusal } from "#/lib/shop/shop-context";
 import { ValidityField } from "#/views/sales-invoices/editor/side-cards";
+import { TemplateThumb } from "#/views/sales-invoices/shared/template-thumb";
 
 import { useSettingsSave } from "../settings-save";
 
@@ -55,6 +63,7 @@ const MAX_LENGTH: Record<SellerField, number> = {
 
 function InvoiceSettingsForm({ data }: { data: SalesInvoiceSettings }) {
     const t = useTranslations("SalesInvoices.settings");
+    const exportT = useTranslations("SalesInvoices.export");
     const rolesT = useTranslations("Roles");
     const refusal = useRefusal("settings.manage");
     const locked = refusal !== null;
@@ -154,6 +163,29 @@ function InvoiceSettingsForm({ data }: { data: SalesInvoiceSettings }) {
                         {toggle("prices_include_tax", t("pricesIncludeTaxHint"))}
                         {toggle("reminder_enabled", t("reminderHint"))}
                     </SettingRowGroup>
+                </RecordCard>
+                <RecordCard title={t("pdfTitle")} description={t("pdfHint")}>
+                    <RadioGroup
+                        aria-label={t("pdfTitle")}
+                        value={form.pdf_template}
+                        disabled={locked}
+                        onValueChange={(next) => patch({ pdf_template: next as SalesInvoicePdfTemplate })}
+                        className="grid-cols-1 gap-2.5 sm:grid-cols-2"
+                    >
+                        {SALES_INVOICE_PDF_TEMPLATES.map((key) => (
+                            <RadioCard key={key} value={key} className="items-center gap-3 p-2.5">
+                                <span className="w-24 shrink-0">
+                                    <TemplateThumb template={key} />
+                                </span>
+                                <span className="flex min-w-0 flex-col gap-0.5">
+                                    <span className="font-medium text-foreground text-ui">
+                                        {exportT(`templates.${key}.name`)}
+                                    </span>
+                                    <span className="text-meta text-muted-foreground">{exportT(`templates.${key}.hint`)}</span>
+                                </span>
+                            </RadioCard>
+                        ))}
+                    </RadioGroup>
                 </RecordCard>
                 <RecordCard title={t("sellerTitle")} description={t("sellerHint")}>
                     <FieldGrid>

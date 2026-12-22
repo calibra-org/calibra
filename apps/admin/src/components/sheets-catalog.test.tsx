@@ -56,6 +56,7 @@ vi.mock("#/views/coupons/dialogs/quick-test-sheet", () => ({ QuickTestSheet: stu
 vi.mock("#/views/coupons/dialogs/expiry-sheet", () => ({ ExpirySheet: stub() }));
 vi.mock("#/views/sales-invoices/send/send-sheet", () => ({ SendSheet: stub() }));
 vi.mock("#/views/sales-invoices/version/version-sheet", () => ({ VersionSheet: stub() }));
+vi.mock("#/views/sales-invoices/export/export-sheet", () => ({ ExportSheet: stub() }));
 vi.mock("#/views/products/list/quick-edit/quick-edit-sheet", () => ({ QuickEditSheet: stub() }));
 vi.mock("#/views/products/detail/cards/choices-sheet", () => ({ ChoicesSheet: stub() }));
 vi.mock("#/views/products/detail/cards/version-sheet", () => ({ VersionSheet: stub() }));

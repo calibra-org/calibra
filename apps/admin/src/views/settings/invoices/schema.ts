@@ -1,4 +1,4 @@
-import type { SalesInvoiceSettings, SalesInvoiceSettingsUpdate } from "#/lib/queries/sales-invoices";
+import type { SalesInvoicePdfTemplate, SalesInvoiceSettings, SalesInvoiceSettingsUpdate } from "#/lib/queries/sales-invoices";
 
 /** The seller's plain text fields, in the order the card shows them. */
 export const SELLER_FIELDS = [
@@ -19,6 +19,7 @@ export interface InvoiceSettingsForm {
     tax_enabled: boolean;
     prices_include_tax: boolean;
     reminder_enabled: boolean;
+    pdf_template: SalesInvoicePdfTemplate;
     seller: Record<SellerField, string>;
     show_logo: boolean;
     stamp: { id: number; url: string } | null;
@@ -34,6 +35,7 @@ export function toForm(settings: SalesInvoiceSettings): InvoiceSettingsForm {
         tax_enabled: settings.tax_enabled,
         prices_include_tax: settings.prices_include_tax,
         reminder_enabled: settings.reminder_enabled,
+        pdf_template: settings.pdf_template,
         seller: Object.fromEntries(SELLER_FIELDS.map((field) => [field, seller[field] ?? ""])) as Record<SellerField, string>,
         show_logo: seller.show_logo,
         stamp: image(seller.stamp),
@@ -52,6 +54,7 @@ export function toUpdate(form: InvoiceSettingsForm): SalesInvoiceSettingsUpdate 
         tax_enabled: form.tax_enabled,
         prices_include_tax: form.prices_include_tax,
         reminder_enabled: form.reminder_enabled,
+        pdf_template: form.pdf_template,
         seller: {
             ...text,
             show_logo: form.show_logo,
@@ -64,7 +67,15 @@ export function toUpdate(form: InvoiceSettingsForm): SalesInvoiceSettingsUpdate 
 /** How many settings differ from the saved ones («۳ تغییر ذخیره‌نشده»). */
 export function changedCount(form: InvoiceSettingsForm, saved: InvoiceSettingsForm): number {
     const plain = (
-        ["validity_hours", "tax_rate_bp", "tax_enabled", "prices_include_tax", "reminder_enabled", "show_logo"] as const
+        [
+            "validity_hours",
+            "tax_rate_bp",
+            "tax_enabled",
+            "prices_include_tax",
+            "reminder_enabled",
+            "pdf_template",
+            "show_logo",
+        ] as const
     ).filter((key) => form[key] !== saved[key]).length;
     const text = SELLER_FIELDS.filter((field) => form.seller[field] !== saved.seller[field]).length;
     const images = (["stamp", "signature"] as const).filter((key) => form[key]?.id !== saved[key]?.id).length;

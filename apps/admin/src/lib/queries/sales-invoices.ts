@@ -26,6 +26,9 @@ export type SalesInvoiceLink = Schemas["SalesInvoiceLink"];
 export type SalesInvoiceEvent = Schemas["SalesInvoiceEvent"];
 export type SalesInvoiceVersion = Schemas["SalesInvoiceVersion"];
 export type SalesInvoiceSettings = Schemas["SalesInvoiceSettings"];
+export type SalesInvoicePdfTemplate = Schemas["SalesInvoicePdfTemplate"];
+/** The layouts, in the order the export sheet and the settings page offer them. */
+export const SALES_INVOICE_PDF_TEMPLATES = ["modern", "official"] as const satisfies readonly SalesInvoicePdfTemplate[];
 export type SalesInvoiceSettingsUpdate = Schemas["SalesInvoiceSettingsUpdate"];
 export type SalesInvoiceCounts = Schemas["SalesInvoiceCounts"];
 export type SalesInvoiceCustomerMatch = NonNullable<Schemas["SalesInvoiceCustomerMatch"]["customer"]>;
@@ -214,8 +217,9 @@ export function useFetchSalesInvoiceLink() {
 }
 
 /** The document's printed PDF (a new tab); `version` prints what the customer saw at that version. */
-export function salesInvoicePdfUrl(id: number, shop?: string): string {
-    return adminProxyUrl(`sales-invoices/${id}/pdf`, undefined, shop);
+/** Without a template the API prints the shop's default (`pdf_template`). */
+export function salesInvoicePdfUrl(id: number, shop?: string, template?: SalesInvoicePdfTemplate): string {
+    return adminProxyUrl(`sales-invoices/${id}/pdf`, template === undefined ? undefined : { template }, shop);
 }
 
 const SETTINGS_KEY = [...ROOT, "settings"] as const;

@@ -12,6 +12,16 @@ export const salesInvoiceSendSheet = defineSheet({
     shell: { width: "32rem" },
 });
 
+/** `?sheets=sales-invoices.pdf~<id>`: the export, a layout picker beside the real PDF (`docs/invoices.md` §8.7). */
+export const salesInvoicePdfSheet = defineSheet({
+    id: "sales-invoices.pdf",
+    params: sheetParams.id(),
+    scope: "page",
+    load: () => import("../export/export-sheet"),
+    exportName: "ExportSheet",
+    shell: { width: "72rem" },
+});
+
 const VERSION_HANDLE = /^([1-9]\d{0,17}):([1-9]\d{0,8})$/;
 
 /** `?sheets=sales-invoices.version~<id>:<version>`: a read-only snapshot of what the customer saw (§6.5). */

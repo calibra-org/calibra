@@ -15,7 +15,7 @@ import { useRouter } from "#/lib/i18n/navigation";
 import { type SalesInvoice, type SalesInvoiceSettings, useSalesInvoiceSettings } from "#/lib/queries/sales-invoices";
 import { routes } from "#/lib/routes";
 
-import { useInvoicePdf } from "../shared/open-pdf";
+import { salesInvoicePdfSheet, salesInvoiceSendSheet } from "../shared/sheets-definition";
 
 import { InvoiceEditorAside, InvoiceEditorMain, InvoicePhoneBar, useBlockerText, WithReason } from "./editor-parts";
 import { useInvoiceEditor } from "./use-invoice-editor";
@@ -49,7 +49,6 @@ function NewInvoiceForm({ settings }: { settings: SalesInvoiceSettings }) {
         settings,
         presetCustomerId: Number.isSafeInteger(preset) && preset > 0 ? preset : null,
     });
-    const pdf = useInvoicePdf();
     const [busy, setBusy] = useState<"send" | "draft" | "pdf" | null>(null);
     const blockerText = useBlockerText();
 
@@ -62,17 +61,14 @@ function NewInvoiceForm({ settings }: { settings: SalesInvoiceSettings }) {
         const saved = await editor.save();
         if (saved === null) return setBusy(null);
         if (mode === "draft") toast.add({ title: t("editor.draftSaved"), timeout: 2500, data: { tone: "success" } });
-        await open(saved, mode === "send" ? `?sheets=sales-invoices.send~${saved.id}` : "");
+        await open(saved, mode === "send" ? `?sheets=${salesInvoiceSendSheet.entry({ id: saved.id })}` : "");
     };
-    const preview = async () => {
+    /** The export needs a document to print, so the draft is saved first and the sheet opens over its page. */
+    const exportPdf = async () => {
         setBusy("pdf");
-        let saved: SalesInvoice | null = null;
-        await pdf.preview(async () => {
-            saved = await editor.save();
-            return saved?.id ?? null;
-        });
+        const saved = await editor.save();
         if (saved === null) return setBusy(null);
-        await open(saved, "");
+        await open(saved, `?sheets=${salesInvoicePdfSheet.entry({ id: saved.id })}`);
     };
 
     const sendReason = editor.sendBlocker === null ? null : blockerText(editor.sendBlocker);
@@ -113,9 +109,9 @@ function NewInvoiceForm({ settings }: { settings: SalesInvoiceSettings }) {
                                     },
                                     {
                                         id: "pdf",
-                                        label: t("actions.previewPdf"),
+                                        label: t("actions.exportPdf"),
                                         disabled: saveReason !== null || busy !== null || editor.form.lines.length === 0,
-                                        onSelect: () => void preview(),
+                                        onSelect: () => void exportPdf(),
                                     },
                                 ]}
                             />
@@ -130,9 +126,9 @@ function NewInvoiceForm({ settings }: { settings: SalesInvoiceSettings }) {
                                     size="sm"
                                     disabled={saveReason !== null || busy !== null || editor.form.lines.length === 0}
                                     isLoading={busy === "pdf"}
-                                    onClick={() => void preview()}
+                                    onClick={() => void exportPdf()}
                                 >
-                                    {t("actions.previewPdf")}
+                                    {t("actions.exportPdf")}
                                 </Button>
                             </WithReason>
                             <WithReason reason={saveReason}>

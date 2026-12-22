@@ -291,7 +291,7 @@ Phone sales: build a فاکتور or پیش‌فاکتور, send its payable lin
 - **One next step per state** (`detail/invoice-detail.tsx`): send, save changes, resend, «بررسی پرداخت», renew, view order. A disabled primary says why (`WithReason` + `useBlockerText`). While the customer is paying, nothing that changes the document is offered.
 - **Sheets**: `sales-invoices.send~<id>` (recipient, the exact SMS from the API's `sms_preview`, then the link and share buttons) and `sales-invoices.version~<id>:<v>` (what the customer saw).
 - **The link is a credential**: `useFetchSalesInvoiceLink` reads it on demand and it is never kept in the query cache.
-- **PDFs** go through `useInvoicePdf` / `fetchInvoicePdf`, so a refusal is a toast and never a page of JSON. An order paid through a document prints that document: the switch lives once in `views/orders/print/invoice-view.tsx`.
+- **PDFs** open the export sheet `sales-invoices.pdf~<id>` (§8.7: layout picker, the real PDF in a `blob:` iframe, download / print / new tab), never a direct download; `fetchInvoicePdf(id, shop, template?)` turns a refusal into a message, never a page of JSON. An order paid through a document prints that document: the switch lives once in `views/orders/print/invoice-view.tsx`.
 - **Shared with «سفارش جدید»**: customer search and address fields are in `views/orders/shared/`. Extend them there.
 - Reads in `lib/queries/sales-invoices.ts`: an open document refetches every 20 seconds while the page is visible, so «پرداخت شد» appears by itself.
 

@@ -12,7 +12,11 @@ import { taxonomyDetailSheet } from "#/views/products/_taxonomy-shared/taxonomy-
 import { choicesSheet, versionSheet } from "#/views/products/detail/cards/version-sheets-definition";
 import { quickEditSheet } from "#/views/products/list/quick-edit/quick-edit-sheet-definition";
 import { reviewDetailSheet } from "#/views/products/reviews/review-detail-sheet-definition";
-import { salesInvoiceSendSheet, salesInvoiceVersionSheet } from "#/views/sales-invoices/shared/sheets-definition";
+import {
+    salesInvoicePdfSheet,
+    salesInvoiceSendSheet,
+    salesInvoiceVersionSheet,
+} from "#/views/sales-invoices/shared/sheets-definition";
 import { recsExplainSheet, recsHeadlineSheet } from "#/views/settings/recommendations/recs-sheets-definition";
 import { shippingMethodSheet } from "#/views/store-config/shipping/shipping-method-sheet-definition";
 
@@ -36,6 +40,7 @@ export const SHEETS: Record<SheetId, AnySheet> = {
     "coupons.expiry": couponExpirySheet,
     "sales-invoices.send": salesInvoiceSendSheet,
     "sales-invoices.version": salesInvoiceVersionSheet,
+    "sales-invoices.pdf": salesInvoicePdfSheet,
     "products.quick-edit": quickEditSheet,
     "products.choices": choicesSheet,
     "products.version": versionSheet,

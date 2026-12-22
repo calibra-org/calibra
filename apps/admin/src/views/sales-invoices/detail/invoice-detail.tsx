@@ -14,7 +14,7 @@ import { RecordLoadError, RecordNotFound } from "#/components/record/record-stat
 import { Button } from "#/components/ui/button";
 import { useCopyToClipboard } from "#/components/ui/data-grid/cells";
 import { toast } from "#/components/ui/toast";
-import { CircleSlash, Copy, Download, Eye, Link2, RefreshCw, Trash2, Undo2 } from "#/icons";
+import { CircleSlash, Copy, FileDown, Link2, RefreshCw, Trash2, Undo2 } from "#/icons";
 import { formatNumber } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { runWithToast } from "#/lib/mutation-toast";
@@ -34,11 +34,10 @@ import { InvoiceEditorAside, InvoiceEditorMain, InvoicePhoneBar, useBlockerText,
 import { type InvoiceEditor, useInvoiceEditor } from "../editor/use-invoice-editor";
 import { InvoiceBuyerView, InvoiceLinesView, InvoiceNotesView, InvoiceShippingView } from "../shared/document-view";
 import { InvoiceGatewayWarning } from "../shared/gateway-warning";
-import { invoiceNumber, invoiceTitle, remainingText } from "../shared/invoice-display";
+import { invoiceTitle, remainingText } from "../shared/invoice-display";
 import { InvoiceStatusBadges } from "../shared/invoice-status";
 import { InvoiceTotals, storedTotals } from "../shared/invoice-totals";
-import { useInvoicePdf } from "../shared/open-pdf";
-import { salesInvoiceSendSheet, salesInvoiceVersionSheet } from "../shared/sheets-definition";
+import { salesInvoicePdfSheet, salesInvoiceSendSheet, salesInvoiceVersionSheet } from "../shared/sheets-definition";
 
 import { InvoiceHistoryCard } from "./history-card";
 import { type InvoiceDialog, InvoiceDialogs } from "./invoice-dialogs";
@@ -139,6 +138,7 @@ function InvoiceRecord({ invoice, settings }: { invoice: SalesInvoice; settings:
             </RecordPage>
             <salesInvoiceSendSheet.Host />
             <salesInvoiceVersionSheet.Host />
+            <salesInvoicePdfSheet.Host />
         </LeaveGuardBoundary>
     );
 }
@@ -329,7 +329,7 @@ function InvoiceMenu({
     const editorT = useTranslations("SalesInvoices.editor");
     const detailT = useTranslations("SalesInvoices.detail");
     const router = useRouter();
-    const pdf = useInvoicePdf();
+    const openPdf = salesInvoicePdfSheet.useOpen();
     const copy = useCopyToClipboard();
     const fetchLink = useFetchSalesInvoiceLink();
     const duplicate = useDuplicateSalesInvoice();
@@ -345,6 +345,11 @@ function InvoiceMenu({
         });
         if (copied === undefined) return;
         router.push(routes.salesInvoices.detail.generate({ id: copied.data.id }) as never);
+    };
+    /** A draft prints what is on screen, so its edits are saved first; any other state prints what the customer has. */
+    const exportPdf = async () => {
+        if (state === "draft" && editor.dirty && (await editor.save()) === null) return;
+        openPdf({ id: invoice.id });
     };
     const saveDraft = async () => {
         if ((await editor.save()) !== null) {
@@ -362,18 +367,14 @@ function InvoiceMenu({
     const items: (RecordMenuItem | false)[] = [
         reachable && { id: "copy-link", label: t("copyLink"), icon: <Link2 />, onSelect: copyLink },
         {
-            id: "preview",
-            label: t("previewPdf"),
-            icon: <Eye />,
-            disabled: pdf.busy || (editor.dirty && editor.saveBlocker !== null) || editor.form.lines.length === 0,
-            onSelect: () => void pdf.preview(async () => (state === "draft" ? ((await editor.save())?.id ?? null) : invoice.id)),
-        },
-        {
-            id: "download",
-            label: t("downloadPdf"),
-            icon: <Download />,
-            disabled: pdf.busy || invoice.lines.length === 0,
-            onSelect: () => void pdf.download(invoice.id, `invoice-${invoiceNumber(invoice) ?? invoice.id}.pdf`),
+            id: "pdf",
+            label: t("exportPdf"),
+            description: editor.dirty && state !== "draft" ? detailT("pdfUnsavedNote") : undefined,
+            icon: <FileDown />,
+            disabled:
+                (state === "draft" ? editor.form.lines.length === 0 : invoice.lines.length === 0) ||
+                (state === "draft" && editor.dirty && editor.saveBlocker !== null),
+            onSelect: () => void exportPdf(),
         },
         state === "open" && {
             id: "renew",

@@ -17,7 +17,7 @@ import { ProviderLogo } from "#/components/ui/provider-logo";
 import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "#/components/ui/sheet";
 import { Switch } from "#/components/ui/switch";
 import { toast } from "#/components/ui/toast";
-import { Download, ExternalLink } from "#/icons";
+import { ExternalLink, FileDown } from "#/icons";
 import { formatMoney, formatNumber } from "#/lib/format";
 import { Link } from "#/lib/i18n/navigation";
 import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
@@ -35,9 +35,8 @@ import { normalizePhoneInput } from "../editor/customer-card";
 import { useBlockerText, WithReason } from "../editor/editor-parts";
 import { formFromInvoice, sendBlocker, warningsByLine } from "../editor/sales-invoice-form";
 import { InvoiceGatewayWarning } from "../shared/gateway-warning";
-import { invoiceNumber, invoiceTitle } from "../shared/invoice-display";
-import { useInvoicePdf } from "../shared/open-pdf";
-import { salesInvoiceSendSheet } from "../shared/sheets-definition";
+import { invoiceTitle } from "../shared/invoice-display";
+import { salesInvoicePdfSheet, salesInvoiceSendSheet } from "../shared/sheets-definition";
 
 import { BALE_URL, isSmsSettled, SMS_POLL_FOR_MS, SMS_POLL_MS } from "./share";
 
@@ -270,7 +269,7 @@ function SentPanel({
     const t = useTranslations("SalesInvoices.send");
     const actionsT = useTranslations("SalesInvoices.actions");
     const close = useCloseSheet();
-    const pdf = useInvoicePdf();
+    const openPdf = salesInvoicePdfSheet.useOpen();
     const texted = "delivery_id" in sms;
     const settled = isSmsSettled(invoice.last_sms);
 
@@ -297,15 +296,9 @@ function SentPanel({
                         </p>
                     )}
                 </div>
-                <Button
-                    type="button"
-                    variant="outline"
-                    className="self-start"
-                    isLoading={pdf.busy}
-                    onClick={() => void pdf.download(invoice.id, `invoice-${invoiceNumber(invoice) ?? invoice.id}.pdf`)}
-                >
-                    <Download aria-hidden="true" />
-                    {actionsT("downloadPdf")}
+                <Button type="button" variant="outline" className="self-start" onClick={() => openPdf({ id: invoice.id })}>
+                    <FileDown aria-hidden="true" />
+                    {actionsT("exportPdf")}
                 </Button>
             </div>
             <SheetFooter>
