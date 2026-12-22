@@ -4,6 +4,7 @@ import type { SalesInvoiceDocumentAssets } from "#services/sales_invoices/docume
 import type { SalesInvoiceDocumentView } from "#services/sales_invoices/document_view";
 import {
     addressText,
+    amountSize,
     baseStyles,
     buyerPerson,
     code,
@@ -136,7 +137,7 @@ function totals(view: SalesInvoiceDocumentView): string {
     ].join("");
 }
 
-function styles(assets: SalesInvoiceDocumentAssets): string {
+function styles(view: SalesInvoiceDocumentView, assets: SalesInvoiceDocumentAssets): string {
     const accent = safeColor(assets.brand.accent, "oklch(55% 0.17 265)");
     const ink = safeColor(assets.brand.accentInk, "#ffffff");
     return `${baseStyles(assets, { size: "A4", margin: "14mm 14mm 16mm", ink: "#71717a" })}
@@ -163,7 +164,7 @@ header { display: flex; justify-content: space-between; align-items: flex-start;
 .fact + .fact { border-inline-start: 1px solid var(--line); }
 .fact .k { color: var(--muted); font-size: 8.5px; }
 .fact .v { font-weight: 700; font-size: 10.5px; }
-.fact.due { background: var(--accent); color: var(--on-accent); }
+.fact.due { flex: 1 0 auto; white-space: nowrap; background: var(--accent); color: var(--on-accent); }
 .fact.due .k { color: var(--on-accent); opacity: 0.8; }
 .parties { display: flex; gap: 12px; break-inside: avoid; }
 .card { flex: 1; min-width: 0; background: var(--tint); border-radius: 10px; padding: 10px 14px; }
@@ -173,7 +174,7 @@ header { display: flex; justify-content: space-between; align-items: flex-start;
 .pl .k { flex: none; color: var(--muted); }
 .pl .v { min-width: 0; overflow-wrap: anywhere; }
 .empty { color: var(--muted); }
-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 16px; }
+table { width: 100%; border-collapse: collapse; margin-top: 16px; }
 th { background: var(--tint-2); color: var(--text); font-size: 8.5px; font-weight: 700; padding: 6px 8px; text-align: start; }
 th:first-child { border-start-start-radius: 8px; border-end-start-radius: 8px; }
 th:last-child { border-start-end-radius: 8px; border-end-end-radius: 8px; }
@@ -186,7 +187,9 @@ tbody tr { break-inside: avoid; }
 .item { display: flex; gap: 8px; align-items: flex-start; }
 .photo { flex: none; width: 36px; height: 36px; }
 .thumb { display: block; width: 36px; height: 36px; object-fit: contain; background: #ffffff; border: 1px solid var(--line); border-radius: 6px; padding: 1px; }
-.about { min-width: 0; flex: 1; }
+.about { min-width: 110px; flex: 1; }
+.sub .code { white-space: normal; }
+td.n { font-size: ${amountSize(view, 9.5)}; }
 .desc .name { display: block; font-weight: 700; }
 .sub { display: block; color: var(--muted); font-size: 8.5px; }
 .note { white-space: pre-line; }
@@ -201,7 +204,7 @@ tbody tr { break-inside: avoid; }
 .words { background: var(--tint); border-radius: 10px; padding: 8px 12px; }
 .words .k { color: var(--muted); font-size: 8.5px; }
 .words p { font-weight: 700; }
-.box { width: 260px; flex: none; }
+.box { min-width: 260px; flex: none; }
 .tr { display: flex; justify-content: space-between; gap: 12px; padding: 3px 4px; }
 .tr.off .n { color: #15803d; }
 .grand { margin-top: 6px; background: var(--accent); color: var(--on-accent); border-radius: 10px; padding: 9px 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
@@ -253,7 +256,7 @@ export function renderModernInvoice(view: SalesInvoiceDocumentView, assets: Sale
 
     return `<!doctype html>
 <html lang="fa" dir="rtl">
-<head><meta charset="utf-8"><title>${title}</title><style>${styles(assets)}</style></head>
+<head><meta charset="utf-8"><title>${title}</title><style>${styles(view, assets)}</style></head>
 <body>
 ${watermark(view)}
 <div class="wrap">

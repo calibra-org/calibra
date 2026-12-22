@@ -4,6 +4,7 @@ import type { SalesInvoiceDocumentAssets } from "#services/sales_invoices/docume
 import type { SalesInvoiceDocumentView } from "#services/sales_invoices/document_view";
 import {
     addressText,
+    amountSize,
     baseStyles,
     buyerPerson,
     code,
@@ -143,7 +144,7 @@ ${notes.length === 0 ? "" : `<div class="row notes"><b>توضیحات:</b><p>${n
 </div>`;
 }
 
-function styles(assets: SalesInvoiceDocumentAssets): string {
+function styles(view: SalesInvoiceDocumentView, assets: SalesInvoiceDocumentAssets): string {
     return `${baseStyles(assets, { size: "A4 landscape", margin: "10mm 10mm 12mm", ink: "#3f3f46" })}
 body { font-size: 9px; line-height: 1.7; color: #000; }
 .top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; margin-bottom: 8px; }
@@ -165,11 +166,13 @@ body { font-size: 9px; line-height: 1.7; color: #000; }
 .cell .label { flex: none; color: #3f3f46; }
 .cell .value { min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
 .band { border: 1px solid #000; border-bottom: 0; }
-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+table { width: 100%; border-collapse: collapse; }
 th, td { border: 1px solid #000; padding: 3px 4px; vertical-align: middle; overflow-wrap: anywhere; }
-th { background: #f4f4f5; font-size: 8px; line-height: 1.5; text-align: center; font-weight: 700; }
+th { background: #f4f4f5; font-size: 8px; line-height: 1.5; text-align: center; font-weight: 700; overflow-wrap: normal; }
 td.c { text-align: center; }
-td.n { text-align: left; direction: ltr; unicode-bidi: plaintext; white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.c .code { white-space: normal; }
+td.desc { min-width: 130px; }
+td.n { font-size: ${amountSize(view, 9)}; text-align: left; direction: ltr; unicode-bidi: plaintext; white-space: nowrap; font-variant-numeric: tabular-nums; }
 td.n .sub { display: block; text-align: left; }
 td.desc .name { display: block; font-weight: 700; }
 .sub { display: block; color: #3f3f46; font-size: 8px; }
@@ -217,7 +220,7 @@ export function renderOfficialInvoice(view: SalesInvoiceDocumentView, assets: Sa
 
     return `<!doctype html>
 <html lang="fa" dir="rtl">
-<head><meta charset="utf-8"><title>${title}</title><style>${styles(assets)}</style></head>
+<head><meta charset="utf-8"><title>${title}</title><style>${styles(view, assets)}</style></head>
 <body>
 ${watermark(view)}
 <div class="head-wrap">

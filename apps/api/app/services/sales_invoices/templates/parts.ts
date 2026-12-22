@@ -30,6 +30,17 @@ export function money(rial: number, currency: string): string {
     return number.format(currency === "IRR" ? rial : rial / 10);
 }
 
+/**
+ * The type size of the amounts in the items table. Its columns grow with their amounts; past thirteen
+ * characters (hundreds of billions) the digits also shrink, so the description keeps room to read.
+ */
+export function amountSize(view: SalesInvoiceDocumentView, base: number): string {
+    const amounts = view.lines.flatMap((line) => [line.unit_price, line.base, line.tax, line.total]);
+    const longest = Math.max(0, ...[...amounts, view.totals.grand_total].map((rial) => money(rial, view.currencyDisplay).length));
+    if (longest <= 13) return `${base}px`;
+    return `${longest <= 16 ? base - 1 : base - 2}px`;
+}
+
 export function currencyName(view: SalesInvoiceDocumentView): string {
     return view.currencyDisplay === "IRR" ? "ریال" : "تومان";
 }

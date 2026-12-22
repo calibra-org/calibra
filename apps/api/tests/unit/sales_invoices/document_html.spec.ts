@@ -122,6 +122,15 @@ test.group("sales invoice document HTML: modern", () => {
         assert.include(html, "A4;");
     });
 
+    test("amount columns grow with their amounts, and very long amounts print smaller", ({ assert }) => {
+        const huge = documentView({ lines: [documentLine({ total: 46_529_999_890_000 })] });
+        for (const template of ["modern", "official"] as const) {
+            const size = (html: string) => Number(/td\.n \{ font-size: ([\d.]+)px/.exec(html)?.[1]);
+            assert.notInclude(page(huge, documentAssets(), template), "table-layout: fixed");
+            assert.isBelow(size(page(huge, documentAssets(), template)), size(page(documentView(), documentAssets(), template)));
+        }
+    });
+
     test("rows carry their product photo; a row without one keeps the indent, and no photos means no column", ({ assert }) => {
         const view = documentView({ lines: [documentLine({ kind: "product" }), documentLine()] });
         const assets = documentAssets({ lineImages: ["line-1.webp", null] });
