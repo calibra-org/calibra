@@ -22,4 +22,5 @@ properties:
             used: { type: integer }
             max: { type: integer }
         required: [used, max]
-required: [shop, membership_id, admin_url, shop_url, trial_ends_at, shops]
+    samples: { $ref: "../../../common/components/schemas/SampleOutcome.yaml" }
+required: [shop, membership_id, admin_url, shop_url, trial_ends_at, shops, samples]

@@ -6,6 +6,7 @@ description: >
 type: object
 properties:
     id: { type: integer }
+    is_sample: { type: boolean, description: "A sample product nobody edited yet." }
     sku: { type: [string, "null"] }
     status: { type: string }
     name: { type: [string, "null"] }
@@ -28,4 +29,4 @@ properties:
     stock_status:
         type: [string, "null"]
         enum: [in_stock, out_of_stock, on_backorder, null]
-required: [id, sku, status, name, slug, locale, translations, featured_image_url, regular_price, sale_price, stock_status]
+required: [id, is_sample, sku, status, name, slug, locale, translations, featured_image_url, regular_price, sale_price, stock_status]

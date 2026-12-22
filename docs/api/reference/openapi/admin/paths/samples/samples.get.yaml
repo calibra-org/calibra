@@ -1,0 +1,20 @@
+operationId: adminSamplesShow
+summary: Read the sample data state
+description: >
+    Whether the shop still has the sample products, orders and customers it opened with. Capability
+    `settings.manage`.
+tags: [Admin / Shop]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: The state.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminSamples.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }

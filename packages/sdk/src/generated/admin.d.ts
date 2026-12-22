@@ -5722,6 +5722,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reviews/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export the filtered reviews list as CSV (admin)
+         * @description The reviews list as a CSV: the list endpoint's filters, search (`q`) and sort; `page` / `limit` are accepted but ignored. Without a `status` filter the trash is left out, like the "All" tab. Headers, status and yes / no cells follow `Accept-Language`. UTF-8 with a byte-order mark so spreadsheets render Persian; cells that could be read as formulas are prefixed with `'`. Above 50,000 reviews nothing is exported: 409 `E_EXPORT_TOO_LARGE` with `total` and `max_rows`.
+         */
+        get: operations["adminReviewsExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reviews/{id}": {
         parameters: {
             query?: never;
@@ -7759,6 +7797,48 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/samples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the sample data state
+         * @description Whether the shop still has the sample products, orders and customers it opened with. Capability `settings.manage`.
+         */
+        get: operations["adminSamplesShow"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove the sample data
+         * @description Deletes everything still marked as a sample, for good: orders, customers, products with their stock and photos, and the emptied categories. Edited items, and items a real order or invoice points at, stay. Safe to repeat. Capability `settings.manage`.
+         */
+        delete: operations["adminSamplesDestroy"];
         options?: never;
         /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
         head: {
@@ -10741,6 +10821,8 @@ export interface components {
             discount_total: number;
             /** @description How the order was placed (e.g. `checkout`, `admin`). */
             created_via: string;
+            /** @description A sample order of a new shop: read-only, every change answers 409 `E_SAMPLE_ORDER`. */
+            is_sample?: boolean;
             /** Format: date-time */
             date_paid_at?: string | null;
             /** Format: date-time */
@@ -10926,7 +11008,7 @@ export interface components {
             user_agent?: string | null;
             /** @description Always null — the column is reserved for a future cart-anti-tamper check. */
             cart_hash: string | null;
-            /** @description Resolved channel that placed the order (`web`, `admin`, `api`, `import`, `checkout-block`, `checkout`, `sales_invoice`). */
+            /** @description Resolved channel that placed the order (`web`, `admin`, `api`, `import`, `checkout-block`, `checkout`, `sales_invoice`, `sample`). */
             source?: string | null;
             /** @description The document this order was made from and paid through; `null` for every other order. */
             sales_invoice: null | components["schemas"]["SalesInvoiceOrderRef"];
@@ -12285,6 +12367,8 @@ export interface components {
          */
         Product: {
             id: number;
+            /** @description An untouched sample product of a new shop: keep it out of search engines; placing an order with it is refused (`E_SAMPLE_PRODUCT`). */
+            is_sample?: boolean;
             /** @enum {string} */
             type: "simple" | "variable" | "virtual" | "downloadable" | "external";
             sku?: string | null;
@@ -12472,6 +12556,8 @@ export interface components {
          * @description Admin customer envelope — matches the controller's `CustomerTransformer.toObject()` spread with `user: UserTransformer.forAdmin()` (or `user: null` when the customer is guest-only). The detail variant additionally folds in `profile_extensions` for IR fiscal identifiers; the list variant omits `profile_extensions`. Refer to `CustomerBase` for the base customer columns and `UserAdmin` for the user audit shape.
          */
         AdminCustomer: components["schemas"]["CustomerBase"] & {
+            /** @description A sample customer nobody edited yet. */
+            is_sample?: boolean;
             user?: null | components["schemas"]["UserAdmin"];
             /** @description Free-text tag names attached via `customer_tag_pivot`. Empty array when no tags assigned. */
             tags?: string[];
@@ -13702,6 +13788,8 @@ export interface components {
          */
         AdminProduct: {
             id: number;
+            /** @description A sample product nobody edited yet. The first real edit makes it the shop's own. */
+            is_sample?: boolean;
             /** @enum {string} */
             type: "simple" | "variable" | "virtual" | "downloadable" | "external";
             sku?: string | null;
@@ -13783,6 +13871,8 @@ export interface components {
          */
         AdminProductSummary: {
             id: number;
+            /** @description A sample product nobody edited yet. */
+            is_sample: boolean;
             sku: string | null;
             status: string;
             name: string | null;
@@ -14304,6 +14394,8 @@ export interface components {
             image?: components["schemas"]["SourceImage"] | null;
             /** @description Categories only: the lucide icon name (kebab-case, e.g. `gamepad-2`) the storefront shows for the category, or `null` for none. Absent on tags, brands and attribute terms. */
             icon?: string | null;
+            /** @description Admin categories only: a sample category nobody edited yet. */
+            is_sample?: boolean;
             menu_order?: number;
             /** @description Number of products linked to this taxonomy row. Always populated on the admin index endpoints (a `withCount` subquery runs alongside the row fetch). `null` on reads that don't carry the count (e.g. `show` or storefront list endpoints). */
             used_count?: number | null;
@@ -15158,6 +15250,12 @@ export interface components {
             role: "owner" | "admin" | "staff";
         };
         /**
+         * SampleOutcome
+         * @description The sample data of a new shop: `ready` (its products are in), `pending` (a job is finishing it) or `none` (not asked for, or removed since).
+         * @enum {string}
+         */
+        SampleOutcome: "ready" | "pending" | "none";
+        /**
          * CreatedShop
          * @description A shop opened from the shop switcher: the shop (held for review while signup is not `open`), the owner membership, where to manage and see it, the trial end and the account's shop usage after it.
          */
@@ -15180,6 +15278,7 @@ export interface components {
                 used: number;
                 max: number;
             };
+            samples: components["schemas"]["SampleOutcome"];
         };
         /**
          * StaffShopMetrics
@@ -15985,6 +16084,45 @@ export interface components {
              * @example https://shop.example.ir
              */
             storefront_url: string;
+        };
+        /**
+         * AdminSamples
+         * @description What is left of the shop's sample data. Counts cover the items still marked as samples.
+         */
+        AdminSamples: {
+            /**
+             * @description `none`: the shop never asked for samples. `removed`: nothing is marked any more.
+             * @enum {string}
+             */
+            state: "none" | "pending" | "ready" | "failed" | "removed";
+            /**
+             * @description What the shop sells; null when the question was skipped or never asked.
+             * @enum {string|null}
+             */
+            kind: "fashion" | "digital" | "beauty" | "home" | "food" | "jewellery" | "handicraft" | "other" | null;
+            products: number;
+            orders: number;
+            customers: number;
+            categories: number;
+            /** @description Always 0: an edited item stops being a sample at once. */
+            edited: number;
+        };
+        /**
+         * AdminSamplesRemoval
+         * @description The state after removing the sample data, what went and what stayed.
+         */
+        AdminSamplesRemoval: components["schemas"]["AdminSamples"] & {
+            removed: {
+                products: number;
+                categories: number;
+                orders: number;
+                customers: number;
+            };
+            /** @description Marked items that stay because a real order or invoice needs them (or a real product, for a category). They are the shop's own now. */
+            kept: {
+                products: number;
+                categories: number;
+            };
         };
         /**
          * AdminSubscription
@@ -18235,8 +18373,8 @@ export interface components {
                 };
             };
         };
-        /** @description Not found (404) — the path is well-formed but the referenced resource does not exist (or has been soft-deleted). */
-        NotFound: {
+        /** @description Conflict (409) — the request collides with current server state. Examples: submitting a draft after its prices changed (`E_PRICE_CHANGED`), refunding a fully-refunded order (`E_ORDER_ALREADY_REFUNDED`), or exhausting a coupon's usage limit (`E_COUPON_LIMIT_EXHAUSTED`) on parallel submits. */
+        Conflict: {
             headers: {
                 [name: string]: unknown;
             };
@@ -18246,8 +18384,8 @@ export interface components {
                 };
             };
         };
-        /** @description Conflict (409) — the request collides with current server state. Examples: submitting a draft after its prices changed (`E_PRICE_CHANGED`), refunding a fully-refunded order (`E_ORDER_ALREADY_REFUNDED`), or exhausting a coupon's usage limit (`E_COUPON_LIMIT_EXHAUSTED`) on parallel submits. */
-        Conflict: {
+        /** @description Not found (404) — the path is well-formed but the referenced resource does not exist (or has been soft-deleted). */
+        NotFound: {
             headers: {
                 [name: string]: unknown;
             };
@@ -18529,6 +18667,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -18593,6 +18732,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -18655,6 +18795,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -18691,6 +18832,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
@@ -18734,6 +18876,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -18776,6 +18919,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
@@ -18807,6 +18951,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     adminOrderUpdateAddress: {
@@ -18855,6 +19000,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
@@ -18892,6 +19038,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -18966,6 +19113,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -19003,6 +19151,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -19032,6 +19181,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     adminOrderAddShippingLine: {
@@ -19068,6 +19218,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -19097,6 +19248,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     adminOrderUpdateShippingLine: {
@@ -19134,6 +19286,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -19206,6 +19359,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     adminOrderRecalculateTotals: {
@@ -19245,6 +19399,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     adminOrderUpdateHeader: {
@@ -19283,6 +19438,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -19318,6 +19474,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -19347,6 +19504,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     adminOrderCustomerStats: {
@@ -19522,6 +19680,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationOrMcpRefusal"];
         };
     };
@@ -19547,6 +19706,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     adminReturnsIndex: {
@@ -19932,6 +20092,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     adminCouponsIndex: {
@@ -27136,6 +27297,8 @@ export interface operations {
                 "filterOr[]"?: components["parameters"]["FilterOr"];
                 /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
                 "sort[]"?: components["parameters"]["Sort"];
+                /** @description Reviewer, email, title, text or product name. */
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -27166,6 +27329,8 @@ export interface operations {
                 "filter[]"?: components["parameters"]["Filter"];
                 /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
                 "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Reviewer, email, title, text or product name. */
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -27186,6 +27351,48 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    adminReviewsExport: {
+        parameters: {
+            query?: {
+                /** @description 1-indexed page number. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Items per page. Capped at 100. Defaults to 20. */
+                limit?: components["parameters"]["Limit"];
+                /** @description AND-joined filter constraints. Each entry is `field:operator:value`, with `field:value` accepted as shorthand for `field:eq:value`. Void operators (`isnull`, `notnull`) omit the value slot: `field:isnull`. Multiple constraints on different fields combine with AND. The endpoint description enumerates the allowed `field` set and the operator validity per field type. */
+                "filter[]"?: components["parameters"]["Filter"];
+                /** @description OR-joined filter constraints — at least one must match. Combined with `filter[]` as `(AND constraints) AND (OR constraints)`. Same grammar as `filter[]`. */
+                "filterOr[]"?: components["parameters"]["FilterOr"];
+                /** @description Sort entries in the format `field:direction` (case-insensitive `asc` or `desc`). Multiple entries chain in the order supplied. The endpoint description enumerates the allowed `field` set. */
+                "sort[]"?: components["parameters"]["Sort"];
+                /** @description Reviewer, email, title, text or product name. */
+                q?: string;
+            };
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV body, a header row then one row per matching review. */
+            200: {
+                headers: {
+                    /** @description Reviews in the file. */
+                    "X-Export-Total"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -28691,6 +28898,13 @@ export interface operations {
                 "application/json": {
                     name: string;
                     slug: string;
+                    /**
+                     * @description Kept on the shop even without samples; skipped is null.
+                     * @enum {string|null}
+                     */
+                    shop_kind?: "fashion" | "digital" | "beauty" | "home" | "food" | "jewellery" | "handicraft" | "other" | null;
+                    /** @description Fill the shop with removable sample products and orders of its kind (`other` when the kind was skipped). Default false. */
+                    with_samples?: boolean | null;
                 };
             };
         };
@@ -30394,6 +30608,61 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    adminSamplesShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSamples"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminSamplesDestroy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSamplesRemoval"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     adminSubscriptionShow: {

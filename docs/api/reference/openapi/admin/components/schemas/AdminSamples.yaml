@@ -1,0 +1,18 @@
+title: AdminSamples
+description: What is left of the shop's sample data. Counts cover the items still marked as samples.
+type: object
+required: [state, kind, products, orders, customers, categories, edited]
+properties:
+    state:
+        type: string
+        enum: [none, pending, ready, failed, removed]
+        description: "`none`: the shop never asked for samples. `removed`: nothing is marked any more."
+    kind:
+        type: [string, "null"]
+        enum: [fashion, digital, beauty, home, food, jewellery, handicraft, other, null]
+        description: What the shop sells; null when the question was skipped or never asked.
+    products: { type: integer }
+    orders: { type: integer }
+    customers: { type: integer }
+    categories: { type: integer }
+    edited: { type: integer, description: "Always 0: an edited item stops being a sample at once." }

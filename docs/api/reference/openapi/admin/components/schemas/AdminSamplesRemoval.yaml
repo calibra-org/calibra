@@ -1,0 +1,22 @@
+title: AdminSamplesRemoval
+description: The state after removing the sample data, what went and what stayed.
+allOf:
+    - $ref: "./AdminSamples.yaml"
+    - type: object
+      required: [removed, kept]
+      properties:
+          removed:
+              type: object
+              required: [products, categories, orders, customers]
+              properties:
+                  products: { type: integer }
+                  categories: { type: integer }
+                  orders: { type: integer }
+                  customers: { type: integer }
+          kept:
+              type: object
+              description: Marked items that stay because a real order or invoice needs them (or a real product, for a category). They are the shop's own now.
+              required: [products, categories]
+              properties:
+                  products: { type: integer }
+                  categories: { type: integer }

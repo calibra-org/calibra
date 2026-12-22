@@ -1,0 +1,22 @@
+operationId: adminSamplesDestroy
+summary: Remove the sample data
+description: >
+    Deletes everything still marked as a sample, for good: orders, customers, products with their stock
+    and photos, and the emptied categories. Edited items, and items a real order or invoice points at,
+    stay. Safe to repeat. Capability `settings.manage`.
+tags: [Admin / Shop]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: Removed.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminSamplesRemoval.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

@@ -1,7 +1,8 @@
 operationId: checkoutSubmit
 summary: Submit the draft order (draft → pending)
 description: >
-    Atomic finalize: re-snapshots prices and surfaces 409 `E_PRICE_CHANGED` on drift; reserves
+    Atomic finalize: re-snapshots prices and surfaces 409 `E_PRICE_CHANGED` on drift; refuses
+    a cart with a sample product of a new shop (422 `E_SAMPLE_PRODUCT`); reserves
     stock; allocates an `order_key`; writes the coupon redemption ledger (with FOR UPDATE locking
     on the coupon row); transitions the order to `pending`; clears the source cart. Pass
     `Idempotency-Key` so a retry returns the same order instead of double-submitting. The

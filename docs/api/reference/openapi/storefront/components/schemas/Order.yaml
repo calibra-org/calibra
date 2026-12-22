@@ -22,6 +22,7 @@ properties:
     tax_total: { type: integer }
     discount_total: { type: integer }
     created_via: { type: string, description: "How the order was placed (e.g. `checkout`, `admin`)." }
+    is_sample: { type: boolean, description: "A sample order of a new shop: read-only, every change answers 409 `E_SAMPLE_ORDER`." }
     date_paid_at: { type: [string, "null"], format: date-time }
     date_completed_at: { type: [string, "null"], format: date-time }
     payment_status: { $ref: "../../../common/components/schemas/OrderPaymentStatus.yaml" }

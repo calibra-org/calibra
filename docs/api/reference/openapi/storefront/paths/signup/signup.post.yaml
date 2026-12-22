@@ -49,6 +49,13 @@ requestBody:
                         description: Optional; the owner signs in by phone.
                     accept_terms: { type: boolean, enum: [true] }
                     terms_version: { type: [string, "null"], maxLength: 16 }
+                    shop_kind:
+                        type: [string, "null"]
+                        enum: [fashion, digital, beauty, home, food, jewellery, handicraft, other, null]
+                        description: Kept on the shop even without samples; skipped is null.
+                    with_samples:
+                        type: [boolean, "null"]
+                        description: Fill the shop with removable sample products and orders of its kind (`other` when the kind was skipped). Default false.
                     ref:
                         type: [string, "null"]
                         maxLength: 32

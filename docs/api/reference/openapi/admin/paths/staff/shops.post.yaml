@@ -15,6 +15,13 @@ requestBody:
                 properties:
                     name: { type: string, minLength: 2, maxLength: 80 }
                     slug: { type: string, minLength: 1, maxLength: 64 }
+                    shop_kind:
+                        type: [string, "null"]
+                        enum: [fashion, digital, beauty, home, food, jewellery, handicraft, other, null]
+                        description: Kept on the shop even without samples; skipped is null.
+                    with_samples:
+                        type: [boolean, "null"]
+                        description: Fill the shop with removable sample products and orders of its kind (`other` when the kind was skipped). Default false.
 responses:
     "201":
         description: Created.

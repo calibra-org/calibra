@@ -52,5 +52,6 @@ responses:
         $ref: "../../../common/components/responses/Forbidden.yaml"
     "404":
         $ref: "../../../common/components/responses/NotFound.yaml"
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
     "422":
         $ref: "../../../common/components/responses/ValidationError.yaml"

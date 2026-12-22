@@ -35,7 +35,10 @@ servers:
 
 tags:
     - name: Admin / Orders
-      description: Orders, line items, status transitions, status history.
+      description: >
+          Orders, line items, status transitions, status history. A sample order of a new shop
+          (`is_sample`) is read-only: every route that changes one, its notes or its refunds answers 409
+          `E_SAMPLE_ORDER`.
     - name: Admin / Sales Invoices
       description: Sales invoices and proformas «فاکتورها» — documents a member builds for a phone sale and sends the customer as a payment link.
     - name: Admin / Refunds
@@ -1369,6 +1372,13 @@ paths:
     /api/v1/admin/shop:
         get:
             $ref: "./admin/paths/shop/shop.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/samples:
+        get:
+            $ref: "./admin/paths/samples/samples.get.yaml"
+        delete:
+            $ref: "./admin/paths/samples/samples.delete.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/admin/subscription:

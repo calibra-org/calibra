@@ -3,6 +3,10 @@ type: object
 description: The live (published) design with its references resolved for the request locale.
 required: [version, document, refs]
 properties:
-    version: { $ref: "./PublishedVersionSummary.yaml" }
+    version:
+        oneOf:
+            - $ref: "./PublishedVersionSummary.yaml"
+            - type: "null"
+        description: "`null` for the starter home of a shop that never published and still shows its sample products."
     document: { $ref: "./DesignDocument.yaml" }
     refs: { $ref: "./ComposerResolvedRefs.yaml" }

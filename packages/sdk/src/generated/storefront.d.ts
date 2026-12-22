@@ -3075,7 +3075,7 @@ export interface paths {
         put?: never;
         /**
          * Submit the draft order (draft → pending)
-         * @description Atomic finalize: re-snapshots prices and surfaces 409 `E_PRICE_CHANGED` on drift; reserves stock; allocates an `order_key`; writes the coupon redemption ledger (with FOR UPDATE locking on the coupon row); transitions the order to `pending`; clears the source cart. Pass `Idempotency-Key` so a retry returns the same order instead of double-submitting. The response carries the order detail and a `payment.redirect_url` placeholder — the actual payment URL is produced by `POST /payment/init/:order_key`.
+         * @description Atomic finalize: re-snapshots prices and surfaces 409 `E_PRICE_CHANGED` on drift; refuses a cart with a sample product of a new shop (422 `E_SAMPLE_PRODUCT`); reserves stock; allocates an `order_key`; writes the coupon redemption ledger (with FOR UPDATE locking on the coupon row); transitions the order to `pending`; clears the source cart. Pass `Idempotency-Key` so a retry returns the same order instead of double-submitting. The response carries the order detail and a `payment.redirect_url` placeholder — the actual payment URL is produced by `POST /payment/init/:order_key`.
          */
         post: operations["checkoutSubmit"];
         delete?: never;
@@ -4975,7 +4975,8 @@ export interface components {
          * @description The live (published) design with its references resolved for the request locale.
          */
         PublishedDesign: {
-            version: components["schemas"]["PublishedVersionSummary"];
+            /** @description `null` for the starter home of a shop that never published and still shows its sample products. */
+            version: components["schemas"]["PublishedVersionSummary"] | null;
             document: components["schemas"]["DesignDocument"];
             refs: components["schemas"]["ComposerResolvedRefs"];
         };
@@ -6321,6 +6322,8 @@ export interface components {
          */
         Product: {
             id: number;
+            /** @description An untouched sample product of a new shop: keep it out of search engines; placing an order with it is refused (`E_SAMPLE_PRODUCT`). */
+            is_sample?: boolean;
             /** @enum {string} */
             type: "simple" | "variable" | "virtual" | "downloadable" | "external";
             sku?: string | null;
@@ -7207,6 +7210,8 @@ export interface components {
             discount_total: number;
             /** @description How the order was placed (e.g. `checkout`, `admin`). */
             created_via: string;
+            /** @description A sample order of a new shop: read-only, every change answers 409 `E_SAMPLE_ORDER`. */
+            is_sample?: boolean;
             /** Format: date-time */
             date_paid_at?: string | null;
             /** Format: date-time */
@@ -7593,6 +7598,12 @@ export interface components {
             existing_shops: components["schemas"]["SignupExistingShop"][];
         };
         /**
+         * SampleOutcome
+         * @description The sample data of a new shop: `ready` (its products are in), `pending` (a job is finishing it) or `none` (not asked for, or removed since).
+         * @enum {string}
+         */
+        SampleOutcome: "ready" | "pending" | "none";
+        /**
          * SignupResult
          * @description A created (or replayed) self-serve shop. `handoff_url` lands the owner logged in on the shop's admin; its code is single-use and lives 120 seconds. A replay of the same `Idempotency-Key` returns the same shop with a fresh handoff and `replayed: true`.
          */
@@ -7626,6 +7637,7 @@ export interface components {
              */
             status: "active" | "pending_review";
             replayed: boolean;
+            samples: components["schemas"]["SampleOutcome"];
         };
         /**
          * ShipmentInfo
@@ -13108,6 +13120,13 @@ export interface operations {
                     /** @enum {boolean} */
                     accept_terms: true;
                     terms_version?: string | null;
+                    /**
+                     * @description Kept on the shop even without samples; skipped is null.
+                     * @enum {string|null}
+                     */
+                    shop_kind?: "fashion" | "digital" | "beauty" | "home" | "food" | "jewellery" | "handicraft" | "other" | null;
+                    /** @description Fill the shop with removable sample products and orders of its kind (`other` when the kind was skipped). Default false. */
+                    with_samples?: boolean | null;
                     /** @description The CTA that brought the visitor; unknown values are stored as null. */
                     ref?: string | null;
                     utm?: {

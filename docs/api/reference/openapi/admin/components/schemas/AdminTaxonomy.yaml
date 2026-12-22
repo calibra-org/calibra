@@ -26,6 +26,7 @@ properties:
         description: >
             Categories only: the lucide icon name (kebab-case, e.g. `gamepad-2`) the storefront shows
             for the category, or `null` for none. Absent on tags, brands and attribute terms.
+    is_sample: { type: boolean, description: "Admin categories only: a sample category nobody edited yet." }
     menu_order: { type: integer }
     used_count:
         type: [integer, "null"]

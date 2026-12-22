@@ -9,6 +9,7 @@ allOf:
     - $ref: "../../../storefront/components/schemas/CustomerBase.yaml"
     - type: object
       properties:
+          is_sample: { type: boolean, description: "A sample customer nobody edited yet." }
           user:
               anyOf:
                   - type: "null"

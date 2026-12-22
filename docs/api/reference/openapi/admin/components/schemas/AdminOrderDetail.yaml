@@ -21,7 +21,7 @@ allOf:
               description: Always null — the column is reserved for a future cart-anti-tamper check.
           source:
               type: [string, "null"]
-              description: Resolved channel that placed the order (`web`, `admin`, `api`, `import`, `checkout-block`, `checkout`, `sales_invoice`).
+              description: Resolved channel that placed the order (`web`, `admin`, `api`, `import`, `checkout-block`, `checkout`, `sales_invoice`, `sample`).
           sales_invoice:
               description: The document this order was made from and paid through; `null` for every other order.
               oneOf:

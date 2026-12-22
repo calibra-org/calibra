@@ -32,4 +32,5 @@ properties:
         enum: [active, pending_review]
         description: "`pending_review` in review mode: the storefront stays closed until an operator approves; the admin works."
     replayed: { type: boolean }
-required: [tenant, shop_url, admin_url, handoff_url, handoff_expires_at, trial_ends_at, status, replayed]
+    samples: { $ref: "../../../common/components/schemas/SampleOutcome.yaml" }
+required: [tenant, shop_url, admin_url, handoff_url, handoff_expires_at, trial_ends_at, status, replayed, samples]

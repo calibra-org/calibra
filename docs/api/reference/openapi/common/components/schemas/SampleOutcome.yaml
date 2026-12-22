@@ -1,0 +1,6 @@
+title: SampleOutcome
+type: string
+enum: [ready, pending, none]
+description: >
+    The sample data of a new shop: `ready` (its products are in), `pending` (a job is finishing it) or
+    `none` (not asked for, or removed since).

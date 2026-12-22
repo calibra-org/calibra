@@ -9,6 +9,7 @@ description: >
 type: object
 properties:
     id: { type: integer }
+    is_sample: { type: boolean, description: "An untouched sample product of a new shop: keep it out of search engines; placing an order with it is refused (`E_SAMPLE_PRODUCT`)." }
     type:
         type: string
         enum: [simple, variable, virtual, downloadable, external]

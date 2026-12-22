@@ -6,6 +6,7 @@ description: >
 type: object
 properties:
     id: { type: integer }
+    is_sample: { type: boolean, description: "A sample product nobody edited yet. The first real edit makes it the shop's own." }
     type:
         type: string
         enum: [simple, variable, virtual, downloadable, external]
