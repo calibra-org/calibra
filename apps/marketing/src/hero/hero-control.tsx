@@ -82,7 +82,7 @@ export function HeroControl({ labels }: { labels: HeroControlLabels }) {
             data-hero-control=""
             aria-label={`${action} ${labels.label}`}
             onClick={() => director.current?.toggle()}
-            className="mk-focus-ring inline-flex h-8 shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-full px-3 text-mk-caption text-muted-foreground transition-[background-color,color,scale] duration-(--mk-hover-out) ease-mk-hover active:scale-[.97] active:duration-(--mk-hover-in) disabled:cursor-default disabled:opacity-60 motion-reduce:transition-none mk-hover:bg-accent mk-hover:text-foreground mk-hover:duration-(--mk-hover-in)"
+            className="mk-focus-ring inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-mk-caption text-muted-foreground transition-[background-color,color,scale] duration-(--mk-hover-out) ease-mk-hover active:scale-[.97] active:duration-(--mk-hover-in) disabled:cursor-default disabled:opacity-60 motion-reduce:transition-none mk-hover:bg-accent mk-hover:text-foreground mk-hover:duration-(--mk-hover-in)"
         >
             <Icon className={phase === "done" ? "size-3.5 rtl:-scale-x-100" : "size-3.5"} aria-hidden="true" />
             {action}

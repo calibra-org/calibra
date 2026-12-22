@@ -437,7 +437,7 @@ function VersionRow({
                 type="button"
                 onClick={onOpen}
                 aria-label={t("open", { name })}
-                className="col-span-2 grid min-w-0 grid-cols-[2rem_minmax(0,1fr)] items-center gap-3 rounded-sm text-start outline-none focus-visible:outline-2 focus-visible:outline-ring"
+                className="col-span-2 grid min-w-0 select-text grid-cols-[2rem_minmax(0,1fr)] items-center gap-3 rounded-sm text-start outline-none focus-visible:outline-2 focus-visible:outline-ring"
             >
                 <span className="grid size-8 place-items-center overflow-hidden rounded-sm border border-border-subtle bg-inset">
                     {imageUrl === null ? (

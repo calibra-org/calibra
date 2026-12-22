@@ -91,6 +91,8 @@ The look of this panel — tokens, type scale, density, the action hierarchy and
 - **Every page header is `PageHeader`** (`#/components/PageHeader`): `title`, `subtitle`, `back`, `help`, `badges`, `overflow`, `actions` (secondary, `sm`) and the single `primaryAction` (`variant="primary" size="sm"`), last at the inline end. A workbench swaps its primary with the inspector commit instead of showing two.
 - **Text sizes are the scale** (`text-micro` 11, `text-meta` 12, `text-ui` 13, `text-body` 14, `text-heading` 16, `text-page` 18, `text-kpi` 22), not `text-sm` / `text-2xl`. Accent text is `text-link`, never `text-primary`; selection is `bg-selected`, never a ring.
 
+- **A switch or checkbox with a title is `SettingRow`** (`#/components/record/setting-row`), with the same `id` on the control as its `htmlFor`: the title is then a real `<label>`, so clicking it toggles and dragging it selects nothing. Never a bare `<span>` beside a `Switch`.
+
 ## Overlays driven by a target
 
 A dialog, sheet, alert or confirm that opens for *something* (a row being edited or deleted, a request, `"new"`) MUST mount through `OverlayTarget` from `@raayti/panel-kit`. Never write `{target ? <XDialog open … /> : null}`, never drive `open={target !== null}` while the content reads `target?.name`, and never put a `key` on an overlay root (or a wrapper around it) computed from live state.

@@ -12,6 +12,7 @@ import { DataTable } from "#/components/DataTable";
 import { EmptyState } from "#/components/empty-state";
 import { ListScopeBar, ScopeMedia } from "#/components/list-scope/list-scope-bar";
 import { PageHeader, type PageHeaderProps } from "#/components/PageHeader";
+import { SettingRow } from "#/components/record/setting-row";
 import { SubTabs } from "#/components/SubTabs";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button, IconButton } from "#/components/ui/button";
@@ -593,28 +594,44 @@ function TaxRateDialog({ open, rate, classes, defaultClassId, countries, provinc
                     </Field>
                 </div>
                 <div className="flex flex-col gap-3 sm:col-span-2">
-                    <ToggleRow label={cols.compound} description={t("compoundHelp")}>
-                        <Controller
-                            control={control}
-                            name="compound"
-                            render={({ field }) => (
-                                <Switch checked={field.value} onCheckedChange={field.onChange} aria-label={cols.compound} />
-                            )}
-                        />
-                    </ToggleRow>
-                    <ToggleRow label={cols.appliesToShipping} description={t("shippingHelp")}>
-                        <Controller
-                            control={control}
-                            name="appliesToShipping"
-                            render={({ field }) => (
-                                <Switch
-                                    checked={field.value}
-                                    onCheckedChange={field.onChange}
-                                    aria-label={cols.appliesToShipping}
-                                />
-                            )}
-                        />
-                    </ToggleRow>
+                    <SettingRow
+                        htmlFor="tax-rate-compound"
+                        label={cols.compound}
+                        hint={t("compoundHelp")}
+                        control={
+                            <Controller
+                                control={control}
+                                name="compound"
+                                render={({ field }) => (
+                                    <Switch
+                                        id="tax-rate-compound"
+                                        aria-describedby="tax-rate-compound-hint"
+                                        checked={field.value}
+                                        onCheckedChange={field.onChange}
+                                    />
+                                )}
+                            />
+                        }
+                    />
+                    <SettingRow
+                        htmlFor="tax-rate-shipping"
+                        label={cols.appliesToShipping}
+                        hint={t("shippingHelp")}
+                        control={
+                            <Controller
+                                control={control}
+                                name="appliesToShipping"
+                                render={({ field }) => (
+                                    <Switch
+                                        id="tax-rate-shipping"
+                                        aria-describedby="tax-rate-shipping-hint"
+                                        checked={field.value}
+                                        onCheckedChange={field.onChange}
+                                    />
+                                )}
+                            />
+                        }
+                    />
                 </div>
             </form>
         </Dialog>
@@ -651,18 +668,6 @@ function Field({
             ) : hint ? (
                 <p className="text-muted-foreground text-meta">{hint}</p>
             ) : null}
-        </div>
-    );
-}
-
-function ToggleRow({ label, description, children }: { label: string; description: string; children: ReactNode }) {
-    return (
-        <div className="flex items-start justify-between gap-4">
-            <div className="flex flex-col gap-0.5">
-                <span className="font-medium text-ui">{label}</span>
-                <span className="text-muted-foreground text-meta">{description}</span>
-            </div>
-            {children}
         </div>
     );
 }

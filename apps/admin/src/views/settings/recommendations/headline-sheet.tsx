@@ -7,6 +7,7 @@ import { MoneyInput } from "#/components/business/money-input";
 import { useCategorySource } from "#/components/business/taxonomy-field";
 import { LocalizedInput, useEditingLocale } from "#/components/localized";
 import { Field } from "#/components/record/field";
+import { SettingRow } from "#/components/record/setting-row";
 import { Button } from "#/components/ui/button";
 import { Switch } from "#/components/ui/switch";
 import { toast } from "#/components/ui/toast";
@@ -120,17 +121,19 @@ function HeadlineForm({ card }: { card: RecsCategoryCard }) {
                     />
                 </Field>
                 <div className="mt-6 flex flex-col gap-3 border-border border-t pt-4">
-                    <div className="flex items-start justify-between gap-3">
-                        <div className="flex min-w-0 flex-col gap-0.5">
-                            <span className="font-medium text-ui">{t("priceBand.title")}</span>
-                            <span className="text-muted-foreground text-meta">{t("priceBand.subtitle")}</span>
-                        </div>
-                        <Switch
-                            checked={band.pending}
-                            onCheckedChange={() => band.setPending(!band.pending)}
-                            aria-label={t("priceBand.switch")}
-                        />
-                    </div>
+                    <SettingRow
+                        htmlFor="recs-price-band-on"
+                        label={t("priceBand.title")}
+                        hint={t("priceBand.subtitle")}
+                        control={
+                            <Switch
+                                id="recs-price-band-on"
+                                aria-describedby="recs-price-band-on-hint"
+                                checked={band.pending}
+                                onCheckedChange={() => band.setPending(!band.pending)}
+                            />
+                        }
+                    />
                     <Field label={t("priceBand.threshold")} htmlFor="recs-price-band" hint={t("priceBand.thresholdHint")}>
                         <MoneyInput
                             id="recs-price-band"

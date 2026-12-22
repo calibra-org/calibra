@@ -4,6 +4,8 @@
  * Light only. Persian typography rules (PLAN §3.4) live in `@layer base` below.
  */
 @import "tailwindcss";
+/** What a drag may select: controls and their labels never, content always. */
+@import "../../../../packages/shared/src/styles/text-selection.css";
 
 /**
  * `rtl:` from the document direction alone (admin globals.css:9): the layout always sets `<html dir>`,

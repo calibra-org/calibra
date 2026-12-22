@@ -21,7 +21,7 @@ import { tv } from "../lib/tv";
  */
 export const buttonVariants = tv({
     base: [
-        "inline-flex items-center justify-center whitespace-nowrap rounded-md font-medium text-ui outline-none",
+        "inline-flex select-none items-center justify-center whitespace-nowrap rounded-md font-medium text-ui outline-none",
         "transition-colors duration-150 hover:duration-0 motion-reduce:transition-none",
         "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-2",
         "disabled:pointer-events-none disabled:opacity-60",

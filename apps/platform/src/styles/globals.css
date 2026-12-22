@@ -14,6 +14,8 @@
  */
 @import "../../../../packages/panel-kit/src/content-width/content-width.css";
 @import "../../../../packages/panel-kit/src/table-head.css";
+/** What a drag may select: controls and their labels never, content always. */
+@import "../../../../packages/shared/src/styles/text-selection.css";
 
 /**
  * Scan the shared `@raayti/panel-kit` source so Tailwind picks up classes used *only* inside its

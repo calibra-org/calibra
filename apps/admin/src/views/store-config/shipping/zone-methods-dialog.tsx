@@ -4,6 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { SettingRow } from "#/components/record/setting-row";
 import { StatusBadge } from "#/components/StatusBadge";
 import { Button, IconButton } from "#/components/ui/button";
 import { Dialog } from "#/components/ui/dialog";
@@ -384,13 +385,20 @@ function ZoneMethodEditor({ zoneId, row, onDone }: { zoneId: number; row: AdminS
                     </p>
                 </div>
             ) : null}
-            <div className="flex items-center justify-between gap-4 sm:col-span-2">
-                <div className="flex flex-col gap-0.5">
-                    <span className="font-medium text-ui">{t("taxable")}</span>
-                    <span className="text-muted-foreground text-meta">{t("taxableHelp")}</span>
-                </div>
-                <Switch checked={taxable} onCheckedChange={setTaxable} aria-label={t("taxable")} />
-            </div>
+            <SettingRow
+                className="sm:col-span-2"
+                htmlFor="zone-method-taxable"
+                label={t("taxable")}
+                hint={t("taxableHelp")}
+                control={
+                    <Switch
+                        id="zone-method-taxable"
+                        aria-describedby="zone-method-taxable-hint"
+                        checked={taxable}
+                        onCheckedChange={setTaxable}
+                    />
+                }
+            />
             <div className="flex justify-end gap-2 sm:col-span-2">
                 <Button type="button" variant="ghost" size="sm" onClick={onDone} disabled={update.isPending}>
                     {commonT("cancel")}

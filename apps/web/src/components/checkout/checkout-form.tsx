@@ -527,7 +527,7 @@ export function CheckoutForm({
                                                 {active &&
                                                 m.instructions &&
                                                 (m.instructions.iban || m.instructions.account_name) ? (
-                                                    <dl className="mt-3 grid gap-1.5 rounded-md bg-muted p-3 text-xs">
+                                                    <dl className="mt-3 grid cursor-text select-text gap-1.5 rounded-md bg-muted p-3 text-xs">
                                                         {m.instructions.iban ? (
                                                             <div className="flex justify-between gap-3">
                                                                 <dt className="text-muted-foreground">

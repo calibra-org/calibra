@@ -63,9 +63,9 @@ export function AddressCard({
                     </p>
                     {actions && actions.length > 0 ? <CardMenu actions={actions} label={t("actions", { label })} /> : null}
                 </div>
-                <p className="text-sm leading-7 text-foreground">{line}</p>
+                <p className="text-sm leading-7 text-foreground select-text">{line}</p>
                 {!compact ? (
-                    <ul className="space-y-1.5 text-sm text-muted-foreground">
+                    <ul className="space-y-1.5 text-sm text-muted-foreground select-text">
                         {address.postcode ? (
                             <li className="flex items-center gap-2">
                                 <Mail aria-hidden="true" className="size-4 shrink-0" />
@@ -89,7 +89,7 @@ export function AddressCard({
                         ) : null}
                     </ul>
                 ) : (
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground select-text">
                         {recipient}
                         {address.phone ? (
                             <>

@@ -373,9 +373,7 @@ export function ShopsTab() {
                     ]}
                 />
                 <details className="group border-border-subtle border-t px-4 py-3 text-muted-foreground text-xs">
-                    <summary className="cursor-pointer select-none font-medium text-muted-foreground">
-                        {t("shops.methodTitle")}
-                    </summary>
+                    <summary className="cursor-pointer font-medium text-muted-foreground">{t("shops.methodTitle")}</summary>
                     <ul className="mt-2 flex list-disc flex-col gap-1 ps-4">
                         <li>
                             {t("shops.methodDb", { count: f.number(data.method.db_tables.length) })}{" "}

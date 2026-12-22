@@ -544,7 +544,7 @@ function IconCell({
             onClick={() => onPick(name)}
             onPointerMove={highlighted ? undefined : onHover}
             className={cn(
-                "m-0.5 grid cursor-default select-none place-items-center rounded-md border border-transparent text-foreground",
+                "m-0.5 grid cursor-default place-items-center rounded-md border border-transparent text-foreground",
                 highlighted && "bg-accent text-accent-foreground",
                 selected && "border-selected-edge bg-selected text-selected-foreground",
                 focusRing && "ring-2 ring-ring",

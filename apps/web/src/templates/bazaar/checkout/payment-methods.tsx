@@ -85,7 +85,7 @@ export function PaymentMethods({
                         end: method.test_mode ? <Badge tone="warning">{t("testMode")}</Badge> : undefined,
                         description:
                             active && bank && (bank.iban || bank.account_name) ? (
-                                <dl className="mt-3 grid gap-1.5 rounded-card bg-surface p-3 text-body-sm">
+                                <dl className="mt-3 grid cursor-text select-text gap-1.5 rounded-card bg-surface p-3 text-body-sm">
                                     {bank.iban ? (
                                         <div className="flex justify-between gap-3">
                                             <dt className="text-muted-foreground">

@@ -183,7 +183,7 @@ export function DataGridCellList({ items, locale, title, variant = "tag", select
                         tabIndex={needed ? 0 : undefined}
                         aria-haspopup={needed ? "dialog" : undefined}
                         aria-expanded={needed ? open : undefined}
-                        className="relative flex w-full min-w-0 items-center gap-1 rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+                        className="relative flex w-full min-w-0 select-text items-center gap-1 rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
                         onPointerDown={(event) => {
                             pointerType.current = event.pointerType;
                             if (event.pointerType === "mouse") {

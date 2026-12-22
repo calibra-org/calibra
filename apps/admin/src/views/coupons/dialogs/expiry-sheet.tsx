@@ -4,6 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
+import { SettingRow } from "#/components/record/setting-row";
 import { Button } from "#/components/ui/button";
 import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "#/components/ui/sheet";
 import { Switch } from "#/components/ui/switch";
@@ -77,12 +78,20 @@ function ExpiryForm({ coupon }: { coupon: AdminCoupon }) {
             </SheetHeader>
             <div className="flex flex-col gap-4 p-4">
                 <p className="text-muted-foreground text-ui">{t("description")}</p>
-                <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-inset px-3 py-2">
-                    <div className="flex flex-col">
-                        <span className="font-medium text-ui">{t("neverExpires")}</span>
-                        <span className="text-muted-foreground text-meta">{t("neverExpiresHint")}</span>
-                    </div>
-                    <Switch checked={neverExpires} onCheckedChange={setNeverExpires} />
+                <div className="rounded-md border border-border bg-inset px-3 py-2">
+                    <SettingRow
+                        htmlFor="coupon-never-expires"
+                        label={t("neverExpires")}
+                        hint={t("neverExpiresHint")}
+                        control={
+                            <Switch
+                                id="coupon-never-expires"
+                                aria-describedby="coupon-never-expires-hint"
+                                checked={neverExpires}
+                                onCheckedChange={setNeverExpires}
+                            />
+                        }
+                    />
                 </div>
                 {!neverExpires && <IsoDateField label={t("date")} value={date} onChange={setDate} />}
             </div>

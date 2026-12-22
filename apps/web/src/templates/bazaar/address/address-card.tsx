@@ -73,9 +73,9 @@ export function AddressCard({
                 {address.is_default ? <Badge tone="accent">{t("default")}</Badge> : null}
                 {trailing ? <span className="ms-auto shrink-0">{trailing}</span> : null}
             </div>
-            <p className="text-body leading-7 text-foreground">{line}</p>
+            <p className="text-body leading-7 text-foreground select-text">{line}</p>
             {recipient || address.phone || (showPostcode && address.postcode) ? (
-                <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body-sm text-muted-foreground">
+                <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body-sm text-muted-foreground select-text">
                     {recipient ? (
                         <span className="inline-flex items-center gap-1.5">
                             <UserRound aria-hidden="true" className="size-4" />

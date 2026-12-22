@@ -605,7 +605,7 @@ function OptionRow({ id, option, active, current, onHover, onPick, onDrill }: Op
             onMouseDown={(event) => event.preventDefault()}
             onClick={onPick}
             className={cn(
-                "flex h-11 cursor-pointer select-none items-center gap-2.5 rounded-md px-2",
+                "flex h-11 cursor-pointer items-center gap-2.5 rounded-md px-2",
                 active && "bg-accent text-accent-foreground",
             )}
         >

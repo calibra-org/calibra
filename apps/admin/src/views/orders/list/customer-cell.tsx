@@ -32,7 +32,7 @@ export function OrderCustomerCell({ order }: { order: AdminOrder }) {
         <HoverCard>
             <HoverCardTrigger
                 render={
-                    <button type="button" className="flex w-full min-w-0 text-start">
+                    <button type="button" className="flex w-full min-w-0 select-text text-start">
                         <DataGridCellEntity
                             name={named ? display.text : null}
                             label={order.isGuest ? t("guest") : undefined}

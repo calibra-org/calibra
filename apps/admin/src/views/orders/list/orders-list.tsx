@@ -760,7 +760,7 @@ const OrderCard = memo(function OrderCard({ order, locale, onOpenPreview }: Orde
                     onOpenPreview(order);
                 }
             }}
-            className="flex w-full cursor-pointer flex-col items-start gap-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex w-full cursor-pointer select-text flex-col items-start gap-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
             <div className="flex w-full items-center justify-between">
                 <span className="font-semibold text-ui tabular-nums">#{formatOrderNumber(order.orderNumber, locale)}</span>

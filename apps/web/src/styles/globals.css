@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/** What a drag may select: controls and their labels never, content always. */
+@import "../../../../packages/shared/src/styles/text-selection.css";
 
 /* Other templates ship their own stylesheet; keep their utilities out of this one. */
 @source not "../templates";

@@ -20,7 +20,7 @@ export function Label({ className, required, optional, children, ...props }: Lab
         <label
             data-slot="label"
             className={cn(
-                "flex select-none items-center gap-2 font-medium text-ui",
+                "flex items-center gap-2 font-medium text-ui",
                 "peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
                 className,
             )}

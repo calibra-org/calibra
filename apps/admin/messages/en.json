@@ -9961,7 +9961,6 @@
             "priceBand": {
                 "title": "“Category under a price” card",
                 "subtitle": "Shoppers who viewed this category may see a card of its products under a price cap, only when the category's prices really spread and at least 6 products sit under the cap. A shopper's own spending level is never used.",
-                "switch": "Show the “category under a price” card for this category",
                 "threshold": "Price cap",
                 "thresholdHint": "Leave it empty to use this category's median price, rounded up, which follows inflation on its own.",
                 "placeholder": "Category median"

@@ -1,4 +1,6 @@
 @import "tailwindcss" source(none);
+/** What a drag may select: controls and their labels never, content always. */
+@import "../../../../../packages/shared/src/styles/text-selection.css";
 
 /*
  * Bazaar template stylesheet. Imported ONLY by `app/bazaar/[tenant]/[locale]/layout.tsx`; scans only the

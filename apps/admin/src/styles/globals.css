@@ -14,6 +14,8 @@
 @import "../../../../packages/panel-kit/src/content-width/content-width-options.css";
 /** The table header cell's band, rule and column separators behind panel-kit's `TableHead`. */
 @import "../../../../packages/panel-kit/src/table-head.css";
+/** What a drag may select: controls and their labels never, content always. */
+@import "../../../../packages/shared/src/styles/text-selection.css";
 
 /**
  * The editor frame (`RecordPage` archetype `editor`, `record-layout.ts`): the page owns the whole

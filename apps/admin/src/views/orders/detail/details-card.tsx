@@ -251,7 +251,9 @@ function MetaRow({
     return (
         <li className="flex flex-col gap-1">
             <label htmlFor={id} className="text-meta text-muted-foreground">
-                <bdi dir="ltr">{name}</bdi>
+                <bdi dir="ltr" className="select-text">
+                    {name}
+                </bdi>
             </label>
             <div className="flex items-center gap-1">
                 <Input id={id} value={value} onChange={(event) => setValue(event.target.value)} className="min-w-0 flex-1" />

@@ -4,6 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { SettingRow } from "#/components/record/setting-row";
 import { Button, IconButton } from "#/components/ui/button";
 import { Dialog } from "#/components/ui/dialog";
 import { Input } from "#/components/ui/input";
@@ -160,20 +161,20 @@ export function ZoneDialog({
                     {nameError ? <p className="text-danger text-meta">{nameError}</p> : null}
                 </div>
 
-                <div className="flex items-start justify-between gap-4">
-                    <div className="flex flex-col gap-0.5">
-                        <span className="font-medium text-ui">{t("fallback")}</span>
-                        <span className="text-muted-foreground text-meta">
-                            {zone?.is_fallback ? t("fallbackLocked") : t("fallbackHelp")}
-                        </span>
-                    </div>
-                    <Switch
-                        checked={isFallback}
-                        onCheckedChange={setIsFallback}
-                        disabled={zone?.is_fallback === true}
-                        aria-label={t("fallback")}
-                    />
-                </div>
+                <SettingRow
+                    htmlFor="zone-fallback"
+                    label={t("fallback")}
+                    hint={zone?.is_fallback ? t("fallbackLocked") : t("fallbackHelp")}
+                    control={
+                        <Switch
+                            id="zone-fallback"
+                            aria-describedby="zone-fallback-hint"
+                            checked={isFallback}
+                            onCheckedChange={setIsFallback}
+                            disabled={zone?.is_fallback === true}
+                        />
+                    }
+                />
 
                 <div className="flex flex-col gap-2">
                     <span className="font-medium text-ui">{t("table.locations")}</span>

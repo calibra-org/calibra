@@ -123,11 +123,13 @@ function MediaSettingsForm({ data }: { data: AdminMediaSettings }) {
                     <CardTitle>{t("uploads")}</CardTitle>
                 </CardHeader>
                 <CardContent className="divide-y pt-2">
-                    <SettingRow title={t("organizeByDate")} help={t("organizeHelp")}>
+                    <SettingRow title={t("organizeByDate")} help={t("organizeHelp")} htmlFor="organizeByDate">
                         <Controller
                             control={control}
                             name="organizeByDate"
-                            render={({ field }) => <Switch checked={field.value} onCheckedChange={field.onChange} />}
+                            render={({ field }) => (
+                                <Switch id="organizeByDate" checked={field.value} onCheckedChange={field.onChange} />
+                            )}
                         />
                     </SettingRow>
                     <SettingRow title={t("maxUpload")} help={t("maxUploadHelp")} htmlFor="maxUploadMb">

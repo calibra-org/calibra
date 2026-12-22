@@ -142,7 +142,7 @@ export function SegmentedControlItem({ className, children, ...props }: Segmente
         <BaseRadio.Root
             data-slot="segmented-control-item"
             className={cn(
-                "inline-flex min-w-0 shrink-0 cursor-pointer select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-[5px] font-medium text-muted-foreground text-ui outline-none",
+                "inline-flex min-w-0 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[5px] font-medium text-muted-foreground text-ui outline-none",
                 "transition-[color,background-color,box-shadow] duration-(--duration-fast) ease-out motion-reduce:transition-none",
                 "not-data-[checked]:hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
                 "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",

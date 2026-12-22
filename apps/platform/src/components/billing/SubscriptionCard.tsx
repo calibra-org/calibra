@@ -209,6 +209,7 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
 
 /** The one conversational control here: flips settle for 1.2s before a single PATCH. */
 function AutoInvoiceSwitch({ tenantId, sub }: { tenantId: number; sub: Subscription }) {
+    const t = useTranslations("Subscriptions");
     const update = useUpdateSubscription(tenantId);
     const settle = useSettleMutation({
         committedValue: sub.auto_invoice,
@@ -216,6 +217,7 @@ function AutoInvoiceSwitch({ tenantId, sub }: { tenantId: number; sub: Subscript
     });
     return (
         <Switch
+            aria-label={t("autoInvoice")}
             checked={settle.pending}
             disabled={sub.status === "canceled"}
             onCheckedChange={(next) => settle.setPending(next)}

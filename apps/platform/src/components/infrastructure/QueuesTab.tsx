@@ -251,7 +251,7 @@ function WorkersPanel({ data, report, now }: { data: InfraQueuesDetail; report: 
                 </ul>
                 {report.stopped.length > 0 && newest && oldest ? (
                     <details className="group border-border-subtle border-t text-muted-foreground text-xs">
-                        <summary className="cursor-pointer select-none px-4 py-2.5 hover:text-foreground">
+                        <summary className="cursor-pointer px-4 py-2.5 hover:text-foreground">
                             {t("workers.stopped", {
                                 count: report.stopped.length,
                                 newest: f.ago(newest.last_seen_at, now),

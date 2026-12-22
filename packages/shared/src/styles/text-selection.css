@@ -1,0 +1,50 @@
+/*
+ * What a drag or a double-click may select, for every Raayti front end. Each app imports this file from
+ * its stylesheet, right after `tailwindcss`; `text-selection.test.ts` checks that they all do.
+ *
+ * - Chrome never selects: a control, the label that names it, navigation, a popup list, a table header.
+ *   Selecting it is always an accident (a double-click on a stepper, a drag that starts on a switch's
+ *   title), and browsers disagree on the default even for `<button>`.
+ * - Content always does: names, numbers, prices, addresses, hints, errors. Nothing here touches it, so
+ *   people can copy it, translate it or have it read out.
+ * - Fields always do, even inside a `<label>` or a toolbar.
+ *
+ * The match is by element and role, never by class, so a new control is right with no work. Two cases
+ * need a utility, which wins because these rules sit in `base`:
+ * - a link drawn as a control (a button, chip or tab that is an `<a>`): `select-none`, once, in the
+ *   shared recipe that draws it (`buttonVariants`, `buttonClasses`, `pressable`);
+ * - data worth copying inside a control (an IBAN in a radio card's `<label>`, a phone in a cell that is
+ *   a button): `select-text` on that data.
+ */
+@layer base {
+    button,
+    summary,
+    label,
+    legend,
+    nav,
+    input:is([type="button"], [type="submit"], [type="reset"]),
+    [role="button"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="slider"],
+    [role="separator"],
+    [role="tablist"],
+    [role="toolbar"],
+    [role="menu"],
+    [role="menubar"],
+    [role="listbox"],
+    [role="option"],
+    [role="treeitem"],
+    [data-slot="table-head"] {
+        -webkit-user-select: none;
+        user-select: none;
+    }
+
+    input:not([type="button"], [type="submit"], [type="reset"]),
+    textarea,
+    [contenteditable]:not([contenteditable="false"]) {
+        -webkit-user-select: text;
+        user-select: text;
+    }
+}
