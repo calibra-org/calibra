@@ -35,8 +35,8 @@ import {
     Landmark,
     Lock,
     Mail,
+    Package,
     Pencil,
-    Printer,
     Quote,
     RotateCcw,
     ShieldAlert,
@@ -54,6 +54,7 @@ import { useDeleteOrder, useOrder, useResendConfirmation } from "#/lib/queries/o
 import { useShippingCarriers } from "#/lib/queries/shipping";
 import { routes } from "#/lib/routes";
 import type { AdminOrder } from "#/lib/types";
+import { orderPdfSheet } from "#/views/orders/pdf/sheet-definition";
 import { useReportMenuItem } from "#/views/support/report-problem";
 
 import {
@@ -194,10 +195,6 @@ function isTyping(target: EventTarget | null): boolean {
     );
 }
 
-function printUrl(locale: Locale, orderId: number, kind: "invoice" | "packing-slip"): string {
-    return `${locale === "fa" ? "" : `/${locale}`}/orders/${orderId}/${kind}?print=1`;
-}
-
 /**
  * One order, to act on rather than to edit (§3): the header names the order and offers the next step
  * for its state as the one primary (from {@link orderActions}, never a free status picker), the main
@@ -212,6 +209,7 @@ function OrderRecord({ order }: { order: AdminOrder }) {
     const copy = useCopyToClipboard();
     const resend = useResendConfirmation();
     const deleteOrder = useDeleteOrder();
+    const openPdf = orderPdfSheet.useOpen();
     const channel = useChannelLabel();
     const { data: carriers = [] } = useShippingCarriers();
 
@@ -234,7 +232,8 @@ function OrderRecord({ order }: { order: AdminOrder }) {
             const mod = event.metaKey || event.ctrlKey;
             if (mod && event.key.toLowerCase() === "p") {
                 event.preventDefault();
-                window.open(printUrl(locale, order.id, event.shiftKey ? "packing-slip" : "invoice"), "_blank");
+                if (document.querySelector("[role=dialog],[role=alertdialog]") !== null) return;
+                openPdf({ ids: [order.id], document: event.shiftKey ? "packing-slip" : "invoice" });
                 return;
             }
             if (mod && event.key.toLowerCase() === "s") {
@@ -252,7 +251,7 @@ function OrderRecord({ order }: { order: AdminOrder }) {
         };
         window.addEventListener("keydown", onKeyDown);
         return () => window.removeEventListener("keydown", onKeyDown);
-    }, [locale, order.id]);
+    }, [openPdf, order.id]);
 
     const actionLabel = (action: OrderActionId) => t(`actions.${action}`);
     const menuItem = (action: OrderActionId, separatorBefore = false): RecordMenuItem => {
@@ -311,20 +310,18 @@ function OrderRecord({ order }: { order: AdminOrder }) {
         },
     ];
 
-    const printItems: RecordMenuItem[] = [
+    const pdfItems: RecordMenuItem[] = [
         {
             id: "invoice",
             label: t("actions.invoice"),
-            icon: <Printer aria-hidden="true" />,
-            href: printUrl(locale, order.id, "invoice"),
-            external: true,
+            icon: <FileText aria-hidden="true" />,
+            onSelect: () => openPdf({ ids: [order.id], document: "invoice" }),
         },
         {
             id: "packing-slip",
             label: t("actions.packingSlip"),
-            icon: <FileText aria-hidden="true" />,
-            href: printUrl(locale, order.id, "packing-slip"),
-            external: true,
+            icon: <Package aria-hidden="true" />,
+            onSelect: () => openPdf({ ids: [order.id], document: "packing-slip" }),
         },
     ];
 
@@ -383,6 +380,7 @@ function OrderRecord({ order }: { order: AdminOrder }) {
 
     return (
         <LeaveGuardBoundary guard={guard}>
+            <orderPdfSheet.Host />
             <RecordPage
                 archetype="split"
                 header={{
@@ -401,8 +399,8 @@ function OrderRecord({ order }: { order: AdminOrder }) {
                         </>
                     ),
                     subtitle: <span data-testid="order-meta">{meta}</span>,
-                    overflow: <RecordOverflowMenu items={overflow} folded={printItems} />,
-                    actions: <PrintMenu items={printItems} label={t("actions.print")} />,
+                    overflow: <RecordOverflowMenu items={overflow} folded={pdfItems} />,
+                    actions: <PdfMenu items={pdfItems} label={t("actions.print")} />,
                     primaryAction,
                 }}
                 banner={banners.length > 0 ? <div className="flex flex-col gap-2">{banners}</div> : undefined}
@@ -501,14 +499,14 @@ function PrimaryAction({ action, label, onClick }: { action: OrderActionId; labe
     );
 }
 
-/** «چاپ» as an outline menu: the invoice (Mod+P) and the packing slip (Mod+Shift+P), each in a new tab. */
-function PrintMenu({ items, label }: { items: RecordMenuItem[]; label: string }) {
+/** «خروجی PDF» as an outline menu: the invoice (Mod+P) and the packing slip (Mod+Shift+P), each in the PDF sheet. */
+function PdfMenu({ items, label }: { items: RecordMenuItem[]; label: string }) {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger
                 render={(props) => (
                     <Button {...props} type="button" variant="outline" size="sm">
-                        <Printer aria-hidden="true" />
+                        <FileText aria-hidden="true" />
                         {label}
                         <ChevronDown aria-hidden="true" className="text-muted-foreground" />
                     </Button>
@@ -516,14 +514,7 @@ function PrintMenu({ items, label }: { items: RecordMenuItem[]; label: string })
             />
             <DropdownMenuContent align="end" className="w-max">
                 {items.map((item, index) => (
-                    <DropdownMenuItem
-                        key={item.id}
-                        render={(props) => (
-                            <a {...props} href={item.href} target="_blank" rel="noreferrer">
-                                {props.children}
-                            </a>
-                        )}
-                    >
+                    <DropdownMenuItem key={item.id} onClick={item.onSelect}>
                         {item.icon}
                         <span className="min-w-0 flex-1 whitespace-nowrap">{item.label}</span>
                         <DropdownMenuShortcut keys={index === 0 ? "Mod+P" : "Mod+Shift+P"} />

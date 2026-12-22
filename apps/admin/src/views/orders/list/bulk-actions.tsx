@@ -1,6 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import type { Locale } from "@raayti/shared/i18n";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import {
@@ -15,11 +16,13 @@ import { Button } from "#/components/ui/button";
 import { DataTableBulkBar } from "#/components/ui/data-grid";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#/components/ui/dropdown-menu";
 import { toast } from "#/components/ui/toast";
-import { Mail, Printer, Trash2, Wand2 } from "#/icons";
+import { FileText, Mail, Trash2, Wand2 } from "#/icons";
 import { runBatched } from "#/lib/bulk/run-batched";
+import { formatNumber } from "#/lib/format";
 import { useBulkUpdateOrders, useResendConfirmation } from "#/lib/queries/orders";
-import { routes } from "#/lib/routes";
 import type { OrderStatus } from "#/lib/types";
+import { ORDER_PDF_MAX_ORDERS } from "#/views/orders/pdf/handle";
+import { orderPdfSheet } from "#/views/orders/pdf/sheet-definition";
 
 const BULK_STATUS_TARGETS: OrderStatus[] = ["processing", "completed", "on_hold", "cancelled"];
 
@@ -31,12 +34,16 @@ interface BulkActionsProps {
 /**
  * Floating bulk-action pill rendered when ≥1 row is selected. Status changes batch through one
  * `POST /orders/{id}/status` per row inside the mutation (the state machine validates each), the
- * trash action goes through `POST /orders/batch` in one shot. Print opens one invoice tab per row.
+ * trash action goes through `POST /orders/batch` in one shot. The PDF action
+ * opens one file of every selected order in the `orders.pdf` sheet.
  * Resend has no batch endpoint, so it loops the per-row `resend-confirmation` call with bounded
  * concurrency behind a live progress toast that ends in a queued / failed summary.
  */
 export function BulkActions({ selectedIds, onClear }: BulkActionsProps) {
     const t = useTranslations("Orders.list");
+    const pdfT = useTranslations("Orders.pdf");
+    const locale = useLocale() as Locale;
+    const openPdf = orderPdfSheet.useOpen();
     const statusT = useTranslations("OrderStatus");
     const ids = Array.from(selectedIds, (raw) => Number(raw)).filter((n) => Number.isFinite(n));
     const [confirmTrash, setConfirmTrash] = useState(false);
@@ -92,10 +99,17 @@ export function BulkActions({ selectedIds, onClear }: BulkActionsProps) {
         }
     };
 
-    const printAll = () => {
-        for (const id of ids) {
-            window.open(routes.orders.invoice.generate({ id }, { print: 1 }), "_blank");
+    const exportPdf = () => {
+        if (ids.length > ORDER_PDF_MAX_ORDERS) {
+            toast.add({
+                title: pdfT("tooMany", { label: formatNumber(ORDER_PDF_MAX_ORDERS, locale) }),
+                description: pdfT("tooManyHint"),
+                timeout: 5000,
+                data: { tone: "warning" },
+            });
+            return;
         }
+        openPdf({ ids, document: "invoice" });
     };
 
     return (
@@ -132,9 +146,9 @@ export function BulkActions({ selectedIds, onClear }: BulkActionsProps) {
                     variant="ghost"
                     size="sm"
                     className="h-7 gap-1.5 px-2 text-background hover:bg-background/10 hover:text-background"
-                    onClick={printAll}
+                    onClick={exportPdf}
                 >
-                    <Printer className="size-3.5" aria-hidden="true" />
+                    <FileText className="size-3.5" aria-hidden="true" />
                     {t("bulk.print")}
                 </Button>
                 <Button

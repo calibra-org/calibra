@@ -48,6 +48,7 @@ function stub(): () => ReactNode {
 }
 
 vi.mock("#/views/orders/list/quick-preview-drawer", () => ({ QuickPreviewDrawer: stub() }));
+vi.mock("#/views/orders/pdf/order-pdf-sheet", () => ({ OrderPdfSheet: stub() }));
 vi.mock("#/views/products/_taxonomy-shared/taxonomy-detail-sheet", () => ({ TaxonomyDetailSheet: stub() }));
 vi.mock("#/views/customers/list/new-customer-sheet", () => ({ NewCustomerSheet: stub() }));
 vi.mock("#/views/marketing/deals/deal-sheet", () => ({ DealSheet: stub() }));

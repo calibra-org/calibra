@@ -71,7 +71,6 @@ const { SmsPreview } = await import("./send/send-sheet");
 const { InvoiceSettings } = await import("#/views/settings/invoices/invoice-settings");
 const { useInvoiceEditor } = await import("./editor/use-invoice-editor");
 const { emptyInvoiceForm } = await import("./editor/sales-invoice-form");
-const { InvoiceView } = await import("#/views/orders/print/invoice-view");
 
 let root: Root;
 let host: HTMLDivElement;
@@ -159,38 +158,5 @@ describe("the invoice settings", () => {
         expect(field()?.matches(":disabled")).toBe(true);
         await render(<InvoiceSettings />, { role: "admin" });
         expect(field()?.matches(":disabled")).toBe(false);
-    });
-});
-
-describe("printing the order of a sales invoice", () => {
-    it("asks for the document's PDF and never draws a second invoice", async () => {
-        const fetched = vi.fn(
-            async (_url: string) => new Response(JSON.stringify({ errors: [{ message: "بعداً" }] }), { status: 503 }),
-        );
-        vi.stubGlobal("fetch", fetched);
-        const address = { first_name: "", last_name: "", address_line_1: "", city: "", country: "IR", postcode: "", phone: "" };
-        api.get.mockResolvedValue({
-            data: {
-                id: 1,
-                order_number: 1240,
-                status: "processing",
-                payment_status: "paid",
-                sales_invoice: { id: 9, number: 1007, kind: "invoice" },
-                created_at: "2026-12-20T10:00:00.000Z",
-                payment: {},
-                totals: {},
-                line_items: [],
-                shipping_lines: [],
-                fee_lines: [],
-                coupon_lines: [],
-                tax_lines: [],
-                billing_address: address,
-                shipping_address: address,
-            },
-        });
-        await render(<InvoiceView orderId={1} autoPrint={false} />);
-        expect(fetched.mock.calls[0]?.[0]).toContain("sales-invoices/9/pdf");
-        expect(host.querySelector('[data-testid="print-document-failed"]')?.textContent).toContain("بعداً");
-        expect(host.querySelector("article")).toBeNull();
     });
 });

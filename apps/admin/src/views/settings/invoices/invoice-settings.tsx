@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useMemo, useState } from "react";
 
 import { MediaFieldPreview } from "#/components/media-picker";
+import { LayoutThumb } from "#/components/pdf-export/layout-thumb";
 import { Field, FieldGrid } from "#/components/record/field";
 import { RecordBanner } from "#/components/record/next-step";
 import { RecordCard } from "#/components/record/record-card";
@@ -26,7 +27,6 @@ import {
 } from "#/lib/queries/sales-invoices";
 import { useRefusal } from "#/lib/shop/shop-context";
 import { ValidityField } from "#/views/sales-invoices/editor/side-cards";
-import { TemplateThumb } from "#/views/sales-invoices/shared/template-thumb";
 
 import { useSettingsSave } from "../settings-save";
 
@@ -63,7 +63,7 @@ const MAX_LENGTH: Record<SellerField, number> = {
 
 function InvoiceSettingsForm({ data }: { data: SalesInvoiceSettings }) {
     const t = useTranslations("SalesInvoices.settings");
-    const exportT = useTranslations("SalesInvoices.export");
+    const exportT = useTranslations("PdfExport");
     const rolesT = useTranslations("Roles");
     const refusal = useRefusal("settings.manage");
     const locked = refusal !== null;
@@ -175,7 +175,7 @@ function InvoiceSettingsForm({ data }: { data: SalesInvoiceSettings }) {
                         {SALES_INVOICE_PDF_TEMPLATES.map((key) => (
                             <RadioCard key={key} value={key} className="items-center gap-3 p-2.5">
                                 <span className="w-24 shrink-0">
-                                    <TemplateThumb template={key} />
+                                    <LayoutThumb layout={key} />
                                 </span>
                                 <span className="flex min-w-0 flex-col gap-0.5">
                                     <span className="font-medium text-foreground text-ui">

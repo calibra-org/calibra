@@ -1,8 +1,10 @@
-import type { SalesInvoicePdfTemplate } from "#/lib/queries/sales-invoices";
+/** What a printed page looks like: the two invoice layouts, or the packing slip. */
+export type PdfLayout = "modern" | "official" | "packing_slip";
 
-/** A miniature of each layout, drawn from tokens: a portrait page with colour, or the landscape ruled form. */
-export function TemplateThumb({ template }: { template: SalesInvoicePdfTemplate }) {
-    if (template === "official") {
+/** A miniature of each layout, drawn from tokens: a portrait page with colour, the landscape ruled form, the picking list. */
+export function LayoutThumb({ layout }: { layout: PdfLayout }) {
+    if (layout === "packing_slip") return <PackingSlipThumb />;
+    if (layout === "official") {
         return (
             <span aria-hidden="true" className="flex h-20 items-center justify-center rounded-md bg-inset">
                 <span className="flex h-14 w-20 flex-col gap-0.5 border border-border-strong bg-card p-1">
@@ -39,6 +41,31 @@ export function TemplateThumb({ template }: { template: SalesInvoicePdfTemplate 
                     <span className="h-0.5 bg-border" />
                 </span>
                 <span className="ms-auto me-1 h-1.5 w-5 rounded-xs bg-primary" />
+            </span>
+        </span>
+    );
+}
+
+function PackingSlipThumb() {
+    return (
+        <span aria-hidden="true" className="flex h-20 items-center justify-center rounded-md bg-inset">
+            <span className="flex h-16 w-12 flex-col gap-1 rounded-xs bg-card p-1 shadow-xs ring-1 ring-border">
+                <span className="flex items-center justify-between">
+                    <span className="h-1 w-3.5 rounded-full bg-muted-foreground" />
+                    <span className="flex h-2 gap-px">
+                        {["w-px", "w-0.5", "w-px", "w-px", "w-0.5", "w-px"].map((width, bar) => (
+                            <span key={bar} className={`${width} bg-muted-foreground`} />
+                        ))}
+                    </span>
+                </span>
+                <span className="h-3 border border-border-strong" />
+                {[0, 1, 2].map((row) => (
+                    <span key={row} className="flex items-center gap-1">
+                        <span className="size-1.5 border border-border-strong" />
+                        <span className="h-0.5 flex-1 bg-border-strong" />
+                        <span className="size-1 bg-muted-foreground" />
+                    </span>
+                ))}
             </span>
         </span>
     );

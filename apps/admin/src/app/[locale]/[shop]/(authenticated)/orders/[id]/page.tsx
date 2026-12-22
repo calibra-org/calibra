@@ -21,6 +21,8 @@ export default async function OrderDetailPage({ params }: PageProps) {
         <ClientMessages
             namespaces={[
                 "Orders.record",
+                "Orders.pdf",
+                "PdfExport",
                 "Orders.detail.addressForm",
                 "Orders.list.riskFlags",
                 "Orders.new.address",

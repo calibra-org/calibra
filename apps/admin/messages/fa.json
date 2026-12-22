@@ -3859,8 +3859,8 @@
                 "quickPreview": "پیش‌نمایش سریع",
                 "markShipped": "ثبت ارسال",
                 "resendConfirmation": "ارسال مجدد ایمیل تأیید",
-                "printInvoice": "چاپ فاکتور",
-                "printPackingSlip": "چاپ برگه ارسال",
+                "printInvoice": "فاکتور PDF",
+                "printPackingSlip": "برگهٔ بسته‌بندی PDF",
                 "copyLink": "کپی پیوند",
                 "copyNumber": "کپی شماره",
                 "trash": "انتقال به حذف‌شده‌ها"
@@ -3889,7 +3889,7 @@
             "clearSelection": "لغو انتخاب",
             "bulk": {
                 "status": "تغییر وضعیت",
-                "print": "چاپ فاکتورها",
+                "print": "خروجی PDF",
                 "resendConfirmation": "ارسال مجدد ایمیل",
                 "trash": "حذف"
             },
@@ -4370,33 +4370,6 @@
                 "noPayment": "روش پرداخت را انتخاب کنید"
             }
         },
-        "print": {
-            "invoice": "فاکتور",
-            "packingSlip": "برگه ارسال",
-            "issuedAt": "تاریخ صدور",
-            "orderNumber": "شماره سفارش",
-            "billTo": "صورتحساب به",
-            "shipTo": "ارسال به",
-            "item": "کالا",
-            "quantity": "تعداد",
-            "unit": "قیمت واحد",
-            "total": "مبلغ",
-            "subtotal": "جمع کالاها",
-            "shipping": "هزینه ارسال",
-            "tax": "مالیات",
-            "discount": "تخفیف",
-            "grandTotal": "مبلغ نهایی",
-            "thankYou": "از خرید شما متشکریم.",
-            "print": "چاپ",
-            "backToOrder": "بازگشت به سفارش",
-            "deliverySlot": "زمان ارسال",
-            "paymentMethod": "پرداخت",
-            "shippingMethod": "روش ارسال",
-            "codDue": "پرداخت در محل؛ {amount} هنگام تحویل دریافت می‌شود",
-            "customerNote": "یادداشت مشتری",
-            "barcodeLabel": "بارکد سفارش {number}",
-            "documentFailed": "PDF فاکتور آماده نشد. چند لحظه بعد دوباره تلاش کنید."
-        },
         "markPaid": {
             "action": "تأیید دریافت وجه",
             "title": "تأیید دریافت وجه سفارش {number}",
@@ -4482,7 +4455,7 @@
                 "shortcuts": "میان‌برهای صفحه‌کلید",
                 "unlock": "باز کردن قفل",
                 "trash": "انتقال به زباله‌دان",
-                "print": "چاپ",
+                "print": "خروجی PDF",
                 "invoice": "فاکتور",
                 "packingSlip": "برگهٔ بسته‌بندی",
                 "saveItems": "ذخیرهٔ اقلام"
@@ -4841,12 +4814,35 @@
             "keyboard": {
                 "title": "میان‌برهای صفحهٔ سفارش",
                 "focusNote": "نوشتن یادداشت",
-                "printInvoice": "چاپ فاکتور",
-                "printPacking": "چاپ برگهٔ بسته‌بندی",
+                "printInvoice": "فاکتور PDF",
+                "printPacking": "برگهٔ بسته‌بندی PDF",
                 "saveItems": "ذخیرهٔ اقلام (در حالت ویرایش)",
                 "submitNote": "ثبت یادداشت",
                 "openHelp": "نمایش این راهنما"
             }
+        },
+        "pdf": {
+            "title": "خروجی PDF",
+            "order": "سفارش {number}",
+            "orders": "{label} سفارش در یک فایل",
+            "document": "سند",
+            "choices": {
+                "modern": {
+                    "name": "فاکتور مدرن",
+                    "hint": "با رنگ و لوگوی فروشگاه؛ برای فرستادن به مشتری."
+                },
+                "official": {
+                    "name": "فاکتور رسمی",
+                    "hint": "فرم استاندارد صورتحساب فروش کالا و خدمات؛ سیاه‌وسفید و افقی."
+                },
+                "packing_slip": {
+                    "name": "برگهٔ بسته‌بندی",
+                    "hint": "گیرنده، بارکد سفارش و فهرست اقلام با جای تیک؛ بدون قیمت."
+                }
+            },
+            "fromSalesInvoice": "این سفارش با فاکتور {number} پرداخت شده و همان سند چاپ می‌شود.",
+            "tooMany": "هر فایل حداکثر {label} سفارش جا دارد",
+            "tooManyHint": "تعداد کمتری را انتخاب کنید."
         }
     },
     "OrderStatus": {
@@ -7582,7 +7578,7 @@
         "steps": {
             "previewOrder": "پیش‌نمایش سریع",
             "openOrder": "باز کردن صفحهٔ سفارش",
-            "printInvoice": "چاپ فاکتور",
+            "printInvoice": "خروجی PDF سفارش",
             "resendConfirmation": "ارسال دوبارهٔ ایمیل تأیید",
             "resendQueued": "ایمیل تأیید در صف ارسال قرار گرفت",
             "openProduct": "باز کردن محصول",
@@ -11853,10 +11849,6 @@
                 "pageOf": "صفحه {page} از {lastPage}"
             }
         },
-        "pdf": {
-            "failed": "PDF آماده نشد",
-            "failedHint": "چند لحظه بعد دوباره تلاش کنید."
-        },
         "editor": {
             "newTitle": "فاکتور جدید",
             "back": "فاکتورها",
@@ -12270,41 +12262,43 @@
             "saveError": "تنظیمات ذخیره نشد",
             "pdfTitle": "قالب PDF",
             "pdfHint": "مشتری با این قالب دانلود می‌کند؛ هنگام خروجی گرفتن هم اول همین انتخاب می‌شود."
-        },
-        "export": {
-            "title": "خروجی PDF",
-            "template": "قالب",
-            "templates": {
-                "modern": {
-                    "name": "مدرن",
-                    "hint": "با رنگ و لوگوی فروشگاه؛ برای فرستادن به مشتری."
-                },
-                "official": {
-                    "name": "رسمی",
-                    "hint": "فرم استاندارد صورتحساب فروش کالا و خدمات؛ سیاه‌وسفید و افقی."
-                }
-            },
-            "default": "پیش‌فرض",
-            "defaultHint": "قالب پیش‌فرض فروشگاه را در <link>تنظیمات فاکتور</link> عوض کنید.",
-            "previewTitle": "پیش‌نمایش قالب {template}",
-            "loading": "در حال ساختن PDF…",
-            "retry": "تلاش دوباره",
-            "noViewer": "پیش‌نمایش در این مرورگر باز نشد.",
-            "openFile": "باز کردن فایل",
-            "openTab": "باز کردن در زبانهٔ تازه",
-            "print": "چاپ",
-            "download": "دانلود PDF",
-            "viewer": {
-                "toolbar": "ابزار پیش‌نمایش",
-                "page": "صفحهٔ {page} از {pages}",
-                "zoomIn": "بزرگ‌تر",
-                "zoomOut": "کوچک‌تر",
-                "actualSize": "اندازهٔ واقعی",
-                "fitWidth": "هم‌عرض صفحه",
-                "fitPage": "کل صفحه",
-                "fullscreen": "تمام‌صفحه",
-                "exitFullscreen": "خروج از تمام‌صفحه"
-            }
         }
+    },
+    "PdfExport": {
+        "title": "خروجی PDF",
+        "template": "قالب",
+        "templates": {
+            "modern": {
+                "name": "مدرن",
+                "hint": "با رنگ و لوگوی فروشگاه؛ برای فرستادن به مشتری."
+            },
+            "official": {
+                "name": "رسمی",
+                "hint": "فرم استاندارد صورتحساب فروش کالا و خدمات؛ سیاه‌وسفید و افقی."
+            }
+        },
+        "default": "پیش‌فرض",
+        "defaultHint": "قالب پیش‌فرض فروشگاه را در <link>تنظیمات فاکتور</link> عوض کنید.",
+        "previewTitle": "پیش‌نمایش قالب {template}",
+        "loading": "در حال ساختن PDF…",
+        "retry": "تلاش دوباره",
+        "noViewer": "پیش‌نمایش در این مرورگر باز نشد.",
+        "openFile": "باز کردن فایل",
+        "openTab": "باز کردن در زبانهٔ تازه",
+        "print": "چاپ",
+        "download": "دانلود PDF",
+        "viewer": {
+            "toolbar": "ابزار پیش‌نمایش",
+            "page": "صفحهٔ {page} از {pages}",
+            "zoomIn": "بزرگ‌تر",
+            "zoomOut": "کوچک‌تر",
+            "actualSize": "اندازهٔ واقعی",
+            "fitWidth": "هم‌عرض صفحه",
+            "fitPage": "کل صفحه",
+            "fullscreen": "تمام‌صفحه",
+            "exitFullscreen": "خروج از تمام‌صفحه"
+        },
+        "failed": "PDF آماده نشد",
+        "failedHint": "چند لحظه بعد دوباره تلاش کنید."
     }
 }

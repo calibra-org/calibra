@@ -9,6 +9,7 @@ import { type SdkAdminOrderListRow, toAdminOrderDetail, toAdminOrderListRow } fr
 import type { OrderExportRow } from "#/lib/order-exports/api";
 import { adminProxyUrl, apiGet, apiMutate } from "#/lib/queries/api-client";
 import { useListQuery } from "#/lib/queries/list-query";
+import type { SalesInvoicePdfTemplate } from "#/lib/queries/sales-invoices";
 import { useShopSlug } from "#/lib/shop/shop-context";
 import { tableViewQueryToSdkQuery } from "#/lib/table-view/to-sdk-query";
 import type { TableViewFilter, TableViewQuery } from "#/lib/table-view/types";
@@ -206,6 +207,15 @@ export function useOrder(id: number) {
         select: (payload) => toAdminOrderDetail(payload.data),
         enabled: id > 0,
     });
+}
+
+/**
+ * One PDF of the orders, in the order given: the packing slip, or the invoice in one of its layouts. An
+ * order paid through a sales invoice prints that document (the API decides).
+ */
+export function orderPdfUrl(ids: readonly number[], layout: SalesInvoicePdfTemplate | "packing_slip", shop?: string): string {
+    const query = layout === "packing_slip" ? { document: "packing_slip" } : { document: "invoice", template: layout };
+    return adminProxyUrl("orders/pdf", { ids: ids.join(","), ...query }, shop);
 }
 
 export interface OrderStatusTransitionInput {

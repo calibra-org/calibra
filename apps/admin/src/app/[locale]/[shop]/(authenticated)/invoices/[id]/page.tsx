@@ -23,7 +23,7 @@ export default async function SalesInvoicePage({ params }: PageProps) {
     requireCapability(await shopCapabilities(locale, shop), "sales_invoices.manage");
     if (!/^[1-9]\d*$/.test(id)) notFound();
     return (
-        <ClientMessages namespaces={["SalesInvoices", "ProductPicker", "Orders.new.address", "Orders.new.customer"]}>
+        <ClientMessages namespaces={["SalesInvoices", "PdfExport", "ProductPicker", "Orders.new.address", "Orders.new.customer"]}>
             <InvoiceDetail id={Number(id)} />
         </ClientMessages>
     );

@@ -268,7 +268,7 @@ Each grid's columns mapped to a kind (the audit of 2026-12-02 against `f4aae1c3`
 | **Order line items** HR `views/orders/detail/items-card.tsx` | **item** → Entity with a 40px thumb, name over the muted «مشکی · ۲۵۶GB · SKU» · **qty** → muted «×۲» · **price** → Amount (400) · **total** → Amount (500) | none |
 | **Small tables** (collection editor, zone methods, delivery slots, bulk deal sheet) | products → Entity with a 28px thumb · money → Amount · wizard previews (export `step-review`, import `step-mapping`) unchanged | — |
 
-**Out of scope:** the invoice and packing-slip print views, and the console (`apps/platform`). The console must render unchanged: every change above lives in `apps/admin`, or in an opt-in panel-kit prop with a console fallback (§2.4.8).
+**Out of scope:** the console (`apps/platform`). The console must render unchanged: every change above lives in `apps/admin`, or in an opt-in panel-kit prop with a console fallback (§2.4.8).
 
 ## Usage
 

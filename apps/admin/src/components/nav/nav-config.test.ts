@@ -78,7 +78,7 @@ function pageExists(href: string): boolean {
  * page is reached only from the trial-ended banner (PLAN 8.6), and the notifications page from the
  * top bar's bell.
  */
-const HIDDEN_ROUTES = new Set(["/notifications", "/orders/42/invoice", "/orders/42/packing-slip", "/subscription"]);
+const HIDDEN_ROUTES = new Set(["/notifications", "/subscription"]);
 
 /** Every link whose longest matching prefix ties for the best, to prove the winner is unique. */
 function bestMatches(pathname: string): string[] {

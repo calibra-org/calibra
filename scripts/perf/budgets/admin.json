@@ -34,8 +34,6 @@
         "/[locale]/[shop]/notifications": 503.9,
         "/[locale]/[shop]/orders": 545.3,
         "/[locale]/[shop]/orders/[id]": 527.8,
-        "/[locale]/[shop]/orders/[id]/invoice": 405.3,
-        "/[locale]/[shop]/orders/[id]/packing-slip": 406.3,
         "/[locale]/[shop]/orders/new": 494.9,
         "/[locale]/[shop]/pages": 539.8,
         "/[locale]/[shop]/pages/[id]": 466.8,

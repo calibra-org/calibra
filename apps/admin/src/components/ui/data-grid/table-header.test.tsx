@@ -251,10 +251,9 @@ describe("the simple DataTable", () => {
     });
 });
 
-/** Every admin table header goes through `TableHead`; only the print documents keep their own `<th>`. */
+/** Every admin table header goes through `TableHead`. */
 describe("no hand-rolled header cells", () => {
     const SRC = join(__dirname, "../../../");
-    const ALLOWED = new Set(["views/orders/print/invoice-view.tsx", "views/orders/print/packing-slip-view.tsx"]);
 
     function walk(dir: string, out: string[]) {
         for (const name of readdirSync(dir)) {
@@ -265,10 +264,9 @@ describe("no hand-rolled header cells", () => {
         return out;
     }
 
-    it("finds no raw <th> outside the shared primitives and the print views", () => {
+    it("finds no raw <th> outside the shared primitives", () => {
         const offenders = walk(SRC, [])
             .map((path) => path.slice(SRC.length))
-            .filter((rel) => !ALLOWED.has(rel))
             /** A JSX `<th>` (a backticked `<th>` in a doc comment is prose). */
             .filter((rel) => /(^|[^`])<th[\s>]/m.test(readFileSync(join(SRC, rel), "utf8")));
         expect(offenders).toEqual([]);

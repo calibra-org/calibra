@@ -53,6 +53,7 @@ import { OrderExportPill } from "#/views/orders/list/order-export-pill";
 import { useTrackedOrderExport } from "#/views/orders/list/use-tracked-order-export";
 import { DeliverySlotChip } from "#/views/orders/shared/delivery-slot";
 
+import { orderPdfSheet } from "../pdf/sheet-definition";
 import { RiskFlagsRow } from "../shared/risk-flag-chip";
 
 import { BulkActions } from "./bulk-actions";
@@ -728,6 +729,7 @@ export function OrdersList() {
                     />
                 )}
             </OverlayTarget>
+            <orderPdfSheet.Host />
         </FillPage>
     );
 }

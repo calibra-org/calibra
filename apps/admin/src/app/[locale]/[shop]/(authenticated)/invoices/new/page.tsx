@@ -21,7 +21,7 @@ export default async function NewSalesInvoicePage({ params }: PageProps) {
     setRequestLocale(locale);
     requireCapability(await shopCapabilities(locale, shop), "sales_invoices.manage");
     return (
-        <ClientMessages namespaces={["SalesInvoices", "ProductPicker", "Orders.new.address", "Orders.new.customer"]}>
+        <ClientMessages namespaces={["SalesInvoices", "PdfExport", "ProductPicker", "Orders.new.address", "Orders.new.customer"]}>
             <NewInvoice />
         </ClientMessages>
     );

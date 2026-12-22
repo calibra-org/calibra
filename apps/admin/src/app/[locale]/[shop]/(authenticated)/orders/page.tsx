@@ -18,7 +18,7 @@ export default async function OrdersPage({ params }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
     return (
-        <ClientMessages namespaces={["Orders.list"]}>
+        <ClientMessages namespaces={["Orders.list", "Orders.pdf", "PdfExport"]}>
             <OrdersList />
         </ClientMessages>
     );

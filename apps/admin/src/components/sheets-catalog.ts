@@ -4,6 +4,7 @@ import { newCustomerSheet } from "#/views/customers/list/new-customer-sheet-defi
 import { bulkDealSheet, dealSheet } from "#/views/marketing/deals/deal-sheet-definition";
 import { mediaSheet } from "#/views/media/media-sheet-definition";
 import { orderPreviewSheet } from "#/views/orders/list/order-preview-sheet-definition";
+import { orderPdfSheet } from "#/views/orders/pdf/sheet-definition";
 import { postCategorySheet } from "#/views/posts/categories/category-sheet-definition";
 import { postCommentSheet } from "#/views/posts/comments/comment-sheet-definition";
 import { postVersionsSheet } from "#/views/posts/editor/versions-sheet-definition";
@@ -32,6 +33,7 @@ export type AnySheet = DefinedSheet<SheetId, any, any>;
  */
 export const SHEETS: Record<SheetId, AnySheet> = {
     "orders.preview": orderPreviewSheet,
+    "orders.pdf": orderPdfSheet,
     "taxonomy.detail": taxonomyDetailSheet,
     "customers.create": newCustomerSheet,
     "deals.detail": dealSheet,

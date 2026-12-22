@@ -15,6 +15,7 @@ import {
     Copy,
     Download,
     Eye,
+    FileText,
     History,
     Languages,
     LifeBuoy,
@@ -24,7 +25,6 @@ import {
     PackagePlus,
     PenLine,
     Plus,
-    Printer,
     ReceiptText,
     Upload,
     User,
@@ -52,6 +52,7 @@ import { refFromPath, type SupportEntry } from "#/lib/support/entry";
 import type { AdminCustomer, AdminOrder, AdminProduct } from "#/lib/types";
 import { newCustomerSheet } from "#/views/customers/list/new-customer-sheet-definition";
 import { orderPreviewSheet } from "#/views/orders/list/order-preview-sheet-definition";
+import { orderPdfEntry } from "#/views/orders/pdf/handle";
 import { useOpenNewTicket } from "#/views/support/new/use-open-new-ticket";
 
 import type { PaletteMemory, Remembered } from "./memory";
@@ -410,8 +411,14 @@ function orderPage(tools: Tools, id: number, title: string): CommandPage {
                     id: `order:${id}:invoice`,
                     title: t("steps.printInvoice"),
                     group: "steps",
-                    icon: <Printer />,
-                    perform: (ctx) => ctx.navigate(routes.orders.invoice.generate({ id })),
+                    icon: <FileText />,
+                    perform: (ctx) =>
+                        ctx.navigate(
+                            routes.orders.detail.generate(
+                                { id },
+                                { sheets: [orderPdfEntry({ ids: [Number(id)], document: "invoice" })] },
+                            ),
+                        ),
                 },
                 {
                     id: `order:${id}:resend`,

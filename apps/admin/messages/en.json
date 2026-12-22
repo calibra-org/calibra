@@ -3859,8 +3859,8 @@
                 "quickPreview": "Quick preview",
                 "markShipped": "Mark shipped",
                 "resendConfirmation": "Resend confirmation email",
-                "printInvoice": "Print invoice",
-                "printPackingSlip": "Print packing slip",
+                "printInvoice": "Invoice PDF",
+                "printPackingSlip": "Packing slip PDF",
                 "copyLink": "Copy link",
                 "copyNumber": "Copy order number",
                 "trash": "Move to trash"
@@ -3889,7 +3889,7 @@
             "clearSelection": "Clear selection",
             "bulk": {
                 "status": "Change status",
-                "print": "Print invoices",
+                "print": "PDF export",
                 "resendConfirmation": "Resend email",
                 "trash": "Move to trash"
             },
@@ -4370,33 +4370,6 @@
                 "noPayment": "Choose a payment method"
             }
         },
-        "print": {
-            "invoice": "Invoice",
-            "packingSlip": "Packing slip",
-            "issuedAt": "Issued",
-            "orderNumber": "Order number",
-            "billTo": "Bill to",
-            "shipTo": "Ship to",
-            "item": "Item",
-            "quantity": "Qty",
-            "unit": "Unit price",
-            "total": "Total",
-            "subtotal": "Items subtotal",
-            "shipping": "Shipping",
-            "tax": "Tax",
-            "discount": "Discount",
-            "grandTotal": "Grand total",
-            "thankYou": "Thank you for your order.",
-            "print": "Print",
-            "backToOrder": "Back to order",
-            "deliverySlot": "Delivery",
-            "paymentMethod": "Payment",
-            "shippingMethod": "Shipping method",
-            "codDue": "Cash on delivery; collect {amount} on delivery",
-            "customerNote": "Customer note",
-            "barcodeLabel": "Barcode for order {number}",
-            "documentFailed": "The invoice PDF could not be made. Try again in a moment."
-        },
         "markPaid": {
             "action": "Mark payment received",
             "title": "Mark payment received for order {number}",
@@ -4482,7 +4455,7 @@
                 "shortcuts": "Keyboard shortcuts",
                 "unlock": "Unlock",
                 "trash": "Move to trash",
-                "print": "Print",
+                "print": "PDF export",
                 "invoice": "Invoice",
                 "packingSlip": "Packing slip",
                 "saveItems": "Save items"
@@ -4841,12 +4814,35 @@
             "keyboard": {
                 "title": "Order page shortcuts",
                 "focusNote": "Write a note",
-                "printInvoice": "Print invoice",
-                "printPacking": "Print packing slip",
+                "printInvoice": "Invoice PDF",
+                "printPacking": "Packing slip PDF",
                 "saveItems": "Save items (while editing)",
                 "submitNote": "Add the note",
                 "openHelp": "Show this help"
             }
+        },
+        "pdf": {
+            "title": "PDF export",
+            "order": "Order {number}",
+            "orders": "{label} orders in one file",
+            "document": "Document",
+            "choices": {
+                "modern": {
+                    "name": "Modern invoice",
+                    "hint": "In the shop's colour with its logo; to send to the customer."
+                },
+                "official": {
+                    "name": "Official invoice",
+                    "hint": "The standard goods and services form; black and white, landscape."
+                },
+                "packing_slip": {
+                    "name": "Packing slip",
+                    "hint": "The recipient, the order's barcode and a tick list of the items; no prices."
+                }
+            },
+            "fromSalesInvoice": "This order was paid through invoice {number}, so that document is printed.",
+            "tooMany": "One file holds at most {label} orders",
+            "tooManyHint": "Select fewer orders."
         }
     },
     "OrderStatus": {
@@ -11853,10 +11849,6 @@
                 "pageOf": "Page {page} of {lastPage}"
             }
         },
-        "pdf": {
-            "failed": "The PDF could not be made",
-            "failedHint": "Try again in a moment."
-        },
         "editor": {
             "newTitle": "New invoice",
             "back": "Invoices",
@@ -12270,41 +12262,43 @@
             "saveError": "The settings were not saved",
             "pdfTitle": "PDF layout",
             "pdfHint": "Customers download in this layout, and the export opens on it."
-        },
-        "export": {
-            "title": "Export PDF",
-            "template": "Layout",
-            "templates": {
-                "modern": {
-                    "name": "Modern",
-                    "hint": "In the shop’s colour and logo; for sending to the customer."
-                },
-                "official": {
-                    "name": "Official",
-                    "hint": "The standard sales invoice form; black and white, landscape."
-                }
-            },
-            "default": "Default",
-            "defaultHint": "Change the shop’s default layout in <link>invoice settings</link>.",
-            "previewTitle": "{template} layout preview",
-            "loading": "Making the PDF…",
-            "retry": "Try again",
-            "noViewer": "The preview could not open in this browser.",
-            "openFile": "Open the file",
-            "openTab": "Open in a new tab",
-            "print": "Print",
-            "download": "Download PDF",
-            "viewer": {
-                "toolbar": "Preview tools",
-                "page": "Page {page} of {pages}",
-                "zoomIn": "Zoom in",
-                "zoomOut": "Zoom out",
-                "actualSize": "Actual size",
-                "fitWidth": "Fit width",
-                "fitPage": "Whole page",
-                "fullscreen": "Full screen",
-                "exitFullscreen": "Exit full screen"
-            }
         }
+    },
+    "PdfExport": {
+        "title": "Export PDF",
+        "template": "Layout",
+        "templates": {
+            "modern": {
+                "name": "Modern",
+                "hint": "In the shop’s colour and logo; for sending to the customer."
+            },
+            "official": {
+                "name": "Official",
+                "hint": "The standard sales invoice form; black and white, landscape."
+            }
+        },
+        "default": "Default",
+        "defaultHint": "Change the shop’s default layout in <link>invoice settings</link>.",
+        "previewTitle": "{template} layout preview",
+        "loading": "Making the PDF…",
+        "retry": "Try again",
+        "noViewer": "The preview could not open in this browser.",
+        "openFile": "Open the file",
+        "openTab": "Open in a new tab",
+        "print": "Print",
+        "download": "Download PDF",
+        "viewer": {
+            "toolbar": "Preview tools",
+            "page": "Page {page} of {pages}",
+            "zoomIn": "Zoom in",
+            "zoomOut": "Zoom out",
+            "actualSize": "Actual size",
+            "fitWidth": "Fit width",
+            "fitPage": "Whole page",
+            "fullscreen": "Full screen",
+            "exitFullscreen": "Exit full screen"
+        },
+        "failed": "The PDF could not be made",
+        "failedHint": "Try again in a moment."
     }
 }

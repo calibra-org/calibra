@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { fetchPdf, PdfFileError } from "#/components/pdf-export/fetch-pdf";
 import { toForm as settingsForm, changedCount, toUpdate } from "#/views/settings/invoices/schema";
 
 import { historyRows, payFailureKey, updateSummary } from "./detail/history";
@@ -8,7 +9,6 @@ import { emptyInvoiceForm } from "./editor/sales-invoice-form";
 import { SETTINGS, storedInvoice, storedLine } from "./fixtures.test-support";
 import { AMOUNT_RANGE_KEYS, amountRangeFrom, withAmountRange } from "./list/amount-facet";
 import { isSmsSettled } from "./send/share";
-import { fetchInvoicePdf, InvoicePdfError } from "./shared/fetch-pdf";
 import { remaining } from "./shared/invoice-display";
 import { compareVersions, isSameVersion } from "./version/compare";
 
@@ -130,8 +130,8 @@ describe("the PDF", () => {
             "fetch",
             async () => new Response(JSON.stringify({ errors: [{ message: "در دسترس نیست" }] }), { status: 503 }),
         );
-        const failure = await fetchInvoicePdf(4, "aurora").catch((error: unknown) => error);
-        expect(failure).toBeInstanceOf(InvoicePdfError);
+        const failure = await fetchPdf("/api/admin/aurora/sales-invoices/4/pdf").catch((error: unknown) => error);
+        expect(failure).toBeInstanceOf(PdfFileError);
         expect((failure as Error).message).toBe("در دسترس نیست");
     });
 });

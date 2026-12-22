@@ -588,8 +588,8 @@ The admin derives what it offers from one pure function, `orderActions(order)` (
 ### 3.7 Invoice and packing slip
 
 - **Invoice:** add the payment method and status, the line «پرداخت در محل؛ مبلغ هنگام تحویل دریافت می‌شود» for unpaid COD, and the shipping method.
-- **Packing slip:** add the shipping method, the delivery slot, the customer note, variant values per line, and the order number as a Code 128 barcode, drawn as inline SVG by a small encoder in `views/orders/print/barcode.ts`. No dependency.
-- Both use Persian digits throughout. Print is their one primary.
+- **Packing slip:** add the shipping method, the delivery slot, the customer note, variant values per line, and the order number as a Code 128 barcode, drawn as inline SVG by a small encoder in the API (`app/services/orders/documents/barcode.ts`). No dependency.
+- Both are PDFs from the API, in Persian digits throughout, opened in the `orders.pdf` export sheet: preview, layouts, download, print ([`docs/invoices.md`](../../../docs/invoices.md) §8.8). There are no print pages.
 
 ### 3.8 Mobile (390)
 

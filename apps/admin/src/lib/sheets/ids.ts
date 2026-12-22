@@ -9,6 +9,7 @@ export const SHEET_IDS = [
     "customers.create",
     "deals.detail",
     "deals.bulk",
+    "orders.pdf",
     "sales-invoices.send",
     "sales-invoices.version",
     "sales-invoices.pdf",

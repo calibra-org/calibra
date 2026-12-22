@@ -46,8 +46,6 @@ export const routes = {
         list: defineListRoute("/orders"),
         create: defineRoute("/orders/new"),
         detail: defineRoute("/orders/:id"),
-        invoice: defineRoute("/orders/:id/invoice"),
-        packingSlip: defineRoute("/orders/:id/packing-slip"),
     },
     /** Sales invoices and proformas «فاکتورها» (`docs/invoices.md` §6). The shop's Raayti bills are `subscription`. */
     salesInvoices: {

@@ -337,7 +337,7 @@ A colour token is a meaning, never a hue (owner, 2026-12-03: "raw colors are bad
 
 The console defines the same names in its own scales (`--required` stays its danger red, `--selected-edge` its ring violet) so panel-kit renders the same, plus three console-only roles: `avatar` / `avatar-foreground` (the operator's initials tile), `hero-accent` (the accent stat tile's glow and sparkline) and `sparkline` (the default sparkline stroke, formerly `accent-cyan`). Its `--sidebar-primary` holds the console violet, which is what its logo tile has always worn.
 
-**Lint.** `raayti/no-literal-colour` bans `black` / `white` utilities and colour literals in class strings (`shadow-[…rgb(…)]`, `bg-[#…]`); print documents (invoice, packing slip) are paper and are exempt. `raayti/borrowed-colour` flags primary / selection / focus / link classes applied under a drag or drop condition, borrowed roles under an `unread` condition, gradients from `overlay` or a border token, a border token used as text, `text-{tone}-foreground` on `bg-{tone}-subtle`, and a coloured `*` that is not `text-required`. `raayti/star-colour` covers stars.
+**Lint.** `raayti/no-literal-colour` bans `black` / `white` utilities and colour literals in class strings (`shadow-[…rgb(…)]`, `bg-[#…]`); printed documents (invoice, packing slip) are drawn by the API as PDFs, not here. `raayti/borrowed-colour` flags primary / selection / focus / link classes applied under a drag or drop condition, borrowed roles under an `unread` condition, gradients from `overlay` or a border token, a border token used as text, `text-{tone}-foreground` on `bg-{tone}-subtle`, and a coloured `*` that is not `text-required`. `raayti/star-colour` covers stars.
 
 ---
 
@@ -367,7 +367,7 @@ Both come from `next/font` and are variable.
 - **Base sizes.** `body` is set to `text-ui`. `text-sm` (14) and `text-base` (16) are no longer the default for UI, and the sweep replaces `text-sm` in panel-kit primitives with `text-ui`.
   - **The fa base is 13px, not 14px.** The extra Persian line height (22px) carries readability, and a 13px base is what makes the panel "a little smaller".
   - The size is one token. If the first section's screenshots read too small, move `--text-ui` to 14px for fa only, under `html[lang="fa"]`. That is a single-line change.
-- **Weights.** Use 400, 500 and 600 only. 700 is for printed documents only (invoice and packing slip), and even there use 600 for headings.
+- **Weights.** Use 400, 500 and 600 only. 700 is for the PDFs the API draws only.
 - **No tracking on Persian.** Remove `tracking-tight` from headings. If en needs tracking, scope it with `en:` or `lang` selectors; Inter can take `-0.01em` at 18px and up.
 - **No `uppercase`.** It does nothing in fa and shouts in en.
 - **Numerals.**
@@ -903,7 +903,7 @@ export function activeNavId(pathname: string): string | undefined; // longest pr
   - every group has at least 2 children;
   - no child has an icon;
   - no group has a `href`;
-  - every `page.tsx` under `(authenticated)` resolves to exactly one active link, except an allow-list: `/profile`, the print routes, and the `/banners` and `/branding` redirects.
+  - every `page.tsx` under `(authenticated)` resolves to exactly one active link, except an allow-list: `/profile`, and the `/banners` and `/branding` redirects.
 - **New fa strings.**
   - `Nav.design` «طراحی فروشگاه»
   - the six report keys (§6.11.5)

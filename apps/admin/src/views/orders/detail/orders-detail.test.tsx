@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
+import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -223,7 +224,9 @@ async function render() {
             <QueryClientProvider client={client}>
                 <TestShop>
                     <NextIntlClientProvider locale="fa" messages={fa} timeZone="Asia/Tehran">
-                        <OrdersDetail id={1} />
+                        <NuqsTestingAdapter>
+                            <OrdersDetail id={1} />
+                        </NuqsTestingAdapter>
                     </NextIntlClientProvider>
                 </TestShop>
             </QueryClientProvider>,

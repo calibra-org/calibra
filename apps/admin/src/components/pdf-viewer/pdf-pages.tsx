@@ -82,7 +82,7 @@ interface Anchor {
 }
 
 function PdfStage({ pdf, title }: { pdf: OpenedPdf; title: string }) {
-    const t = useTranslations("SalesInvoices.export.viewer");
+    const t = useTranslations("PdfExport.viewer");
     const locale = useLocale() as Locale;
     const root = useRef<HTMLDivElement>(null);
     const scroller = useRef<HTMLElement>(null);

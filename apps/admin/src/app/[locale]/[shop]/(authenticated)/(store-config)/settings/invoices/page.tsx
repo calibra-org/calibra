@@ -35,7 +35,7 @@ export default async function SalesInvoiceSettingsPage({ params }: PageProps) {
                     sticky
                     primaryAction={canSave ? <SettingsSaveButton /> : undefined}
                 />
-                <ClientMessages namespaces={["SalesInvoices"]}>
+                <ClientMessages namespaces={["SalesInvoices", "PdfExport"]}>
                     <InvoiceSettings />
                 </ClientMessages>
             </div>
