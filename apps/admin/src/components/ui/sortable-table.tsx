@@ -140,11 +140,13 @@ export function SortableStackedRows<T>({
     getRowKey,
     sortable,
     renderCard,
+    onRowClick,
 }: {
     rows: T[];
     getRowKey: (row: T, index: number) => SortableId;
     sortable: DataTableSortable<T>;
     renderCard: (row: T, index: number) => ReactNode;
+    onRowClick?: (row: T) => (event: MouseEvent) => void;
 }) {
     const indexOf = new Map(rows.map((row, index) => [row, index]));
     return (
@@ -164,7 +166,7 @@ export function SortableStackedRows<T>({
         >
             <ul className="flex flex-col gap-3 sm:hidden">
                 {rows.map((row, index) => (
-                    <SortableCard key={getRowKey(row, index)} id={getRowKey(row, index)}>
+                    <SortableCard key={getRowKey(row, index)} id={getRowKey(row, index)} onClick={onRowClick?.(row)}>
                         {renderCard(row, index)}
                     </SortableCard>
                 ))}
@@ -173,14 +175,20 @@ export function SortableStackedRows<T>({
     );
 }
 
-function SortableCard({ id, children }: { id: SortableId; children: ReactNode }) {
+function SortableCard({ id, onClick, children }: { id: SortableId; onClick?: (event: MouseEvent) => void; children: ReactNode }) {
     const { setNodeRef, style, isDragging, handle, dataAttributes } = useSortableItem(id);
     return (
+        // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- a pointer shortcut only: the card's own link or edit action stays the keyboard path in
         <li
             ref={setNodeRef}
             style={style}
             {...dataAttributes}
-            className={cn("flex gap-2 rounded-lg border border-border bg-card p-4 text-ui", isDragging && "opacity-35")}
+            onClick={onClick}
+            className={cn(
+                "flex gap-2 rounded-lg border border-border bg-card p-4 text-ui",
+                onClick !== undefined && "cursor-pointer",
+                isDragging && "opacity-35",
+            )}
         >
             <SortableHandle {...handle} className="-ms-2 -mt-1" />
             <div className="flex min-w-0 flex-1 flex-col gap-3">{children}</div>

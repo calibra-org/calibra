@@ -430,6 +430,7 @@ export function CustomersListClient() {
                 emptyIllustration="customers"
                 emptyAction={{ label: t("emptyCta"), onClick: () => openNewCustomer({}) }}
                 renderCard={renderCard}
+                onRowOpen={(row) => router.push(routes.customers.detail.generate({ id: row.id }) as never)}
                 toolbar={
                     <div className="flex flex-col gap-2">
                         <DataTableToolbar

@@ -54,6 +54,7 @@ import { DataTablePagination } from "./data-table-pagination";
 import { DataTableSkeleton } from "./data-table-skeleton";
 import type { FilterChip } from "./empty-filters";
 import { dataGridFeatures } from "./features";
+import { DataTableCard, isRowOpenClick } from "./row-open";
 import { bodyRowPropsEqual, keepInRange } from "./row-window";
 import {
     buildStickyPlan,
@@ -301,8 +302,14 @@ export interface DataTableProps<TData extends RowData> {
      */
     renderRowOverride?: (row: Row<TData>) => ReactNode | undefined;
 
-    /** Optional renderer for the stacked mobile layout. When omitted, the table is shown on all sizes. */
+    /**
+     * Optional renderer for the stacked mobile layout. When omitted, the table is shown on all sizes.
+     * It only draws: the grid makes the whole card open the record (`onCardOpen`, else `onRowOpen`).
+     */
     renderCard?: CardRenderer<TData>;
+
+    /** What a tap on a phone card opens, when it is not what `onRowOpen` opens (orders: the preview sheet). */
+    onCardOpen?: (row: TData) => void;
 
     /** Labels rendered by the embedded pagination/empty/error pieces. */
     labels: {
@@ -450,6 +457,7 @@ export function DataTable<TData extends RowData>({
     onExpandedRowIdChange,
     renderRowOverride,
     renderCard,
+    onCardOpen,
     labels,
     formatNumber,
     skeletonColumnWidths,
@@ -745,6 +753,7 @@ export function DataTable<TData extends RowData>({
     });
     const openRow = useCallback((row: TData) => latestRowOpen.current?.(row), []);
     const rowOpen = onRowOpen === undefined ? undefined : openRow;
+    const cardOpen = onCardOpen ?? onRowOpen;
     const virtualizerRef = useRef<Virtualizer<HTMLDivElement, Element> | null>(null);
     const onVirtualizer = useCallback((next: Virtualizer<HTMLDivElement, Element> | null) => {
         virtualizerRef.current = next;
@@ -1164,9 +1173,12 @@ export function DataTable<TData extends RowData>({
                                 <DataTableEmpty {...emptyProps} size={emptySize} />
                             ) : (
                                 visibleRows.map((row) => (
-                                    <div key={row.id} className="px-4 py-3">
+                                    <DataTableCard
+                                        key={row.id}
+                                        onOpen={cardOpen === undefined ? undefined : () => cardOpen(row.original)}
+                                    >
                                         {renderCard(row)}
-                                    </div>
+                                    </DataTableCard>
                                 ))
                             )}
                         </div>
@@ -1309,9 +1321,6 @@ const DEFAULT_WIDTH = 150;
 /** Clicks on these open their own thing, never the row. */
 const ROW_KEY_IGNORE =
     "button, a, select, [role='button'], [role='menuitem'], [role='separator'], [role='checkbox'], [role='switch']";
-
-const ROW_CLICK_IGNORE =
-    "button, a, input, select, textarea, label, [role='checkbox'], [role='menuitem'], [role='switch'], [data-no-row-open]";
 
 interface DraggableHeaderProps<TData extends RowData> {
     header: Header<TData, unknown>;
@@ -1822,15 +1831,7 @@ const DataTableBodyRow = memo(function DataTableBodyRow<TData extends RowData>({
                 (isSelected || isExpanded) && "bg-selected hover:bg-none hover:bg-selected-hover",
             )}
             onClick={(event) => {
-                if (onRowOpen === undefined) return;
-                const target = event.target as HTMLElement;
-                /** React bubbles portal clicks (menus, dialogs opened from a cell) up to the row — only real row DOM opens it. */
-                if (!event.currentTarget.contains(target)) return;
-                /** Don't navigate when the click landed on an interactive descendant. */
-                if (target.closest(ROW_CLICK_IGNORE) !== null) return;
-                /** A drag-to-select of cell text is reading, not opening. */
-                if ((window.getSelection()?.toString() ?? "").length > 0) return;
-                onRowOpen(row.original);
+                if (onRowOpen !== undefined && isRowOpenClick(event)) onRowOpen(row.original);
             }}
         >
             {cells.map((cell) => {

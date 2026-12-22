@@ -451,10 +451,7 @@ export function OrdersList() {
         return () => window.removeEventListener("keydown", handler);
     }, [router]);
 
-    const renderCard = useCallback(
-        (row: Row<AdminOrder>) => <OrderCard order={row.original} locale={locale} onOpenPreview={openPreview} />,
-        [locale, openPreview],
-    );
+    const renderCard = useCallback((row: Row<AdminOrder>) => <OrderCard order={row.original} locale={locale} />, [locale]);
 
     const headerSubtitle = data === undefined ? t("loadingTotal") : t("totalOrders", { count: formatNumber(meta.total, locale) });
 
@@ -636,6 +633,7 @@ export function OrdersList() {
                 emptyAction={emptyAction}
                 onRowOpen={onOpenDetail}
                 renderCard={renderCard}
+                onCardOpen={openPreview}
                 toolbar={
                     <div className="flex flex-col gap-2">
                         <DataTableToolbar
@@ -737,31 +735,17 @@ export function OrdersList() {
 interface OrderCardProps {
     order: AdminOrder;
     locale: Locale;
-    onOpenPreview: (order: AdminOrder) => void;
 }
 
 /**
  * Mobile card renderer. The desktop columns collapse to a stack with status pill + total + total
- * + relative date. The wrapper is a `<div role="button">` rather than a `<button>` because the
- * RiskFlagsRow inside renders its own `<button>` chips for hover-card triggers — nesting buttons
- * would emit a hydration error. Memoised: DataTable re-invokes the card renderer on every commit
- * (resize, selection), and an unchanged order shouldn't re-run its formatters.
+ * + relative date. The grid makes the whole card open the preview; the risk chips inside keep their
+ * own hover cards. Memoised: DataTable re-invokes the card renderer on every commit (resize,
+ * selection), and an unchanged order shouldn't re-run its formatters.
  */
-const OrderCard = memo(function OrderCard({ order, locale, onOpenPreview }: OrderCardProps) {
+const OrderCard = memo(function OrderCard({ order, locale }: OrderCardProps) {
     return (
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a real <button> would nest the RiskFlagChip buttons inside, breaking hydration
-        <div
-            role="button"
-            tabIndex={0}
-            onClick={() => onOpenPreview(order)}
-            onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    onOpenPreview(order);
-                }
-            }}
-            className="flex w-full cursor-pointer select-text flex-col items-start gap-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
+        <article className="flex w-full flex-col items-start gap-2 text-start">
             <div className="flex w-full items-center justify-between">
                 <span className="font-semibold text-ui tabular-nums">#{formatOrderNumber(order.orderNumber, locale)}</span>
                 <span className="font-medium text-ui tabular-nums">{formatMoney(order.grandTotal, locale)}</span>
@@ -778,7 +762,7 @@ const OrderCard = memo(function OrderCard({ order, locale, onOpenPreview }: Orde
                 <RiskFlagsRow flags={order.riskFlags} />
             </div>
             <DeliverySlotChip slot={order.deliverySlot} />
-        </div>
+        </article>
     );
 });
 

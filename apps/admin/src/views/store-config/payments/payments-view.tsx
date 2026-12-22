@@ -11,7 +11,7 @@ import { ProviderLogo } from "#/components/ui/provider-logo";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "#/components/ui/tooltip";
 import { Info, Pencil } from "#/icons";
-import { Link } from "#/lib/i18n/navigation";
+import { Link, useRouter } from "#/lib/i18n/navigation";
 import { usePaymentGateways, useReorderPaymentGateways } from "#/lib/queries/payments";
 import { useSortableOrder } from "#/lib/queries/use-sortable-order";
 import { routes } from "#/lib/routes";
@@ -28,6 +28,7 @@ const EMPTY: AdminPaymentGateway[] = [];
  * and drop (settle-then-persist: one write after the operator stops dragging).
  */
 export function PaymentsView() {
+    const router = useRouter();
     const locale = useLocale() as Locale;
     const t = useTranslations("Payments");
     const commonT = useTranslations("Common");
@@ -69,6 +70,7 @@ export function PaymentsView() {
         <TooltipProvider>
             <p className="mb-3 text-muted-foreground text-meta">{sortableT("hint")}</p>
             <DataTable<AdminPaymentGateway>
+                onRowOpen={(row) => router.push(routes.payments.gateway.generate({ code: row.code }) as never)}
                 columns={[
                     {
                         id: "title",

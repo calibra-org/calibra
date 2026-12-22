@@ -24,7 +24,7 @@ import {
 import { SearchField } from "#/components/ui/search-field";
 import { formatPhone } from "#/lib/customer-display";
 import { formatNumber, formatOrderNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
+import { Link, useRouter } from "#/lib/i18n/navigation";
 import { type AdminReturnRequest, RETURN_TABS, type ReturnTab, useReturnCounts, useReturnsList } from "#/lib/queries/returns";
 import { returnStatusTone } from "#/lib/returns";
 import { routes } from "#/lib/routes";
@@ -37,6 +37,7 @@ const PER_PAGE = 25;
  * and a table of requests with customer, items, reason and refund. Rows open the detail.
  */
 export function ReturnsList() {
+    const router = useRouter();
     const t = useTranslations("Returns");
     const locale = useLocale() as Locale;
     const [tab, setTab] = useQueryState("tab", parseAsStringEnum<ReturnTab>(RETURN_TABS).withDefault("all"));
@@ -74,6 +75,7 @@ export function ReturnsList() {
             <DataTable<AdminReturnRequest>
                 sort={{ column: "requested", direction: defaultSortFor("admin/returns").dir }}
                 stackOnMobile
+                onRowOpen={(row) => router.push(routes.returns.detail.generate({ id: row.id }) as never)}
                 isRefetching={list.isPlaceholderData}
                 page={meta ? { total: meta.total, limit: meta.limit } : undefined}
                 getRowKey={(row) => row.id}

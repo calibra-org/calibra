@@ -277,6 +277,7 @@ function DataTableRows<T>({
                 getRowKey={rowKey}
                 sortable={sortable}
                 renderCard={(row, index) => <CardBody columns={columns} row={row} index={index} />}
+                onRowClick={rowClick}
             />
         );
     } else if (stackOnMobile) {

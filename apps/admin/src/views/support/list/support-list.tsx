@@ -16,7 +16,7 @@ import { DataTableFacetedFilter } from "#/components/ui/data-grid/data-table-fac
 import { SearchField } from "#/components/ui/search-field";
 import { MessageCirclePlus } from "#/icons";
 import { formatNumber, formatOrderNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
+import { Link, useRouter } from "#/lib/i18n/navigation";
 import {
     SUPPORT_TABS,
     type SupportTab,
@@ -46,6 +46,7 @@ const PER_PAGE = 25;
  * row says whose turn it is; an unread reply carries a dot. Phones get stacked cards.
  */
 export function SupportList() {
+    const router = useRouter();
     const t = useTranslations("Support.list");
     const common = useTranslations("Support.common");
     const locale = useLocale() as Locale;
@@ -164,6 +165,7 @@ export function SupportList() {
                 isRefetching={list.isPlaceholderData}
                 page={pager ? { total: pager.total, limit: pager.limit } : undefined}
                 getRowKey={(row) => row.id}
+                onRowOpen={(row) => router.push(routes.support.detail.generate({ id: row.id }) as never)}
                 rows={rows}
                 isLoading={list.isPending}
                 emptyState={
