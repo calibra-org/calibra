@@ -10,7 +10,7 @@ import { notifyAdmins } from "#services/notifications/admin_notifier";
 import { customerLabel } from "#services/notifications/order_customer_label";
 import { SALES_INVOICE_ORDER_SOURCE, transition } from "#services/sales_invoices/invoice_rules";
 import { auditPayload, ruleState, writeEvent, type Writer } from "#services/sales_invoices/invoice_service";
-import { documentNumber, formattedTotal, SALES_INVOICE_ENTITY_KIND } from "#services/sales_invoices/sending";
+import { documentNumber, formattedTotal, SALES_INVOICE_ENTITY_KIND, shopTextLocale } from "#services/sales_invoices/sending";
 import { withSavepoint } from "#services/savepoint";
 import { currentTrx, maybeTenantContext } from "#services/tenant_context";
 import { nextNumber } from "#services/tenant_numbering_service";
@@ -86,7 +86,7 @@ export async function markSalesInvoicePaid(orderId: number): Promise<boolean> {
         type: "sales_invoice.paid",
         titleKey: `notifications.sales_invoice_paid.title_${offeredKind}`,
         bodyKey: "notifications.sales_invoice_paid.body",
-        params: { number: offeredNumber, total: await formattedTotal(invoice), customer },
+        params: { number: offeredNumber, total: await formattedTotal(invoice, { locale: await shopTextLocale() }), customer },
         entityKind: SALES_INVOICE_ENTITY_KIND,
         entityId: Number(invoice.id),
     });

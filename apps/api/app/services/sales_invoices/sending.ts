@@ -121,9 +121,17 @@ function shopLocale(primaryLocale: string): ShareLocale {
     return primaryLocale.slice(0, 2).toLowerCase() === "en" ? "en" : "fa";
 }
 
-/** The grand total with the shop's currency label, as order SMS print it. */
-export async function formattedTotal(invoice: SalesInvoice): Promise<string> {
-    return formatMoney(Number(invoice.grandTotal), toMoneyFormatConfig(await resolveCurrencyConfig()));
+/**
+ * The grand total with the shop's currency label, as order SMS print it. `locale: "fa"` writes it in
+ * Persian digits, for text read inside a Persian sentence (the dashboard bell).
+ */
+export async function formattedTotal(invoice: SalesInvoice, options: { locale?: ShareLocale } = {}): Promise<string> {
+    return formatMoney(Number(invoice.grandTotal), toMoneyFormatConfig(await resolveCurrencyConfig()), options);
+}
+
+/** The shop's own language, for a text stored once and shown in the dashboard. */
+export async function shopTextLocale(): Promise<ShareLocale> {
+    return shopLocale((await shopIdentity(currentTenantId())).primaryLocale);
 }
 
 /** Everything a document's texts name, for `link` on `origin`. */
