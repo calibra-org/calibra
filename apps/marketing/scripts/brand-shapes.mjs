@@ -73,9 +73,6 @@ const COLOUR = [
 ].join("");
 /** The mark in one colour. */
 const solid = (fill) => path(MARK.top, fill) + path(MARK.leg, fill);
-/** Three flat tones for tiny sizes, where gradients turn to mud. */
-const SMALL = path(MARK.fold, "#2A1766") + path(MARK.top, PALETTE.violet) + path(MARK.leg, PALETTE.purple);
-
 /** Places a drawing so its box starts at `x`, `y` and is `height` tall; returns the markup and its width. */
 function place(kind, body, x, y, height) {
     const [bx, by, bw, bh] = SIZES[kind];
@@ -105,16 +102,25 @@ function lockup(markBody, ink, defs = "") {
     return doc(ruleX + 48 + fa.width, 200, defs + mark.svg + en.svg + rule + fa.svg, "Raayti | رایتی");
 }
 
-/** The app icon: the colour mark on the ink tile, 512 × 512. `radius` 0 is full bleed. */
-function icon(body, defs, background, radius, share) {
+/** The app icon: the colour mark on the ink tile, 512 × 512. `radius` 0 is full bleed; `lift` centres the mark by eye. */
+function icon(body, defs, background, radius, share, lift = -12) {
     const height = 512 * share * (SIZES.mark[3] / SIZES.mark[2]);
-    const mark = place("mark", body, (512 - 512 * share) / 2, (512 - height) / 2 - 12, height);
+    const mark = place("mark", body, (512 - 512 * share) / 2, (512 - height) / 2 + lift, height);
     return doc(
         512,
         512,
         `${defs}${background}<rect width="512" height="512" rx="${radius}" fill="url(#bg)"/>${mark.svg}`,
         "Raayti",
     );
+}
+
+/**
+ * The browser icon: the white mark on a purple tile, readable at 16px on a light or a dark tab.
+ * `radius` 0 is full bleed, for the systems that round the corners themselves.
+ */
+export function favicon(radius = 116, share = 0.78) {
+    const tile = `<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8E69FF"/><stop offset="1" stop-color="#5932DA"/></linearGradient></defs>`;
+    return icon(solid("#FFFFFF"), "", tile, radius, share, -4);
 }
 
 const NIGHT = `<defs><radialGradient id="bg" cx=".3" cy="0" r="1.1"><stop stop-color="#4A2BA8"/><stop offset=".55" stop-color="#1A0F42"/><stop offset="1" stop-color="${PALETTE.ink}"/></radialGradient></defs>`;
@@ -203,7 +209,6 @@ export function brandSvgs() {
         "raayti-mark.svg": single("mark", COLOUR, "Raayti", DEFS),
         "raayti-mark-black.svg": single("mark", solid(ink), "Raayti"),
         "raayti-mark-white.svg": single("mark", solid("#FFFFFF"), "Raayti"),
-        "raayti-mark-small.svg": single("mark", SMALL, "Raayti"),
         "raayti-wordmark-en.svg": single("en", path(EN, ink), "Raayti"),
         "raayti-wordmark-en-white.svg": single("en", path(EN, "#FFFFFF"), "Raayti"),
         "raayti-wordmark-fa.svg": single("fa", path(FA, ink), "رایتی"),
@@ -212,6 +217,7 @@ export function brandSvgs() {
         "raayti-logo-on-dark.svg": lockup(COLOUR, "#FFFFFF", DEFS),
         "raayti-logo-black.svg": lockup(solid(ink), ink),
         "raayti-logo-white.svg": lockup(solid("#FFFFFF"), "#FFFFFF"),
+        "raayti-favicon.svg": favicon(),
         "raayti-app-icon.svg": icon(COLOUR, DEFS, NIGHT, 116, 0.66),
         "board-triangle.svg": ingredient("triangle"),
         "board-ray.svg": ingredient("ray"),

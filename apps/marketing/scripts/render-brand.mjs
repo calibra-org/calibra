@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Writes `public/brand` from `brand-shapes.mjs`: every SVG, a PNG of each (Playwright's Chromium, no
- * image library) and `raayti-brand.zip` with all of them. Rerun after changing a
+ * image library), `raayti-brand.zip` with all of them, and the site's own icons. Rerun after changing a
  * shape or colour; `src/content/brand-files.test.ts` fails while the SVGs are stale.
  *
  *   node apps/marketing/scripts/render-brand.mjs
@@ -11,7 +11,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { crc32, deflateRawSync } from "node:zlib";
 
-import { brandSvgs } from "./brand-shapes.mjs";
+import { brandSvgs, favicon } from "./brand-shapes.mjs";
 
 const OUT = join(import.meta.dirname, "..", "public", "brand");
 /** The PNGs' longer side. */
@@ -28,13 +28,24 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 for (const [name, svg] of shared) {
     const [, w, h] = svg.match(/viewBox="0 0 (\d+) (\d+)"/).map(Number);
-    const width = /mark(?:-black|-white|-small)?\.svg$|icon/.test(name) && !name.includes("word") ? ICON_WIDTH : PNG_WIDTH;
+    const width = /mark(?:-black|-white)?\.svg$|icon/.test(name) && !name.includes("word") ? ICON_WIDTH : PNG_WIDTH;
     const height = Math.round((width * h) / w);
     await page.setViewportSize({ width, height });
     await page.setContent(`<style>*{margin:0}svg{display:block;width:${width}px;height:${height}px}</style>${svg}`);
     const png = name.replace(".svg", ".png");
     await page.screenshot({ path: join(OUT, png), omitBackground: true });
     files.push(png);
+}
+/** The site's own icons: the tab's SVG, the touch icon and the manifest's maskable (mark inside the safe circle). */
+const APP = join(import.meta.dirname, "..", "src", "app");
+writeFileSync(join(APP, "icon.svg"), favicon());
+for (const [out, size, share] of [
+    [join(APP, "apple-icon.png"), 180, 0.72],
+    [join(OUT, "icon-512-maskable.png"), 512, 0.56],
+]) {
+    await page.setViewportSize({ width: size, height: size });
+    await page.setContent(`<style>*{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${favicon(0, share)}`);
+    await page.screenshot({ path: out });
 }
 await browser.close();
 

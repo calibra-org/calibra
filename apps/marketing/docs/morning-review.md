@@ -127,7 +127,7 @@ I found no small, safe visual defect worth a commit.
 | What | Where it goes | Until then |
 |---|---|---|
 | **Images R1-a…e (products), R2 (storefront banner), R4 (share-card background)** | Prompts and the style block: `.claude/research/PLAN.md` §5 in your checkout (ChatGPT, one thread, R1-a first). Deliver to `apps/marketing/public/art/…` and, for R4, `src/app/[locale]/og-preview/og-bg.png` | grey placeholder tiles in the Composer, DM and hero product slots; DOM-only share card |
-| **Logo SVG** (mark + «رایتی» + "Raayti"), `logo-512.png` | `components/brand/logo-slot.tsx`, `src/app/icon.svg`, then `scripts/render-icons.mjs` and `render-og.mjs`; set `brandFiles.logo512` in `src/content/brand.ts` | placeholder tile + Estedad wordmark; no `Organization.logo` |
+| **Logo SVG** (mark + «رایتی» + "Raayti"), `logo-512.png` | `components/brand/logo-slot.tsx`, then `scripts/render-og.mjs` (the icons are done); set `brandFiles.logo512` in `src/content/brand.ts` | placeholder tile + Estedad wordmark; no `Organization.logo` |
 | **Support details**: landline, hours, Bale/Telegram handles, response time | `src/content/support.ts` | no support section, no «پشتیبانی» footer column, no Bale nudge on the lead success line |
 | **Legal entity**: name, address, postcode, landline, email; a lawyer for `/terms` and `/privacy` | `src/content/legal.ts` → `final` | pages stay «پیش‌نویس» + `noindex`, out of the sitemap |
 | **Bale bot** token + chat id (or an ops mobile for SMS) for new-lead alerts | API env `OPS_BALE_BOT_TOKEN`, `OPS_BALE_CHAT_ID` (or `OPS_SMS_TO`) | leads appear only in the console list |

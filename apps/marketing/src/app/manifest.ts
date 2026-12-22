@@ -9,8 +9,8 @@ const CANVAS = "#FAFAFB";
 
 /**
  * `/manifest.webmanifest` (PLAN P6.2): Persian, right to left, light. `display: "browser"`: this is a
- * website, not an app to install. Icons: the logo slot's tile as SVG for any size and the 512 px
- * maskable PNG (`scripts/render-icons.mjs`), both replaced when the owner's logo lands.
+ * website, not an app to install. Icons: the brand's favicon as SVG for any size and the 512 px
+ * maskable PNG, both written by `scripts/render-brand.mjs`.
  */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
     const brand = await getTranslations({ locale: routing.defaultLocale, namespace: "brand" });

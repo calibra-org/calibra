@@ -150,10 +150,8 @@ export default async function BrandPage({ params }: { params: Promise<{ locale: 
                             <BoardTile label={t("tiles.appIcon")} file="raayti-app-icon">
                                 <Drawing file="raayti-app-icon" className="h-auto w-24 max-w-full" />
                             </BoardTile>
-                            <BoardTile label={t("tiles.favicon")} file="raayti-mark-small">
-                                <span className="grid size-16 place-items-center rounded-xl bg-card shadow-mk-float">
-                                    <Drawing file="raayti-mark-small" width={40} />
-                                </span>
+                            <BoardTile label={t("tiles.favicon")} file="raayti-favicon">
+                                <Drawing file="raayti-favicon" className="h-auto w-16" />
                             </BoardTile>
                         </div>
                         <div className="grid flex-1 grid-cols-2 gap-3 max-md:grid-cols-1">
@@ -250,7 +248,7 @@ export default async function BrandPage({ params }: { params: Promise<{ locale: 
                     <div className="mt-6 flex items-center gap-10 rounded-xl border border-border bg-card p-8 max-md:mt-4 max-md:flex-col max-md:items-start max-md:gap-6 max-md:p-5">
                         <div className="flex shrink-0 items-end gap-8">
                             {SMALL_SIZES.map((size) => (
-                                <Drawing key={size} file="raayti-mark-small" width={size} />
+                                <Drawing key={size} file="raayti-favicon" width={size} />
                             ))}
                         </div>
                         <div>
