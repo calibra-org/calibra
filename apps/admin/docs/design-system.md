@@ -1283,11 +1283,6 @@ These steps run in order, one gate at a time, with at most one dev server runnin
 
 - **Quiet normal status** (§6.3.1, CELLS.md kind 5): render a grid's dominant normal state («فعال», «منتشرشده», «تأییدشده») as a tone dot plus muted text, with no pill, so the filled pills stand out for states that need action. It keeps one tone per status but changes the pill's weight. It waits for the owner's yes; until then the full pill renders.
 
-- **Provide the Raayti logo as SVG:**
-  - the full triangle-and-ray mark with «ر»;
-  - the «ر» monogram;
-  - mono light and dark versions.
-
-  Until then the placeholder mark stays, tinted Raayti Purple. No logo is invented.
+- **The Raayti logo** is done: `RaaytiLogo` (light and dark), the tab icon and the support avatar read `src/brand/`, written by `apps/marketing/scripts/render-brand.mjs`. Never edit those copies by hand.
 - **Settings › Returns** fails to load in the local spin. This needs an investigation that is separate from the polish work.
 - **The dashboard's «در انتظار ارسال» tile** counts pending and processing orders among only the last 100 orders (`useAdminOrdersQuery(100)`). It should read `GET orders/counts`. This is a separate fix, outside v2.

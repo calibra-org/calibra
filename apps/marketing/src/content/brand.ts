@@ -1,11 +1,6 @@
-/**
- * The owner's logo files (PLAN §6 owner input #2). `logo512` stays `null` until the owner's SVG lands
- * and `public/brand/logo-512.png` is exported from it; while it is `null` the `Organization` JSON-LD
- * carries no `logo` (a placeholder tile would become the company's logo in search results). The
- * favicon, the touch icon and the maskable icon already carry the brand (`scripts/render-brand.mjs`).
- */
-export const brandFiles: { logo512: string | null } = {
-    logo512: null,
+/** `logo512` is the square the `Organization` JSON-LD shows in search results; `render-brand.mjs` writes it. */
+export const brandFiles = {
+    logo512: "/brand/icon-512-maskable.png",
 };
 
 /** The brand's Latin name, for `alternateName` in structured data; the page itself never shows it. */

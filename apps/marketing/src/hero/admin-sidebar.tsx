@@ -59,8 +59,11 @@ export function AdminSidebar({
         <div className="flex h-full w-60 shrink-0 select-none flex-col border-sidebar-border border-e bg-sidebar text-sidebar-foreground max-md:hidden">
             <div className="flex h-13 shrink-0 items-center border-sidebar-border border-b px-4">
                 <div className="flex min-w-0 items-center gap-2">
-                    <div className="grid size-6 shrink-0 place-items-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
-                        <HeroIcon name="box" className="size-3.5" />
+                    <div
+                        aria-hidden="true"
+                        className="grid size-6 shrink-0 place-items-center rounded-md bg-sidebar-primary font-semibold text-micro text-sidebar-primary-foreground"
+                    >
+                        {empty ? <HeroIcon name="store" className="size-3.5" /> : [...shop.name][0]}
                     </div>
                     <span className="truncate font-semibold text-foreground text-ui">{shopName}</span>
                 </div>

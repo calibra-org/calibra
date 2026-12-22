@@ -32,6 +32,14 @@ import type { GrantLimits } from "./limits";
 
 export const SERVER_INFO = { name: "raayti", title: "Raayti", version: "1.0.0" } as const;
 
+/** {@link SERVER_INFO} with the logo an AI app shows beside the server, served by this app's own host. */
+export function serverInfo(publicUrl: string) {
+    return {
+        ...SERVER_INFO,
+        icons: [{ src: new URL("/icon.svg", publicUrl).href, mimeType: "image/svg+xml", sizes: ["any"] }],
+    };
+}
+
 /** Per-HTTP-request state shared by the factory and the HTTP layer. */
 export interface RequestState {
     extra: AuthExtra;
@@ -45,6 +53,8 @@ export interface RequestState {
 export interface ServerDeps {
     transport: ApiTransport;
     adminOrigin: string;
+    /** This server's own origin, where its icon lives. */
+    publicUrl: string;
     limits: GrantLimits;
     logger: Logger;
     metrics: Metrics;
@@ -179,7 +189,7 @@ export async function runTool(
 
 /** The `McpServer` for one request: instructions, and the grant's tools in registry order. */
 export function buildServer(state: RequestState, deps: ServerDeps): McpServer {
-    const server = new McpServer(SERVER_INFO, {
+    const server = new McpServer(serverInfo(deps.publicUrl), {
         instructions: INSTRUCTIONS,
         capabilities: { tools: {} },
         cacheHints: { "tools/list": { ttlMs: 0, cacheScope: "private" } },

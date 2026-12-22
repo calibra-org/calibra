@@ -1,13 +1,13 @@
 "use client";
 
+/// <reference types="next/image-types/global" />
+import raaytiAvatar from "#/brand/avatar.svg";
 import { Avatar, AvatarFallback, AvatarImage } from "#/components/ui/avatar";
-import { Box } from "#/icons";
 import { cn } from "#/lib/utils";
 
 /**
  * Faces in a support thread: a member or an agent as their photo, else initials on a tint picked
- * from their name (so the same person keeps one colour everywhere), and Raayti itself as its violet
- * box mark. Decorative: the name always sits beside them.
+ * from their name (so the same person keeps one colour everywhere), and Raayti itself as its mark. Decorative: the name always sits beside them.
  */
 
 /** Tints for initials, one per name; static strings so Tailwind keeps them. */
@@ -64,19 +64,11 @@ export function PersonAvatar({
     );
 }
 
-/** Raayti's mark: the violet box from the brand icon. */
+/** Raayti's own face: the brand mark, white on its purple. */
 export function RaaytiMark({ size = "md", className }: { size?: keyof typeof SIZE; className?: string }) {
     return (
-        <span
-            aria-hidden="true"
-            className={cn(
-                "grid shrink-0 place-items-center rounded-full bg-primary text-primary-foreground",
-                SIZE[size],
-                className,
-            )}
-        >
-            <Box className={size === "sm" ? "size-3.5" : "size-4"} />
-        </span>
+        // oxlint-disable-next-line nextjs/no-img-element -- a small static SVG; next/image has nothing to resize
+        <img src={raaytiAvatar.src} alt="" className={cn("shrink-0 rounded-full", SIZE[size], className)} />
     );
 }
 
@@ -97,12 +89,8 @@ export function AgentAvatar({
     return (
         <span className="relative inline-flex shrink-0">
             <PersonAvatar name={name} src={src} size={size} />
-            <span
-                aria-hidden="true"
-                className="absolute -end-0.5 -bottom-0.5 grid size-3.5 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-card"
-            >
-                <Box className="size-2" />
-            </span>
+            {/* oxlint-disable-next-line nextjs/no-img-element -- a small static SVG; next/image has nothing to resize */}
+            <img src={raaytiAvatar.src} alt="" className="absolute -end-0.5 -bottom-0.5 size-3.5 rounded-full ring-2 ring-card" />
         </span>
     );
 }

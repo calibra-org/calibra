@@ -2,16 +2,18 @@
 /**
  * Writes `public/brand` from `brand-shapes.mjs`: every SVG, a PNG of each (Playwright's Chromium, no
  * image library), `raayti-brand.zip` with all of them, and the site's own icons. Rerun after changing a
- * shape or colour; `src/content/brand-files.test.ts` fails while the SVGs are stale.
+ * shape or colour; `src/content/brand-files.test.ts` fails while the SVGs are stale. The other apps
+ * (admin, console, storefront, MCP server) and the emails get their copies here too, so the logo has one
+ * source: `appFiles` lists them.
  *
  *   node apps/marketing/scripts/render-brand.mjs
  */
 import { chromium } from "@playwright/test";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { crc32, deflateRawSync } from "node:zlib";
 
-import { brandSvgs, favicon } from "./brand-shapes.mjs";
+import { appFiles, brandSvgs, favicon } from "./brand-shapes.mjs";
 
 const OUT = join(import.meta.dirname, "..", "public", "brand");
 /** The PNGs' longer side. */
@@ -47,7 +49,52 @@ for (const [out, size, share] of [
     await page.setContent(`<style>*{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${favicon(0, share)}`);
     await page.screenshot({ path: out });
 }
+
+/** `/favicon.ico` for whatever asks for it by name: one 48px PNG in an ICO wrapper. */
+await page.setViewportSize({ width: 48, height: 48 });
+await page.setContent(`<style>*{margin:0}svg{display:block;width:48px;height:48px}</style>${favicon()}`);
+const tab = await page.screenshot({ omitBackground: true });
+const icoHeader = Buffer.alloc(22);
+icoHeader.writeUInt16LE(1, 2);
+icoHeader.writeUInt16LE(1, 4);
+icoHeader.writeUInt8(48, 6);
+icoHeader.writeUInt8(48, 7);
+icoHeader.writeUInt16LE(1, 10);
+icoHeader.writeUInt16LE(32, 12);
+icoHeader.writeUInt32LE(tab.length, 14);
+icoHeader.writeUInt32LE(22, 18);
+const ico = Buffer.concat([icoHeader, tab]);
+const APPS = join(import.meta.dirname, "..", "..");
+for (const app of ["marketing", "admin", "platform"]) writeFileSync(join(APPS, app, "public", "favicon.ico"), ico);
+
+/** The emails' logo: mail apps draw no SVG, so a PNG at twice its shown height (32px). */
+const [, logoWidth, logoHeight] = brandSvgs()
+    ["raayti-logo.svg"].match(/viewBox="0 0 (\d+) (\d+)"/)
+    .map(Number);
+const mail = { width: Math.round((64 * logoWidth) / logoHeight), height: 64 };
+await page.setViewportSize(mail);
+await page.setContent(
+    `<style>*{margin:0}svg{display:block;width:${mail.width}px;height:${mail.height}px}</style>${brandSvgs()["raayti-logo.svg"]}`,
+);
+await page.screenshot({ path: join(OUT, "email-logo.png"), omitBackground: true });
 await browser.close();
+
+/** The other apps' copies. */
+for (const [path, body] of Object.entries(appFiles())) {
+    mkdirSync(dirname(join(APPS, path)), { recursive: true });
+    writeFileSync(join(APPS, path), body);
+}
+for (const app of ["admin", "platform", "web"])
+    copyFileSync(join(APP, "apple-icon.png"), join(APPS, app, "src/brand/apple-icon.png"));
+writeFileSync(
+    join(APPS, "mcp/src/http/brand_icon.ts"),
+    `/** Raayti's icon for AI apps that list this server. Written by \`apps/marketing/scripts/render-brand.mjs\`; do not edit. */
+export const ICON_SVG = ${JSON.stringify(favicon()).replaceAll('\\"', "'")};
+
+/** The same, as \`/favicon.ico\`. */
+export const FAVICON_ICO = "${ico.toString("base64")}";
+`,
+);
 
 /** A plain ZIP with a fixed date, so the same files always make the same bytes. */
 function zip(names) {

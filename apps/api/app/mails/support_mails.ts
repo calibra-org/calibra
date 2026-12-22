@@ -5,7 +5,7 @@ import { escapeHtml, layout } from "#mails/_layout";
 
 type Locale = "fa" | "en";
 
-const ACCENT = "#7c3aed";
+const ACCENT = "#6E50F5";
 
 /** The moments a shop member hears about by email (`docs/support.md` §2 "Notifications for the requester"). */
 export type SupportMailMoment = "replied" | "awaiting_you" | "reminder" | "solved" | "incident_update" | "feature_shipped";
@@ -157,6 +157,7 @@ export class SupportTicketMail extends BaseMail {
         if (ticket) message.references([ticketThreadId(ticket.id)]);
         message.html(
             layout({
+                sender: "raayti",
                 subject: this.subject,
                 category: en ? "Raayti Support" : "پشتیبانی رایتی",
                 title: this.subject,

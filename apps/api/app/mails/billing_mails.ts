@@ -97,10 +97,11 @@ export class InvoiceIssuedMail extends BaseMail {
         if (seller.replyTo) this.message.replyTo(seller.replyTo);
         this.message.to(to).html(
             layout({
+                sender: "raayti",
                 subject: this.subject,
                 category: "صورتحساب",
                 title: this.subject,
-                accent: "#2563eb",
+                accent: "#6E50F5",
                 body,
                 footerId: invoice.number,
                 footerLabel: "صورتحساب",
@@ -134,11 +135,12 @@ export class InvoiceReminderMail extends BaseMail {
                 : tone === "reminder"
                   ? `صورتحساب اشتراک <strong>${escapeHtml(invoice.shopName)}</strong> هنوز پرداخت نشده است. لطفاً در اولین فرصت پرداخت کنید.`
                   : `صورتحساب اشتراک <strong>${escapeHtml(invoice.shopName)}</strong> از سررسید گذشته است. در صورت عدم پرداخت، ممکن است سرویس فروشگاه موقتاً متوقف شود.`;
-        const accent = tone === "warning" ? "#dc2626" : tone === "reminder" ? "#d97706" : "#2563eb";
+        const accent = tone === "warning" ? "#dc2626" : tone === "reminder" ? "#d97706" : "#6E50F5";
         const body = `<p ${P}>${lead}</p>${summary(invoice)}${payment(seller)}`;
         if (seller.replyTo) this.message.replyTo(seller.replyTo);
         this.message.to(to).html(
             layout({
+                sender: "raayti",
                 subject: this.subject,
                 category: "یادآوری صورتحساب",
                 title: this.subject,
@@ -170,6 +172,7 @@ export class PaymentReceivedMail extends BaseMail {
         if (seller.replyTo) this.message.replyTo(seller.replyTo);
         this.message.to(to).html(
             layout({
+                sender: "raayti",
                 subject: this.subject,
                 category: "رسید پرداخت",
                 title: this.subject,

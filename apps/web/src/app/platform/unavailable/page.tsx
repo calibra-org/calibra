@@ -1,6 +1,11 @@
 import { Moon } from "lucide-react";
+import type { Metadata } from "next";
+
+import { raaytiIcons } from "#/brand/icons";
 
 import { PlatformState } from "../platform-state";
+
+export const metadata: Metadata = { icons: raaytiIcons };
 
 /** The shop exists but is suspended or archived (the API answered 503). */
 export default function ShopUnavailablePage() {

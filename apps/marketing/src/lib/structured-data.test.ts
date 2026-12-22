@@ -13,9 +13,9 @@ describe("the site's JSON-LD (PLAN P6.3)", () => {
         expect(node("SoftwareApplication")).toMatchObject({ operatingSystem: "Web", applicationCategory: "BusinessApplication" });
     });
 
-    it("states no price, rating or logo the site cannot back", () => {
+    it("states no price or rating the site cannot back, and the brand's own icon as the logo", () => {
         const text = JSON.stringify(graph);
         expect(text).not.toMatch(/"offers"|"Offer"|"price|aggregateRating|SearchAction/);
-        expect(node("Organization")).not.toHaveProperty("logo");
+        expect(node("Organization")).toHaveProperty("logo", `${node("Organization").url}brand/icon-512-maskable.png`);
     });
 });

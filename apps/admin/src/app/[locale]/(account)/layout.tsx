@@ -1,10 +1,10 @@
 import { contentShellProps } from "@raayti/panel-kit/content-width";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { AccountMenu } from "#/components/AccountMenu";
+import { RaaytiLogo } from "#/components/RaaytiLogo";
 import { Toaster } from "#/components/ui/toast";
-import { Box } from "#/icons";
 import { requireAccountMe } from "#/lib/auth";
 import { ClientMessages } from "#/lib/i18n/client-messages";
 import { AccountLink } from "#/lib/i18n/navigation";
@@ -26,7 +26,6 @@ export default async function AccountLayout({ children, params }: LayoutProps) {
     const { locale } = await params;
     setRequestLocale(locale);
     const { session, me } = await requireAccountMe(locale);
-    const site = await getTranslations("Site");
     const name = me.account.display_name?.trim();
     return (
         <ClientMessages namespaces={["Topbar", "Theme", "Site", "Profile", "PanelKit"]}>
@@ -34,10 +33,7 @@ export default async function AccountLayout({ children, params }: LayoutProps) {
                 <div className="flex h-dvh flex-col bg-background">
                     <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-border border-b bg-card px-4">
                         <AccountLink href={accountRoutes.shops.generate()} className="flex items-center gap-2">
-                            <span className="grid size-8 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                                <Box className="size-4" aria-hidden="true" />
-                            </span>
-                            <span className="font-semibold text-body text-foreground-heading">{site("name")}</span>
+                            <RaaytiLogo />
                         </AccountLink>
                         <AccountMenu
                             displayName={name ? name : (me.account.email ?? me.account.phone ?? `#${me.account.id}`)}

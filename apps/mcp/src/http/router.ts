@@ -19,6 +19,7 @@ import { createGrantLimits, type GrantLimits } from "../mcp/limits";
 import type { Logger } from "../telemetry/log";
 import { METRIC, type Metrics } from "../telemetry/metrics";
 
+import { FAVICON_ICO, ICON_SVG } from "./brand_icon";
 import { callerIp, corsHeaders, hostGuard, isInternalRequest, originGuard, preflight } from "./guards";
 import { isPrmPath, prmResponse, prmUrl } from "./prm";
 
@@ -29,6 +30,7 @@ import { isPrmPath, prmResponse, prmUrl } from "./prm";
  * - `POST /mcp`: Host and Origin checks, bearer auth through introspection, then the one MCP handler
  *   created at boot. `GET` / `DELETE /mcp` answer 405 (`Allow: POST`).
  * - `/.well-known/oauth-protected-resource[/mcp]`: the PRM document.
+ * - `/icon.svg`, `/favicon.ico`: Raayti's icon, which AI apps show beside the server.
  * - `/health/live`, `/health/ready`: probes (no Host check; the container healthcheck dials
  *   `127.0.0.1`).
  * - `/metrics`: Prometheus text, internal only (refused when the edge's headers are present).
@@ -60,6 +62,10 @@ function withHeaders(response: Response, headers: Record<string, string>): Respo
     const merged = new Headers(response.headers);
     for (const [key, value] of Object.entries(headers)) merged.set(key, value);
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers: merged });
+}
+
+function iconResponse(body: string | Uint8Array<ArrayBuffer>, type: string): Response {
+    return new Response(body, { headers: { "content-type": type, "cache-control": "public, max-age=86400" } });
 }
 
 function isJson(response: Response): boolean {
@@ -127,6 +133,7 @@ export function createApp(deps: AppDeps): App {
     const serverDeps: ServerDeps = {
         transport: deps.transport,
         adminOrigin: env.adminOrigin,
+        publicUrl: env.publicUrl,
         limits,
         logger,
         metrics,
@@ -202,6 +209,10 @@ export function createApp(deps: AppDeps): App {
             return hostGuard(request, env.allowedHostnames) ?? prmResponse(request, env.publicUrl);
         }
         if (path === "/mcp") return serveMcp(request);
+        if (request.method === "GET" && path === "/icon.svg") return iconResponse(ICON_SVG, "image/svg+xml");
+        if (request.method === "GET" && path === "/favicon.ico") {
+            return iconResponse(Buffer.from(FAVICON_ICO, "base64"), "image/x-icon");
+        }
         return new Response("Not found", { status: 404 });
     }
 

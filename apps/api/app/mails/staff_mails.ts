@@ -4,7 +4,7 @@ import { escapeHtml, layout } from "#mails/_layout";
 
 type Locale = "fa" | "en";
 
-const ACCENT = "#7c3aed";
+const ACCENT = "#6E50F5";
 
 function paragraph(html: string): string {
     return `<p style="margin:0 0 16px;font-size:14px;line-height:1.8;color:#334155">${html}</p>`;
@@ -45,6 +45,7 @@ export class StaffResetMail extends BaseMail {
         `;
         this.message.to(to).html(
             layout({
+                sender: "raayti",
                 subject: this.subject,
                 category: en ? "Account security" : "امنیت حساب",
                 title: this.subject,
@@ -85,6 +86,7 @@ export class StaffCodeMail extends BaseMail {
         `;
         this.message.to(to).html(
             layout({
+                sender: "raayti",
                 subject: this.subject,
                 category: en ? "Account security" : "امنیت حساب",
                 title: this.subject,
@@ -118,6 +120,7 @@ export class StaffContactNoticeMail extends BaseMail {
         );
         this.message.to(to).html(
             layout({
+                sender: "raayti",
                 subject: this.subject,
                 category: en ? "Account security" : "امنیت حساب",
                 title: this.subject,
@@ -198,6 +201,7 @@ export class StaffInvitationMail extends BaseMail {
         `;
         this.message.to(to).html(
             layout({
+                sender: "raayti",
                 subject: this.subject,
                 category: en ? "Team invitation" : "دعوت به تیم",
                 title: this.subject,
@@ -255,6 +259,7 @@ export class ShopCreatedMail extends BaseMail {
         `;
         this.message.to(to).html(
             layout({
+                sender: "raayti",
                 subject: this.subject,
                 category: en ? "New shop" : "فروشگاه تازه",
                 title: this.subject,

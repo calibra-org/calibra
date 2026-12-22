@@ -14,7 +14,7 @@ interface SiteGraphInput {
  *
  * - No `offers` on the application: there is no price to state (C17), and `price: 0` would be an
  *   unbacked "free" claim while signup is closed.
- * - No `logo` until the owner's `logo-512.png` exists (`content/brand.ts`), no `sameAs` until the
+ * - The `logo` is the brand's square icon (`content/brand.ts`). No `sameAs` until the
  *   brand has public profiles, no `aggregateRating` (no reviews) and no `SearchAction` (retired).
  * - `inLanguage` is `fa`, like `<html lang>` (C3); the region lives in `og:locale` only.
  * - No `description`: the meta description already says it, and every copy of it costs the home
@@ -25,7 +25,7 @@ interface SiteGraphInput {
 export function siteGraph({ base, name }: SiteGraphInput) {
     const url = new URL("/", base).href;
     const id = (fragment: string) => `${url}#${fragment}`;
-    const logo = brandFiles.logo512 ? { logo: new URL(brandFiles.logo512, base).href } : {};
+    const logo = new URL(brandFiles.logo512, base).href;
 
     return {
         "@context": schemaOrg,
@@ -36,7 +36,7 @@ export function siteGraph({ base, name }: SiteGraphInput) {
                 name,
                 alternateName: brandLatinName,
                 url,
-                ...logo,
+                logo,
             },
             {
                 "@type": "WebSite",

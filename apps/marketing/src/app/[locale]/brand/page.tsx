@@ -100,11 +100,7 @@ export default async function BrandPage({ params }: { params: Promise<{ locale: 
                             className="h-auto w-72 max-md:w-44"
                             style={{ filter: "drop-shadow(0 0 34px rgb(139 92 246 / .6))" }}
                         />
-                        <div className="flex items-center gap-6 max-md:gap-4" dir="ltr">
-                            <Drawing file="raayti-wordmark-en-white" className="h-14 w-auto max-md:h-10" />
-                            <span aria-hidden className="h-12 w-px bg-on-scrim opacity-40" />
-                            <Drawing file="raayti-wordmark-fa-white" className="h-15 w-auto max-md:h-11" />
-                        </div>
+                        <Drawing file="raayti-wordmark-fa-white" className="h-24 w-auto max-md:h-16" />
                         <p className="text-mk-body text-on-scrim">{t("tagline")}</p>
                     </section>
 
@@ -143,9 +139,12 @@ export default async function BrandPage({ params }: { params: Promise<{ locale: 
                                 <Drawing file="raayti-wordmark-en" className="h-auto w-56 max-w-full" />
                             </BoardTile>
                         </div>
-                        <div className="grid flex-1 grid-cols-[3fr_1fr_1fr] gap-3 max-md:grid-cols-2">
+                        <div className="grid flex-1 grid-cols-[2fr_2fr_1fr_1fr] gap-3 max-md:grid-cols-2">
                             <BoardTile label={t("tiles.logo")} file="raayti-logo" className="max-md:col-span-2">
-                                <Drawing file="raayti-logo" className="h-auto w-[26rem] max-w-full" />
+                                <Drawing file="raayti-logo" className="h-auto w-56 max-w-full" />
+                            </BoardTile>
+                            <BoardTile label={t("tiles.logoEn")} file="raayti-logo-en" className="max-md:col-span-2">
+                                <Drawing file="raayti-logo-en" className="h-auto w-56 max-w-full" />
                             </BoardTile>
                             <BoardTile label={t("tiles.appIcon")} file="raayti-app-icon">
                                 <Drawing file="raayti-app-icon" className="h-auto w-24 max-w-full" />
@@ -156,20 +155,20 @@ export default async function BrandPage({ params }: { params: Promise<{ locale: 
                         </div>
                         <div className="grid flex-1 grid-cols-2 gap-3 max-md:grid-cols-1">
                             <BoardTile label={t("tiles.light")} tone="light" backdrop="board-light.svg" file="raayti-logo">
-                                <Drawing file="raayti-logo" className="h-auto w-80 max-w-full" />
+                                <Drawing file="raayti-logo" className="h-20 w-auto max-w-full" />
                             </BoardTile>
                             <BoardTile label={t("tiles.dark")} tone="night" backdrop="board-dark.svg" file="raayti-logo-on-dark">
-                                <Drawing file="raayti-logo-on-dark" className="h-auto w-80 max-w-full" />
+                                <Drawing file="raayti-logo-on-dark" className="h-20 w-auto max-w-full" />
                             </BoardTile>
                         </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1">
                         <BoardTile label={t("tiles.black")} tone="plain" file="raayti-logo-black">
-                            <Drawing file="raayti-logo-black" className="h-auto w-52 max-w-full" />
+                            <Drawing file="raayti-logo-black" className="h-14 w-auto max-w-full" />
                         </BoardTile>
                         <BoardTile label={t("tiles.white")} tone="ink" file="raayti-logo-white">
-                            <Drawing file="raayti-logo-white" className="h-auto w-52 max-w-full" />
+                            <Drawing file="raayti-logo-white" className="h-14 w-auto max-w-full" />
                         </BoardTile>
                     </div>
                     <div className="grid grid-cols-[3fr_2fr] gap-3 max-md:grid-cols-1">

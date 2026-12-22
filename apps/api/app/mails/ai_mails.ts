@@ -4,7 +4,7 @@ import { escapeHtml, layout } from "#mails/_layout";
 
 type Locale = "fa" | "en";
 
-const ACCENT = "#7c3aed";
+const ACCENT = "#6E50F5";
 
 /** One notice of the AI features (`docs/mcp.md` §7.8): a few short paragraphs and one dashboard link. */
 export interface AiNoticePayload {
@@ -45,6 +45,7 @@ export class AiNoticeMail extends BaseMail {
         `;
         this.message.to(to).html(
             layout({
+                sender: "raayti",
                 subject: this.subject,
                 category: en ? "AI apps" : "اپ‌های هوش مصنوعی",
                 title: this.subject,

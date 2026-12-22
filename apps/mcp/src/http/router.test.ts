@@ -80,6 +80,15 @@ describe("HTTP surface", () => {
         expect((await server.fetch(new Request("http://127.0.0.1/health/ready"))).status).toBe(503);
     });
 
+    it("serves Raayti's icon, which AI apps show beside the server", async () => {
+        const { app: server } = app();
+        const svg = await server.fetch(new Request("https://mcp.raayti.test/icon.svg"));
+        expect(svg.headers.get("content-type")).toBe("image/svg+xml");
+        expect(await svg.text()).toContain("<title>Raayti</title>");
+        const ico = await server.fetch(new Request("https://mcp.raayti.test/favicon.ico"));
+        expect([...new Uint8Array(await ico.arrayBuffer()).slice(0, 4)]).toEqual([0, 0, 1, 0]);
+    });
+
     it("serves the protected resource metadata", async () => {
         const { app: server } = app();
         const response = await server.fetch(

@@ -57,9 +57,17 @@ export class ImportCompletedMail extends BaseMail {
             </p>
         `;
 
-        this.message
-            .to(to)
-            .html(layout({ subject: title, category, title, accent, body: intro + stats + duration, footerId: `#${importId}` }));
+        this.message.to(to).html(
+            layout({
+                sender: "raayti",
+                subject: title,
+                category,
+                title,
+                accent,
+                body: intro + stats + duration,
+                footerId: `#${importId}`,
+            }),
+        );
     }
 }
 
@@ -92,6 +100,7 @@ export class ImportFailedMail extends BaseMail {
         `;
         this.message.to(to).html(
             layout({
+                sender: "raayti",
                 subject: this.subject,
                 category: "خطای وارد کردن",
                 title: this.subject,
@@ -133,7 +142,7 @@ export class ExportReadyMail extends BaseMail {
         const cta = `
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:24px 0 8px">
                 <tr><td align="center">
-                    <a href="${downloadUrl}" style="display:inline-block;padding:12px 28px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600;letter-spacing:.2px">دانلود فایل</a>
+                    <a href="${downloadUrl}" style="display:inline-block;padding:12px 28px;background:#6E50F5;color:#ffffff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600;letter-spacing:.2px">دانلود فایل</a>
                 </td></tr>
             </table>
         `;
@@ -144,10 +153,11 @@ export class ExportReadyMail extends BaseMail {
         `;
         this.message.to(to).html(
             layout({
+                sender: "raayti",
                 subject: this.subject,
                 category: "خروجی محصولات",
                 title: this.subject,
-                accent: "#2563eb",
+                accent: "#6E50F5",
                 body: intro + stats + cta + expiry,
                 footerId: `#${exportId}`,
             }),

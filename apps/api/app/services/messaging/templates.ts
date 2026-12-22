@@ -82,6 +82,7 @@ function shell(
     return {
         subject: o.subject,
         html: layout({
+            sender: "shop",
             subject: o.subject,
             category: o.category,
             title: o.subject,

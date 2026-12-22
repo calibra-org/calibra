@@ -3,9 +3,10 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { LocaleSwitch } from "#/components/LocaleSwitch";
 import { LoginForm } from "#/components/LoginForm";
+import { RaaytiLogo } from "#/components/RaaytiLogo";
 import { ThemeToggle } from "#/components/ThemeToggle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "#/components/ui/card";
-import { Globe2, ShieldCheck, Store, Zap } from "#/icons";
+import { Globe2, ShieldCheck, Store } from "#/icons";
 import { ClientMessages } from "#/lib/i18n/client-messages";
 
 interface PageProps {
@@ -46,11 +47,8 @@ export default async function LoginPage({ params }: PageProps) {
 
                 <div className="relative z-10 flex w-full max-w-sm flex-col items-stretch gap-6">
                     <div className="flex flex-col items-center gap-3 text-center">
-                        <div className="grid size-11 place-items-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground logo-glow">
-                            <Zap className="size-5" aria-hidden="true" />
-                        </div>
+                        <RaaytiLogo className="h-10" />
                         <div className="flex flex-col items-center gap-0.5">
-                            <span className="font-semibold text-base leading-tight">{site("name")}</span>
                             <span className="text-muted-foreground text-xs">{site("tagline")}</span>
                         </div>
                     </div>

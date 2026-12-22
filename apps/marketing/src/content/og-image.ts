@@ -5,7 +5,7 @@
  */
 export const ogImage = {
     path: "/og/home.png",
-    version: "bc769c37662c",
+    version: "fcf7b71edd47",
     width: 1200,
     height: 630,
 } as const;

@@ -40,7 +40,7 @@ export class OwnerInviteMail extends BaseMail {
             </p>
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:24px 0 8px">
                 <tr><td align="center">
-                    <a href="${escapeHtml(inviteUrl)}" style="display:inline-block;padding:12px 28px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600">تعیین رمز عبور</a>
+                    <a href="${escapeHtml(inviteUrl)}" style="display:inline-block;padding:12px 28px;background:#6E50F5;color:#ffffff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600">تعیین رمز عبور</a>
                 </td></tr>
             </table>
             <p style="margin:8px 0 0;font-size:12px;color:#94a3b8;text-align:center">
@@ -49,10 +49,11 @@ export class OwnerInviteMail extends BaseMail {
         `;
         this.message.to(to).html(
             layout({
+                sender: "raayti",
                 subject: this.subject,
                 category: "دعوت مالک فروشگاه",
                 title: this.subject,
-                accent: "#2563eb",
+                accent: "#6E50F5",
                 body,
                 footerId: shopName,
                 footerLabel: "فروشگاه",

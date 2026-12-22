@@ -1,11 +1,13 @@
 "use client";
 
+/// <reference types="next/image-types/global" />
 import { motion, useReducedMotion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
+import brandIcon from "#/brand/icon.svg";
 import { IntentLink } from "#/components/IntentLink";
-import { Inbox, Layers, LayoutDashboard, LifeBuoy, PanelLeft, Receipt, Server, Settings2, Store, Users, Zap } from "#/icons";
+import { Inbox, Layers, LayoutDashboard, LifeBuoy, PanelLeft, Receipt, Server, Settings2, Store, Users } from "#/icons";
 import { usePathname } from "#/lib/i18n/navigation";
 import { routes } from "#/lib/routes";
 import { cn } from "#/lib/utils";
@@ -89,9 +91,8 @@ export function SidebarBrand({ collapsed = false }: { collapsed?: boolean }) {
     const site = useTranslations("Site");
     return (
         <span className={cn("flex min-w-0 items-center gap-2.5", collapsed && "justify-center")}>
-            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground logo-glow">
-                <Zap className="size-4" aria-hidden="true" />
-            </span>
+            {/* oxlint-disable-next-line nextjs/no-img-element -- a small static SVG; next/image has nothing to resize */}
+            <img src={brandIcon.src} alt="" className="size-8 shrink-0 rounded-lg logo-glow" />
             {!collapsed ? (
                 <span className="flex min-w-0 flex-col">
                     <span className="truncate font-semibold text-sm leading-tight">{site("name")}</span>

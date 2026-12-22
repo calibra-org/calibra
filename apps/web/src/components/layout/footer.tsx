@@ -1,7 +1,9 @@
+/// <reference types="next/image-types/global" />
 import { CreditCard, Headphones, RotateCcw, Truck } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cacheLife } from "next/cache";
 
+import raaytiIcon from "#/brand/icon.svg";
 import { BrandMark } from "#/components/layout/brand";
 import { getCategories } from "#/lib/data";
 import { Link } from "#/lib/i18n/navigation";
@@ -108,7 +110,11 @@ export async function Footer({ tenant }: { tenant: StorefrontTenant }) {
                     <span>
                         © {year} {tenant.branding.name}
                     </span>
-                    <span>{t("poweredBy")}</span>
+                    <span className="inline-flex items-center gap-1.5">
+                        {/* oxlint-disable-next-line nextjs/no-img-element -- a tiny static SVG; next/image has nothing to resize */}
+                        <img src={raaytiIcon.src} alt="" className="size-4" />
+                        {t("poweredBy")}
+                    </span>
                 </p>
             </div>
         </footer>

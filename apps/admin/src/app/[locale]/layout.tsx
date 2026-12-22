@@ -1,13 +1,16 @@
+/// <reference types="next/image-types/global" />
 import { DirectionProvider } from "@raayti/panel-kit/direction-provider";
 import { type MessageTree, pickMessages } from "@raayti/shared";
 import { directionFor, type Locale, locales } from "@raayti/shared/i18n";
 import type { Metadata } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getMessages, setRequestLocale } from "next-intl/server";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { Inter, Vazirmatn } from "next/font/google";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
+import appleIcon from "#/brand/apple-icon.png";
+import icon from "#/brand/icon.svg";
 import { TooltipProvider } from "#/components/ui/tooltip";
 import { ADMIN_ROOT_MESSAGES } from "#/lib/i18n/client-namespaces";
 import { routing } from "#/lib/i18n/routing";
@@ -34,11 +37,20 @@ const vazirmatn = Vazirmatn({
     display: "swap",
 });
 
-export const metadata: Metadata = {
-    title: { default: "Admin", template: "%s · Admin" },
-    description: "Commerce admin panel.",
-    robots: { index: false, follow: false },
-};
+/** The tab: the brand's icon, and the page's title beside the product's name. */
+export async function generateMetadata({ params }: Pick<LayoutProps, "params">): Promise<Metadata> {
+    const { locale } = await params;
+    const site = await getTranslations({
+        locale: hasLocale(routing.locales, locale) ? locale : routing.defaultLocale,
+        namespace: "Site",
+    });
+    return {
+        title: { default: site("name"), template: `%s · ${site("name")}` },
+        description: site("tagline"),
+        icons: { icon: { url: icon.src, type: "image/svg+xml" }, apple: appleIcon.src },
+        robots: { index: false, follow: false },
+    };
+}
 
 export function generateStaticParams(): { locale: Locale }[] {
     return locales.map((locale) => ({ locale }));

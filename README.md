@@ -1,3 +1,5 @@
+<img src="apps/marketing/public/brand/raayti-logo-en.svg" alt="Raayti" height="48">
+
 # Raayti
 
 Raayti is a multi-tenant commerce platform: everything on raayti.com: the marketing site on the apex `raayti.com`, the console and API on `console.` / `api.`, each shop's admin at `dashboard.raayti.com/<slug>` (one sign-in for every shop a person belongs to), and each shop's storefront on `<slug>.raayti.com` or its own domain. pnpm + Turborepo + Next.js 16 + AdonisJS 7 + Postgres + Docker.

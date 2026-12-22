@@ -1,9 +1,13 @@
+import { platformDomain } from "#services/platform/domain_suffixes";
+
 /**
  * Shared email shell for every inline-HTML `BaseMail` (product import/export notices, owner invites,
- * and later billing mail). Pure helpers: no mailer state, no I/O.
+ * and later billing mail). Pure helpers: no mailer state.
  */
 
 export interface LayoutOptions {
+    /** Who writes: `raayti` heads the card with Raayti's logo; `shop` mail to customers never carries it. */
+    sender: "raayti" | "shop";
     subject: string;
     /** Small uppercase tag above the title, e.g. "گزارش وارد کردن — موفق". */
     category: string;
@@ -18,6 +22,11 @@ export interface LayoutOptions {
     footerLabel?: string;
     /** `en` renders an LTR shell with English chrome; anything else (default) is Persian RTL. */
     locale?: string;
+}
+
+/** Raayti's logo, a PNG on the marketing site (`render-brand.mjs`): mail apps draw no SVG. With images off, its name shows. */
+function logoRow(): string {
+    return `<tr><td style="padding:24px 28px 0"><img src="https://${platformDomain()}/brand/email-logo.png" width="96" height="32" alt="رایتی" style="display:block;border:0;font-size:16px;font-weight:700;color:#0b0a14" /></td></tr>`;
 }
 
 /**
@@ -42,6 +51,7 @@ export function layout(opts: LayoutOptions): string {
         <tr><td align="center">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:560px;background:#ffffff;border-radius:12px;box-shadow:0 1px 3px rgba(15,23,42,0.08);overflow:hidden">
                 <tr><td style="background:${opts.accent};height:4px;line-height:4px;font-size:0">&nbsp;</td></tr>
+                ${opts.sender === "raayti" ? logoRow() : ""}
                 <tr><td style="padding:24px 28px 4px">
                     <div style="font-size:11px;color:#64748b;letter-spacing:.5px;text-transform:uppercase;font-weight:600">${escapeHtml(opts.category)}</div>
                     <h1 style="margin:6px 0 0;font-size:20px;line-height:1.4;font-weight:700;color:#0f172a">${escapeHtml(opts.title)}</h1>

@@ -60,7 +60,7 @@ Tick each line on staging (`staging.raayti.com`) before the apex goes live, and 
 ### When the owner's assets land
 
 - [ ] **R4 background**: save it as `src/app/[locale]/og-preview/og-bg.png`, put it under the floor light in `og-preview/page.tsx`, then run `pnpm --filter @raayti/marketing dev` and `node apps/marketing/scripts/render-og.mjs`. The script rewrites `src/content/og-image.ts` with the new hash, which changes the card's URL. Keep the logo and headline inside the centre 630 square (x 285–915). The PNG must stay ≤ 200 KB: if it is over, re-export the art flatter. Do not add `sharp`.
-- [ ] **Logo SVG**: the icons are done (`scripts/render-brand.mjs`); replace `components/brand/logo-slot.tsx`. Export `public/brand/logo-512.png` and set `brandFiles.logo512` in `src/content/brand.ts`: the `Organization` JSON-LD then carries `logo`. Rerender the share card too, since it shows the logo slot.
+- [x] **Logo**: every file comes from `scripts/render-brand.mjs`; the header, footer, share card, icons and the `Organization` JSON-LD use it.
 - [ ] **Legal pages final**: flip each one to `final` in `src/content/legal.ts`. That drops its `noindex` and adds it to the sitemap.
 - [ ] **Public profiles** (Instagram, Telegram channel, LinkedIn): add them as `sameAs` on the `Organization` node in `src/lib/structured-data.ts`.
 

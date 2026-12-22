@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 
+import { RaaytiLogo } from "#/components/RaaytiLogo";
 import { AccountLink } from "#/lib/i18n/navigation";
 import { accountRoutes } from "#/lib/routes";
 
@@ -9,6 +10,7 @@ export default function NotFound() {
     return (
         <main className="grid min-h-dvh place-items-center px-6">
             <section className="flex max-w-md flex-col items-center gap-4 text-center">
+                <RaaytiLogo className="mb-4" />
                 <p className="font-bold text-5xl text-muted-foreground tracking-tight">{t("code")}</p>
                 <h1 className="font-semibold text-xl">{t("title")}</h1>
                 <p className="text-muted-foreground">{t("description")}</p>

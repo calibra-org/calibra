@@ -41,7 +41,7 @@ const FA = [
     "M1029.1 193.6 L970.9 214.9 C958.1 219.6 940.9 231.7 934.3 265.5 L919.9 338 C912.1 377.4 873.2 392 807.9 402.4 L781.4 489.2 C919 465.4 982.4 438.3 1000 343.8 Z",
     "M917.7 61.6 L831.3 94.6 L778.2 367.2 C851.3 342.8 866.3 328.5 875.6 282.9 Z",
     "M776.2 161.1 L759 261.2 C749.8 313.7 712.6 357.9 645.2 357.9 L593.9 357.9 C569.1 357.9 540 344.6 535.5 325.9 C502.5 352.9 478.8 357.9 431.7 357.9 C432.1 408.2 388.3 483.7 255.6 483.7 L183.5 483.7 C102.9 483.7 68.2 449.9 68.2 401.6 C68.2 374.7 82.5 345.1 94.8 324.5 L132.8 262.3 L184.2 262.3 L154.9 313.5 C149.3 323.3 141.3 347.1 141.3 354.2 C141.3 391.6 157.9 401.6 251.8 401.6 L266.6 401.6 C334.6 401.6 371.9 388.1 371.9 369.2 C371.9 362.5 313.9 354.2 273 354.2 L320.5 274.1 L460.9 274.1 C505.2 274.1 518.6 258.4 531.1 219.4 L597.8 196.1 L584 251.3 C581.7 260.6 591.1 273.7 604.8 273.7 L645.2 273.7 C676.8 273.7 683.3 270.5 686.6 253.4 L696.6 200.4 C699 187.9 712.3 180.1 776.2 161.1 Z",
-    "M527.4 106.9 C539.4 106.9 551.1 108.3 560.6 112.1 C565.4 108.5 576.1 107.8 628.3 107.8 C628.3 147.9 615.8 173.2 577.9 173.2 C554.2 173.2 545.8 170.1 531.2 158.8 C549.5 170.3 542 173.2 476.4 173.2 C476.4 123.5 495.2 106.9 527.4 106.9 Z",
+    "M527.4 106.9 C539.4 106.9 551.1 108.3 560.6 112.1 C565.4 108.5 576.1 107.8 628.3 107.8 C628.3 147.9 615.8 173.2 577.9 173.2 C561 173.2 551.5 171.6 544 167.6 C536 172.2 524 173.2 476.4 173.2 C476.4 123.5 495.2 106.9 527.4 106.9 Z",
     "M586.1 403.4 L697.8 403.4 C711 430.8 689.3 471.6 660 471.6 C632.1 471.6 622.9 470.5 609.9 467 C603 470.8 591.7 471.6 537.5 471.6 C537.5 413.8 564.2 403.4 586.1 403.4 Z",
 ].join(" ");
 
@@ -114,14 +114,21 @@ function single(kind, body, title, defs = "") {
     return doc(width, height, defs + place(kind, body, 0, 0, height).svg, title);
 }
 
-/** Mark, English name, a hairline, Persian name, spaced as on the sheet (measured against a mark 200 tall). */
-function lockup(markBody, ink, defs = "") {
+/**
+ * The logo: the mark on the right and the Persian name to its left, the order Persian reads in. The two
+ * languages never share one logo (owner, 2026-12-22); English contexts take {@link logoEn}.
+ */
+function logo(markBody, ink, defs = "") {
+    const fa = place("fa", path(FA, ink), 0, 34, 146);
+    const mark = place("mark", markBody, fa.width + 38, 0, 200);
+    return doc(fa.width + 38 + mark.width, 200, defs + fa.svg + mark.svg, "رایتی");
+}
+
+/** The English logo: the mark on the left, the English name to its right. */
+function logoEn(markBody, ink, defs = "") {
     const mark = place("mark", markBody, 0, 0, 200);
-    const en = place("en", path(EN, ink), mark.width + 40, 46.4, 106.3);
-    const ruleX = mark.width + 40 + en.width + 46;
-    const fa = place("fa", path(FA, ink), ruleX + 50, 29.7, 124);
-    const rule = `<rect x="${ruleX.toFixed(1)}" y="45" width="2" height="108" fill="${ink}" opacity=".6"/>`;
-    return doc(ruleX + 50 + fa.width, 200, defs + mark.svg + en.svg + rule + fa.svg, "Raayti | رایتی");
+    const en = place("en", path(EN, ink), mark.width + 34, 56, 136);
+    return doc(mark.width + 34 + en.width, 200, defs + mark.svg + en.svg, "Raayti");
 }
 
 /** The app icon: the colour mark on the ink tile, 512 × 512. `radius` 0 is full bleed; `lift` centres the mark by eye. */
@@ -216,10 +223,12 @@ export function brandSvgs() {
         "raayti-wordmark-en-white.svg": single("en", path(EN, "#FFFFFF"), "Raayti"),
         "raayti-wordmark-fa.svg": single("fa", path(FA, ink), "رایتی"),
         "raayti-wordmark-fa-white.svg": single("fa", path(FA, "#FFFFFF"), "رایتی"),
-        "raayti-logo.svg": lockup(colour(DEFS), ink, DEFS),
-        "raayti-logo-on-dark.svg": lockup(colour(DARK_DEFS), "#FFFFFF", DARK_DEFS),
-        "raayti-logo-black.svg": lockup(solid(ink), ink),
-        "raayti-logo-white.svg": lockup(solid("#FFFFFF"), "#FFFFFF"),
+        "raayti-logo.svg": logo(colour(DEFS), ink, DEFS),
+        "raayti-logo-on-dark.svg": logo(colour(DARK_DEFS), "#FFFFFF", DARK_DEFS),
+        "raayti-logo-black.svg": logo(solid(ink), ink),
+        "raayti-logo-white.svg": logo(solid("#FFFFFF"), "#FFFFFF"),
+        "raayti-logo-en.svg": logoEn(colour(DEFS), ink, DEFS),
+        "raayti-logo-en-on-dark.svg": logoEn(colour(DARK_DEFS), "#FFFFFF", DARK_DEFS),
         "raayti-favicon.svg": favicon(),
         "raayti-app-icon.svg": icon(colour(DARK_DEFS), DARK_DEFS, NIGHT, 116, 0.693, -8),
         "board-triangle.svg": ingredient("triangle"),
@@ -229,4 +238,20 @@ export function brandSvgs() {
         "board-dark.svg": darkStage(),
         "board-light.svg": lightStage(),
     };
+}
+
+/**
+ * The copies the other apps keep, by path under `apps/`: the tab icon, the full logo on a light and a
+ * dark ground, and (admin) the round mark that stands for Raayti beside people's photos.
+ */
+export function appFiles() {
+    const svgs = brandSvgs();
+    const files = {};
+    for (const app of ["admin", "platform", "web"]) {
+        files[`${app}/src/brand/icon.svg`] = favicon();
+        files[`${app}/src/brand/logo.svg`] = svgs["raayti-logo.svg"];
+        if (app !== "web") files[`${app}/src/brand/logo-on-dark.svg`] = svgs["raayti-logo-on-dark.svg"];
+    }
+    files["admin/src/brand/avatar.svg"] = favicon(256, 0.64);
+    return files;
 }
