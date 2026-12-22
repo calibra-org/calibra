@@ -13,6 +13,10 @@ export type CarouselApi = NonNullable<UseEmblaCarouselType[1]>;
 const TURN_SHARE = 0.15;
 /** …and never needs more than this many pixels, however wide the banner is. */
 const TURN_MAX = 120;
+/** A swipe let go at this speed (px per physics step, about 0.3 px/ms) turns the page however short it was… */
+const FLICK_SPEED = 5;
+/** …once it has gone far enough to be meant. */
+const FLICK_MIN = 20;
 /** Pointer samples older than this say nothing about the speed at release. */
 const SPEED_WINDOW_MS = 80;
 /** Embla's physics step. */
@@ -41,11 +45,12 @@ export function releaseSpeed(samples: readonly DragSample[], now: number): numbe
 
 /**
  * The page a released drag should still turn to when embla would spring back: `1` next, `-1`
- * previous, `0` none (too short, or the hand was already moving back).
+ * previous, `0` none (short and slow, or the hand was already moving back).
  */
 export function turnFor(moved: number, speed: number, viewSize: number): -1 | 0 | 1 {
-    if (Math.abs(moved) < turnDistance(viewSize)) return 0;
     if (Math.abs(speed) > 1 && Math.sign(speed) !== Math.sign(moved)) return 0;
+    const flicked = Math.abs(speed) >= FLICK_SPEED && Math.abs(moved) >= FLICK_MIN;
+    if (!flicked && Math.abs(moved) < turnDistance(viewSize)) return 0;
     return moved < 0 ? 1 : -1;
 }
 
