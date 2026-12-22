@@ -32,6 +32,7 @@ export async function themeFromBranding(manifest: TemplateManifest, fallbackName
             manifest.theme.fonts.map((font) => font.key),
             defaults.fonts,
         ),
+        login_layout: pick(group.login_layout, manifest.theme.loginLayouts, defaults.login_layout),
         identity: {
             name: str(group.name, fallbackName).slice(0, 120),
             tagline: str(group.tagline, "").slice(0, 240),
@@ -53,6 +54,7 @@ export async function projectTheme(theme: ThemeSettings): Promise<void> {
         ["palette_accent", theme.brand_color, "string"],
         ["corners", theme.corners, "string"],
         ["neutral", theme.neutral, "string"],
+        ["login_layout", theme.login_layout, "string"],
     ];
     const current = await settings.all(BRANDING_GROUP);
     for (const [key, value, type] of rows) {

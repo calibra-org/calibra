@@ -4,6 +4,7 @@ import type {
     CornerStyle,
     LocalizedText,
     MessageKey,
+    LoginLayout,
     NeutralMode,
     PageComposition,
     TextLocale,
@@ -218,6 +219,7 @@ export interface ThemeDefinition {
     tones: Tone[];
     neutrals: NeutralMode[];
     corners: CornerStyle[];
+    loginLayouts: LoginLayout[];
     fonts: { key: string; label: MessageKey }[];
     /** Vetted brand swatches the panel offers first (any valid colour is accepted). */
     swatches: string[];

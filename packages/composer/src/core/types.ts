@@ -86,6 +86,9 @@ export type NeutralMode = "tinted" | "pure" | "warm";
 /** Corner style of the theme (maps onto the template's radius tokens). */
 export type CornerStyle = "sharp" | "soft" | "round";
 
+/** How the sign-in page is laid out on wide screens: the form beside a patterned panel, or one centred card. */
+export type LoginLayout = "split" | "centered";
+
 /** The curated theme: the only styling surface a merchant has. */
 export interface ThemeSettings {
     /** The preset last applied (informational; the values below are the truth). */
@@ -96,6 +99,7 @@ export interface ThemeSettings {
     corners: CornerStyle;
     /** A font pairing key from the template's vetted list. */
     fonts: string;
+    login_layout: LoginLayout;
     identity: {
         name: string;
         tagline: string;

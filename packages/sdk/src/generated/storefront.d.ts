@@ -4786,6 +4786,11 @@ export interface components {
              * @enum {string}
              */
             neutral?: "tinted" | "pure" | "warm";
+            /**
+             * @description Sign-in page layout of the published Composer theme. Absent on older cached payloads: read as `split`.
+             * @enum {string}
+             */
+            loginLayout?: "split" | "centered";
             /** @description OKLCH color tokens overriding the storefront's `@theme` defaults. */
             palette: {
                 /** @example oklch(99% 0.005 230) */
@@ -4870,6 +4875,11 @@ export interface components {
             corners: "sharp" | "soft" | "round";
             /** @description A font pairing key from the template's vetted list. */
             fonts: string;
+            /**
+             * @description The sign-in page on wide screens: the form beside a patterned panel, or one centred card. Optional in a saved document written before it existed: read as `split`.
+             * @enum {string}
+             */
+            login_layout: "split" | "centered";
             identity: {
                 name: string;
                 tagline: string;
