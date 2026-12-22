@@ -156,12 +156,14 @@ Disallow: /
 	# (apps/*/config/next-serving.mjs), so each body is encoded once, as zstd when the browser
 	# accepts it, else gzip, and streamed pages are flushed as they arrive.
 	# Hashed build assets (`/_next/static/*`) are immutable and cached by the browser for a year,
-	# so they are encoded harder, once per visitor: zstd `best` ships about 7% fewer JavaScript
-	# bytes than the default level (storefront chunks 1,578 → 1,471 KB, below Next's own gzip) for
-	# about 20 ms more CPU per 450 KB chunk. Pages, RSC and JSON keep the cheap default level.
+	# so they are encoded harder, once per visitor: zstd `better` ships about 5% fewer JavaScript
+	# bytes than the default level. Not `best`: its encoders are huge and a browser fetches about 20
+	# chunks at once over HTTP/2, so one dashboard visit grew Caddy from 15 MB to 1.5 GB on the 4 GB
+	# staging host (measured 2026-12-22: 20 parallel chunks held 603 MB at `best`, 94 MB at `better`,
+	# 37 MB at the default, for 16.6 / 17.5 / 17.7 KB). Pages, RSC and JSON keep the default level.
 	@immutable_assets path /_next/static/*
 	encode @immutable_assets {
-		zstd best
+		zstd better
 		gzip 6
 	}
 	@dynamic_responses not path /_next/static/*
