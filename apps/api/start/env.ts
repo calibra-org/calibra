@@ -153,7 +153,7 @@ export default await Env.create(new URL("../", import.meta.url), {
     API_PUBLIC_URL: Env.schema.string.optional({ format: "url", tld: false }),
     /**
      * Storefront origin template for links in shopper emails (password reset). `{slug}` → tenant
-     * slug. Unset → the tenant's primary domain, else `https://{slug}.raayti.com`.
+     * slug. Unset → `SHOP_URL_TEMPLATE`, else the tenant's primary domain, else `https://{slug}.<SHOP_DOMAIN_SUFFIX>`.
      */
     STOREFRONT_URL_TEMPLATE: Env.schema.string.optional(),
     /**
