@@ -43,7 +43,9 @@ export function BottomNav() {
     const cart = useCart();
     /** The cart cache can fill before hydration; the cached shell was drawn with no count. */
     const count = hydrated ? cart.count : 0;
-    const { signedIn } = useSession();
+    const { signedIn, known } = useSession();
+    /** Unknown until the session streams in: the account links are right for everyone (the proxy sends a guest to the sign-in and back). */
+    const toAccount = signedIn || !known;
 
     const items: NavItem[] = [
         {
@@ -69,7 +71,7 @@ export function BottomNav() {
         },
         {
             key: "lists",
-            href: signedIn
+            href: toAccount
                 ? routes.account.lists.generate()
                 : routes.login.generate(undefined, { next: routes.account.lists.generate() }),
             root: routes.account.lists.generate(),
@@ -78,8 +80,8 @@ export function BottomNav() {
         },
         {
             key: "account",
-            href: signedIn ? routes.account.overview.generate() : routes.login.generate(),
-            root: signedIn ? routes.account.overview.generate() : routes.login.generate(),
+            href: toAccount ? routes.account.overview.generate() : routes.login.generate(),
+            root: toAccount ? routes.account.overview.generate() : routes.login.generate(),
             icon: UserRound,
             match: (p) =>
                 (routes.account.overview.matches(p, "startsWith") && !routes.account.lists.matches(p, "startsWith")) ||

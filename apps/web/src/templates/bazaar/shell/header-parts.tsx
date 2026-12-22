@@ -148,16 +148,22 @@ export function CartLink({ className, hideOnCart = false }: { className?: string
 export function AccountMenu() {
     const t = useTranslations("bazaar.shell");
     const pathname = usePathname();
-    const { session } = useSession();
+    const { session, known } = useSession();
 
+    /**
+     * The cached page cannot know who is looking until the session streams in. Until then the button
+     * keeps its size but claims nothing, and leads to the account: the proxy sends a guest on to the
+     * sign-in, so an early click is right for everyone.
+     */
     if (!session) {
         return (
             <ShopLink
-                href={routes.login.generate(undefined, { next: pathname })}
+                href={known ? routes.login.generate(undefined, { next: pathname }) : routes.account.overview.generate()}
+                aria-label={known ? undefined : t("nav.account")}
                 className={buttonClasses({ variant: "outline", size: "md", className: "gap-2" })}
             >
                 <UserRound aria-hidden="true" className="size-5" />
-                {t("signInOrUp")}
+                <span className={known ? undefined : "invisible"}>{t("signInOrUp")}</span>
             </ShopLink>
         );
     }
@@ -172,11 +178,13 @@ export function AccountMenu() {
  */
 export function MobileAccountLink() {
     const t = useTranslations("bazaar.shell");
-    const { signedIn } = useSession();
+    const { signedIn, known } = useSession();
+    /** Unknown yet: the account link is right for everyone (the proxy sends a guest to the sign-in). */
+    const toAccount = signedIn || !known;
     return (
         <IconLink
-            href={signedIn ? routes.account.overview.generate() : routes.login.generate()}
-            label={signedIn ? t("nav.account") : t("signIn")}
+            href={toAccount ? routes.account.overview.generate() : routes.login.generate()}
+            label={toAccount ? t("nav.account") : t("signIn")}
             size="lg"
         >
             <UserRound aria-hidden="true" className="size-6" />

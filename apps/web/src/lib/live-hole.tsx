@@ -56,7 +56,8 @@ export function ShopperHole({
 
 /**
  * The sign-in page's invisible hole: a shopper who is already signed in goes straight on to the
- * page's `?next=` (or the account). Renders nothing, so the sign-in form around it stays in the
+ * page's `?next=` (or the account). The proxy answers that case first (`signedInRedirect`); this
+ * covers the moment right after signing in and an API too slow for the proxy. Renders nothing, so the sign-in form around it stays in the
  * cached shell.
  */
 export function SignedInRedirect({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {

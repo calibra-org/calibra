@@ -12,7 +12,7 @@ import {
     FRAME_VERSION_TARGET_PARAM,
 } from "#/composer/runtime/editor-cookie";
 import { DraftRenderLimiter, EDITOR_SCOPE_COOKIE, scopeKey, verifyEditorScope } from "#/composer/runtime/editor-scope";
-import { guestSignInRedirect, SESSION_COOKIE } from "#/lib/account-gate";
+import { guestSignInRedirect, SESSION_COOKIE, signedInRedirect } from "#/lib/account-gate";
 import {
     internalPostPath,
     isPostIndex,
@@ -98,6 +98,26 @@ async function fetchTenant(ref: string): Promise<Outcome | null> {
         return { status: "ok", tenant: body.data };
     } catch {
         return null;
+    }
+}
+
+/**
+ * Whether the API still accepts a shopper's session. `unknown` (API slow or down) decides nothing:
+ * the sign-in page then renders and its own hole settles it.
+ */
+async function sessionState(ref: string, token: string): Promise<"valid" | "expired" | "unknown"> {
+    const base = (process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL)?.replace(/\/+$/, "");
+    if (!base) return "unknown";
+    try {
+        const res = await fetch(`${base}/api/v1/account/me`, {
+            headers: { [TENANT_HEADER]: ref, authorization: `Bearer ${token}`, accept: "application/json" },
+            cache: "no-store",
+            signal: AbortSignal.timeout(3_000),
+        });
+        if (res.ok) return "valid";
+        return res.status === 401 ? "expired" : "unknown";
+    } catch {
+        return "unknown";
     }
 }
 
@@ -280,7 +300,19 @@ export default async function proxy(request: NextRequest) {
     const scoped = draft && (await draftScoped(request, token));
     const allowed = scoped && draftRenders.allow(token!, Date.now());
     if (draft && !allowed) request.cookies.delete(DRAFT_MODE_COOKIE);
+    const hadSession = request.cookies.has(SESSION_COOKIE);
     const response = withComposerHeaders(await route(request, editor), editor);
+    /** `route` drops a session the API refused; expire it in the browser with the attributes it was set with. */
+    if (hadSession && !request.cookies.has(SESSION_COOKIE)) {
+        response.cookies.set(SESSION_COOKIE, "", {
+            httpOnly: true,
+            sameSite: "lax",
+            secure: shopOrigin(request).startsWith("https:"),
+            path: "/",
+            /** Not `maxAge: 0`: Next repeats a proxy's cookies on the page's response and drops a zero there. */
+            expires: new Date(0),
+        });
+    }
     /** A payable link is a secret: every answer on it, redirects and state pages included, says so. */
     if (salesInvoiceRequest(request.url, routing) !== null) {
         for (const [name, value] of Object.entries(SALES_INVOICE_HEADERS)) response.headers.set(name, value);
@@ -346,7 +378,7 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
      * only redirect after the shell has streamed (`lib/account-gate.ts`).
      */
     const signIn = guestSignInRedirect(request.nextUrl.pathname, request.nextUrl.search, {
-        hasSession: request.cookies.has(SESSION_COOKIE),
+        hasSession: Boolean(request.cookies.get(SESSION_COOKIE)?.value),
         locales: routing.locales,
         defaultLocale: routing.defaultLocale,
     });
@@ -354,6 +386,26 @@ async function route(request: NextRequest, editor: boolean): Promise<NextRespons
         const response = NextResponse.redirect(new URL(signIn, shopOrigin(request)), 307);
         response.headers.set("Cache-Control", "private, no-store");
         return withPreviewCookie(response, previewChange);
+    }
+
+    /**
+     * The sign-in page for a shopper who is already signed in: a 307 to where they were going, before
+     * the cached form can show. A session the API refuses is dropped here (this render and the
+     * browser), so the form is the answer and no other page keeps taking the shopper for signed in.
+     */
+    const session = request.cookies.get(SESSION_COOKIE)?.value;
+    const onward =
+        session && (request.method === "GET" || request.method === "HEAD")
+            ? signedInRedirect(request.nextUrl, shopOrigin(request), routing)
+            : null;
+    if (session && onward !== null) {
+        const state = await sessionState(ref, session);
+        if (state === "valid") {
+            const response = NextResponse.redirect(onward, 307);
+            response.headers.set("Cache-Control", "private, no-store");
+            return withPreviewCookie(response, previewChange);
+        }
+        if (state === "expired") request.cookies.delete(SESSION_COOKIE);
     }
 
     const frame = canvas;
