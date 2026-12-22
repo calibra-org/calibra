@@ -524,7 +524,7 @@ export function ReviewsList() {
                             )}
                         />
                         <DropdownMenuContent align="end">
-                            <DropdownMenuItem disabled>{t("export")}</DropdownMenuItem>
+                            <DropdownMenuItem disabledReason={t("exportSoon")}>{t("export")}</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => refetch()}>{t("refresh")}</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>

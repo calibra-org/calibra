@@ -2,12 +2,11 @@
 
 import { lightMarkdownToText } from "@raayti/shared/light-markdown";
 import { useTranslations } from "next-intl";
-import { type ReactNode, type RefObject, useRef, useState } from "react";
+import { type RefObject, useRef, useState } from "react";
 
 import { Button } from "#/components/ui/button";
 import { LazySupportEditor, type SupportEditorHandle } from "#/components/ui/lazy-support-editor";
 import { toast } from "#/components/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import { Camera, Paperclip, Send } from "#/icons";
 import { useRouter } from "#/lib/i18n/navigation";
 import { proxyErrorMessage, proxyErrorStatus } from "#/lib/queries/api-client";
@@ -150,42 +149,19 @@ export function ThreadComposer({
                     <Camera className="size-3.5" aria-hidden="true" />
                     {t("camera")}
                 </Button>
-                <SendButton
-                    pending={pending}
-                    disabledReason={plain.length === 0 && queue.ids.length === 0 ? t("emptyReason") : null}
+                <Button
+                    variant="primary"
+                    size="sm"
+                    className="ms-auto"
+                    isLoading={pending}
+                    disabledReason={plain.length === 0 && queue.ids.length === 0 ? t("emptyReason") : undefined}
                     onClick={() => void send()}
                 >
+                    <Send className="size-4 rtl:-scale-x-100" aria-hidden="true" />
                     {mode === "followup" ? t("sendFollowup") : t("send")}
-                </SendButton>
+                </Button>
             </div>
         </section>
-    );
-}
-
-/** The reply's primary; while it cannot send, a tooltip on it says why (a disabled button gets no hover, so the span listens). */
-function SendButton({
-    pending,
-    disabledReason,
-    onClick,
-    children,
-}: {
-    pending: boolean;
-    disabledReason: string | null;
-    onClick: () => void;
-    children: ReactNode;
-}) {
-    const button = (
-        <Button variant="primary" size="sm" isLoading={pending} disabled={disabledReason !== null} onClick={onClick}>
-            <Send className="size-4 rtl:-scale-x-100" aria-hidden="true" />
-            {children}
-        </Button>
-    );
-    if (disabledReason === null) return <span className="ms-auto inline-flex">{button}</span>;
-    return (
-        <Tooltip>
-            <TooltipTrigger render={<span className="ms-auto inline-flex" />}>{button}</TooltipTrigger>
-            <TooltipContent>{disabledReason}</TooltipContent>
-        </Tooltip>
     );
 }
 

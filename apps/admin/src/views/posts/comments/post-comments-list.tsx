@@ -91,6 +91,7 @@ const BULK_ICON: Record<AdminPostCommentBulkAction, typeof CheckCircle2> = {
  */
 export function PostCommentsList() {
     const t = useTranslations("PostComments");
+    const reasons = useTranslations("Common.reasons");
     const tc = useTranslations("Common");
     const locale = useLocale() as Locale;
     const tv = useTableView(TABLE_VIEW_OPTIONS);
@@ -342,7 +343,8 @@ export function PostCommentsList() {
                                         type="button"
                                         size="sm"
                                         tone={action === "delete" ? "danger" : undefined}
-                                        disabled={ids.length === 0 || bulk.isPending}
+                                        disabled={bulk.isPending}
+                                        disabledReason={ids.length === 0 ? reasons("selectOne") : undefined}
                                         onClick={() =>
                                             action === "delete"
                                                 ? setDeleting(rows.filter((row) => ids.includes(row.id)))

@@ -43,6 +43,7 @@ export function ModerationSettingsButton() {
 
 function ModerationDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
     const t = useTranslations("PostComments.settings");
+    const reasons = useTranslations("Common.reasons");
     const tc = useTranslations("Common");
     const group = useSettingsGroup("blog");
     const update = useUpdateSettingsGroup("blog");
@@ -80,7 +81,7 @@ function ModerationDialog({ open, onClose }: { open: boolean; onClose: () => voi
                         type="button"
                         variant="primary"
                         isLoading={update.isPending}
-                        disabled={group.data === undefined}
+                        disabledReason={group.data !== undefined ? undefined : reasons(group.isError ? "loadFailed" : "loading")}
                         onClick={() => void save()}
                     >
                         {t("save")}

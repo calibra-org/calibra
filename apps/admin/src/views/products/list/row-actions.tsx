@@ -91,11 +91,17 @@ export function RowActions({ product, onQuickEdit, onOpenDetail, onRequestRemove
                         <Copy className="size-3.5" aria-hidden="true" />
                         {t("actions.duplicate")}
                     </DropdownMenuItem>
-                    <DropdownMenuItem disabled={storefrontUrl === ""} onClick={() => window.open(storefrontUrl, "_blank")}>
+                    <DropdownMenuItem
+                        disabledReason={storefrontUrl === "" ? t("rowActions.noStoreUrl") : undefined}
+                        onClick={() => window.open(storefrontUrl, "_blank")}
+                    >
                         <Eye className="size-3.5" aria-hidden="true" />
                         {t("actions.view")}
                     </DropdownMenuItem>
-                    <DropdownMenuItem disabled={storefrontUrl === ""} onClick={() => window.open(storefrontUrl, "_blank")}>
+                    <DropdownMenuItem
+                        disabledReason={storefrontUrl === "" ? t("rowActions.noStoreUrl") : undefined}
+                        onClick={() => window.open(storefrontUrl, "_blank")}
+                    >
                         <ExternalLink className="size-3.5" aria-hidden="true" />
                         {t("rowActions.viewOnStore")}
                     </DropdownMenuItem>

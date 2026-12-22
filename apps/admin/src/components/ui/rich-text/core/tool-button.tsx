@@ -4,7 +4,6 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { IconButton } from "#/components/ui/button";
 import { ariaKeyShortcuts, Kbd, useApplePlatform } from "#/components/ui/kbd";
-import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import { cn } from "#/lib/utils";
 
 export interface ToolButtonProps extends Omit<ComponentProps<typeof IconButton>, "children" | "aria-label"> {
@@ -26,33 +25,28 @@ export interface ToolButtonProps extends Omit<ComponentProps<typeof IconButton>,
 export function ToolButton({ children, label, keys, active, className, ...props }: ToolButtonProps) {
     const apple = useApplePlatform();
     return (
-        <Tooltip>
-            <TooltipTrigger
-                render={
-                    <IconButton
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        tooltip={false}
-                        data-toolbar-item=""
-                        aria-label={label}
-                        aria-pressed={active}
-                        aria-keyshortcuts={keys === undefined ? undefined : ariaKeyShortcuts(keys, apple)}
-                        className={cn(
-                            "shrink-0 [&_svg]:size-4",
-                            active === true && "bg-selected text-foreground hover:bg-selected-hover",
-                            className,
-                        )}
-                        {...props}
-                    />
-                }
-            >
-                {children}
-            </TooltipTrigger>
-            <TooltipContent className="flex items-center gap-2">
-                <span>{label}</span>
-                {keys !== undefined && <Kbd keys={keys} size="sm" />}
-            </TooltipContent>
-        </Tooltip>
+        <IconButton
+            type="button"
+            variant="ghost"
+            size="sm"
+            tooltip={
+                <span className="flex items-center gap-2">
+                    <span>{label}</span>
+                    {keys !== undefined && <Kbd keys={keys} size="sm" />}
+                </span>
+            }
+            data-toolbar-item=""
+            aria-label={label}
+            aria-pressed={active}
+            aria-keyshortcuts={keys === undefined ? undefined : ariaKeyShortcuts(keys, apple)}
+            className={cn(
+                "shrink-0 [&_svg]:size-4",
+                active === true && "bg-selected text-foreground hover:bg-selected-hover",
+                className,
+            )}
+            {...props}
+        >
+            {children}
+        </IconButton>
     );
 }

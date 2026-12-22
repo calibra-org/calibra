@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ComposerStatus } from "#/lib/queries/composer";
+import { reasonOf } from "#/test/button-reason";
 import { TestShop } from "#/test/shop-fixture";
 
 import fa from "../../../../messages/fa.json";
@@ -168,7 +169,7 @@ describe("Shop design", () => {
         expect(q("design-status-card")).toBeNull();
         expect(q("design-pages")).toBeNull();
         expect(q("design-not-composable")!.querySelector("a")!.getAttribute("href")).toBe("/templates");
-        expect((q("design-open-editor") as HTMLButtonElement).disabled).toBe(true);
+        expect(reasonOf(q("design-open-editor"))).toBe(fa.Composer.customizeUnavailable);
     });
 
     it("has one primary, and View shop opens the live shop in a new tab", () => {

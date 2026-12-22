@@ -582,6 +582,7 @@ function ShippingEditor({ order, draft, update }: DraftEditorProps) {
 /** «کد تخفیف»: the applied codes with ×, and a code to apply on save. */
 function CouponEditor({ order, draft, update }: DraftEditorProps) {
     const t = useTranslations("Orders.record.itemsEdit");
+    const reasons = useTranslations("Common.reasons");
     const inputId = useId();
     const [code, setCode] = useState("");
     const applied = order.couponLines.filter((line) => line.code !== "");
@@ -625,7 +626,7 @@ function CouponEditor({ order, draft, update }: DraftEditorProps) {
                         }
                     }}
                 />
-                <Button type="button" onClick={addCode} disabled={code.trim() === ""}>
+                <Button type="button" onClick={addCode} disabledReason={code.trim() === "" ? reasons("codeRequired") : undefined}>
                     {t("applyCoupon")}
                 </Button>
             </div>
@@ -666,6 +667,7 @@ function CouponEditor({ order, draft, update }: DraftEditorProps) {
 /** Fees: the saved ones (removable) and new ones added with a title and an amount. */
 function FeeEditor({ order, draft, update }: DraftEditorProps) {
     const t = useTranslations("Orders.record.itemsEdit");
+    const reasons = useTranslations("Common.reasons");
     const locale = useLocale() as Locale;
     const titleId = useId();
     const amountId = useId();
@@ -757,7 +759,17 @@ function FeeEditor({ order, draft, update }: DraftEditorProps) {
                         <MoneyInput id={amountId} valueMinor={amount} onChangeMinor={setAmount} nullable />
                     </div>
                     <div className="flex gap-2">
-                        <Button type="button" onClick={addFee} disabled={title.trim() === "" || amount === null}>
+                        <Button
+                            type="button"
+                            onClick={addFee}
+                            disabledReason={
+                                title.trim() === ""
+                                    ? t("feeTitleRequired")
+                                    : amount === null
+                                      ? reasons("amountRequired")
+                                      : undefined
+                            }
+                        >
                             {t("addFee")}
                         </Button>
                         <Button type="button" variant="ghost" onClick={() => setOpen(false)}>

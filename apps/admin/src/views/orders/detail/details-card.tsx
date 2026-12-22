@@ -164,7 +164,7 @@ export function MetaFieldsCard({ order }: { order: AdminOrder }) {
                     type="button"
                     size="sm"
                     onClick={() => void add()}
-                    disabled={newKey.trim() === ""}
+                    disabledReason={newKey.trim() === "" ? t("keyRequired") : undefined}
                     isLoading={upsert.isPending}
                 >
                     {t("add")}

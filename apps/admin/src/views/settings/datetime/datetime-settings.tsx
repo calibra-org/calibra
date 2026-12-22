@@ -124,6 +124,7 @@ function DateTimeSaveState({
     reset: UseFormReset<DateTimeForm>;
     isPending: boolean;
 }) {
+    const t = useTranslations("Settings.datetime");
     const { isDirty } = useFormState({ control });
     const [dateFormat, timeFormat] = useWatch({ control, name: ["dateFormat", "timeFormat"] });
     const formatsValid = DATE_FORMAT_RE.test(dateFormat) && TIME_FORMAT_RE.test(timeFormat);
@@ -132,6 +133,7 @@ function DateTimeSaveState({
         dirty: isDirty,
         canSave: isDirty && formatsValid && !isPending,
         isSaving: isPending,
+        disabledReason: formatsValid ? undefined : t(DATE_FORMAT_RE.test(dateFormat) ? "invalidTimeFormat" : "invalidDateFormat"),
         onDiscard: reset,
     });
     return null;

@@ -149,12 +149,9 @@ export function ShopSwitcher() {
                     )}
                 </DropdownMenuItem>
                 {atCap ? (
-                    <DropdownMenuItem disabled>
+                    <DropdownMenuItem disabledReason={t("capReached", { max: shopsMeter.max })}>
                         <Plus aria-hidden="true" />
-                        <span className="flex flex-col">
-                            <span>{t("create")}</span>
-                            <span className="text-meta text-muted-foreground">{t("capReached", { max: shopsMeter.max })}</span>
-                        </span>
+                        {t("create")}
                     </DropdownMenuItem>
                 ) : (
                     <DropdownMenuItem render={<AccountLink href={accountRoutes.shopsNew.generate()} />}>

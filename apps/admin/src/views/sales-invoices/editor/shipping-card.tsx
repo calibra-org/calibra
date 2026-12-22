@@ -97,7 +97,7 @@ export function InvoiceShippingCard({ editor }: { editor: InvoiceEditor }) {
             >
                 <SegmentedControlItem value="none">{t("none")}</SegmentedControlItem>
                 <SegmentedControlItem value="amount">{t("amount")}</SegmentedControlItem>
-                <SegmentedControlItem value="method" disabled={methods.length === 0}>
+                <SegmentedControlItem value="method" disabledReason={methods.length === 0 ? t("noMethods") : undefined}>
                     {t("method")}
                 </SegmentedControlItem>
             </SegmentedControl>

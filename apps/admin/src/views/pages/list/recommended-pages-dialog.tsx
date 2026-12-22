@@ -29,6 +29,7 @@ export interface RecommendedPagesDialogProps {
  */
 export function RecommendedPagesDialog({ open, onOpenChange, presets, onCreate }: RecommendedPagesDialogProps) {
     const t = useTranslations("Pages.recommendedDialog");
+    const reasons = useTranslations("Common.reasons");
     const tc = useTranslations("Pages.create");
     const available = presets.filter((preset) => !preset.exists);
     const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set(available.map((preset) => preset.key)));
@@ -70,7 +71,7 @@ export function RecommendedPagesDialog({ open, onOpenChange, presets, onCreate }
                     <Button
                         variant="primary"
                         onClick={() => void create()}
-                        disabled={picked.size === 0}
+                        disabledReason={picked.size === 0 ? reasons("selectOne") : undefined}
                         isLoading={pending}
                         data-testid="pages-recommended-confirm"
                     >

@@ -344,6 +344,7 @@ function Tool({
             aria-label={label}
             title={label}
             aria-pressed={pressed}
+            // oxlint-disable-next-line raayti/disabled-says-why -- only the zoom steps use it, at the smallest and largest zoom
             disabled={disabled}
             className="aria-pressed:bg-selected aria-pressed:text-link"
             onClick={onClick}

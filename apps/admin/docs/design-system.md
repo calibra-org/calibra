@@ -501,7 +501,7 @@ The density change touches the AGENTS.md "All rows in a table share one height" 
    - A destructive action in a table row is a ghost icon or a menu item, never a filled danger button.
 7. **Selected or "on" states are never primary.** Segment selections, weekday chips, the "discount type" choice, stepper current step and "New" badges use `SegmentedControl`, `Toggle` (`aria-pressed`: `bg-selected border-ring text-foreground`; off: `bg-card border-border-strong`) or a neutral badge.
 8. **Inline and table actions are ghost icons** (`icon-xs`, with a tooltip).
-9. **No disabled primary slabs.** A primary that is disabled because the form is pristine renders with the **outline** look: `disabled:border disabled:border-border-strong disabled:bg-card disabled:text-disabled disabled:opacity-100`. The v1 secondary look vanishes on the v2 canvas (an N4 fill on N3 is 1.05:1). It turns violet when there is something to commit, so the colour itself signals "you have changes".
+9. **No disabled primary slabs.** A primary that is disabled because the form is pristine renders with the **outline** look: `disabled:border disabled:border-border-strong disabled:bg-card disabled:text-disabled disabled:opacity-100`. The v1 secondary look vanishes on the v2 canvas (an N4 fill on N3 is 1.05:1). It turns violet when there is something to commit, so the colour itself signals "you have changes". Being off is never a riddle: any button that is unavailable for a reason the person could act on or wonder about takes `disabledReason`, which shows the reason on hover, focus and tap (`raayti/disabled-says-why`). Plain `disabled` is for a request in flight and self-evident ends (previous on the first page, a zoom limit).
 10. **Popovers are their own small scope.** A filter popover's "Apply" may be `primary` `xs`, because it is covered by the popover rule: it doesn't count toward the page.
 
 ### 5.2 Button variants (panel-kit `buttonVariants`)
@@ -528,7 +528,7 @@ The density change touches the AGENTS.md "All rows in a table share one height" 
 - **Base classes:**
   - `inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium text-ui outline-none transition-colors duration-150 hover:duration-0`;
   - the §2.5 focus classes;
-  - `disabled:pointer-events-none disabled:opacity-60`;
+  - `disabled:pointer-events-none disabled:opacity-60`, with the same look on `aria-disabled` (a button with a `disabledReason`, which stays focusable and hoverable so its tooltip can open);
   - `aria-invalid:border-danger aria-invalid:ring-danger/20`.
 
   Icons are 16px by default.
@@ -674,7 +674,7 @@ One component, `EmptyState`, for every empty surface in the admin: lists, cards,
   - Short fields pair up in `lg:grid-cols-2`.
   - Each section is a card with a `text-body` 600 title.
 - **Saving.**
-  - Detail and settings pages save from the **page header primary**, which renders disabled with the outline look until the form is dirty (§5.1 (9)). Ctrl/⌘ S also saves.
+  - Detail and settings pages save from the **page header primary**, which renders disabled with the outline look until the form is dirty (§5.1 (9)) and says why. Ctrl/⌘ S also saves.
   - There is one placement only. The sticky bottom save bar and the side "Actions" card save go away; Settings' and Profile's footer saves move up to the header.
   - Switch-only settings keep settle-then-persist and have no Save at all.
 - **Prefix and suffix groups** (slug, price) use `md` (32px) and sit inside the input border. The addon is `text-meta text-muted-foreground`.
@@ -993,7 +993,7 @@ This is a static check, per module. Flipping the default variant to `secondary` 
 - **When it runs.** A `MutationObserver` plus the pathname trigger a recount every 400ms (debounced). Each recount checks one scope:
   - the topmost open `[role=dialog]` or `[role=alertdialog]`, if there is one;
   - otherwise the `document`, excluding `[data-slot$="-popup"]`, `[data-slot="popover-content"]`, `[inert]` and `[hidden]` subtrees.
-- **What it counts.** `[data-slot="button"][data-variant="primary"]:not(:disabled)` elements that are visible (`checkVisibility()`).
+- **What it counts.** `[data-slot="button"][data-variant="primary"]:not(:disabled, [aria-disabled="true"])` elements that are visible (`checkVisibility()`).
 - **On more than one match:**
   - `console.warn("[primary-action] N primaries on <path>", elements)`, once per path and count;
   - `document.documentElement.dataset.primaryConflict = N`.

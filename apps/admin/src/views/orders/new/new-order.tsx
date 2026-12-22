@@ -24,7 +24,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#
 import { Switch } from "#/components/ui/switch";
 import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import { Trash2 } from "#/icons";
 import { formatPhone } from "#/lib/customer-display";
 import { formatMoney } from "#/lib/format";
@@ -200,7 +199,8 @@ function NewOrderForm({ paymentMethods }: { paymentMethods: PaymentMethod[] }) {
             type="button"
             variant="primary"
             size="sm"
-            disabled={placeBlocker !== null || busy !== null}
+            disabled={busy !== null}
+            disabledReason={placeBlocker === null ? undefined : t(`blocked.${placeBlocker}`)}
             isLoading={busy === "place"}
             onClick={() => void submit("place")}
             data-testid="new-order-place"
@@ -226,6 +226,7 @@ function NewOrderForm({ paymentMethods }: { paymentMethods: PaymentMethod[] }) {
                                         id: "draft",
                                         label: t("saveDraft"),
                                         disabled: draftBlocker !== null || busy !== null,
+                                        description: draftBlocker === null ? undefined : t(`blocked.${draftBlocker}`),
                                         onSelect: () => void submit("draft"),
                                     },
                                 ]}
@@ -237,24 +238,15 @@ function NewOrderForm({ paymentMethods }: { paymentMethods: PaymentMethod[] }) {
                             type="button"
                             variant="outline"
                             size="sm"
-                            disabled={draftBlocker !== null || busy !== null}
+                            disabled={busy !== null}
+                            disabledReason={draftBlocker === null ? undefined : t(`blocked.${draftBlocker}`)}
                             isLoading={busy === "draft"}
                             onClick={() => void submit("draft")}
                         >
                             {t("saveDraft")}
                         </Button>
                     ),
-                    primaryAction:
-                        placeBlocker === null || busy !== null ? (
-                            primary
-                        ) : (
-                            <Tooltip>
-                                <TooltipTrigger render={<span className="inline-flex" data-testid="new-order-place-reason" />}>
-                                    {primary}
-                                </TooltipTrigger>
-                                <TooltipContent>{t(`blocked.${placeBlocker}`)}</TooltipContent>
-                            </Tooltip>
-                        ),
+                    primaryAction: primary,
                 }}
                 lead={
                     <SummaryCard

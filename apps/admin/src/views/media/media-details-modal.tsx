@@ -158,6 +158,7 @@ export function MediaDetailsSheet({
                     variant="ghost"
                     size="sm"
                     onClick={onPrev}
+                    // oxlint-disable-next-line raayti/disabled-says-why -- already on the first file
                     disabled={!canPrev}
                     aria-label={t("previousHint")}
                 >
@@ -168,6 +169,7 @@ export function MediaDetailsSheet({
                     variant="ghost"
                     size="sm"
                     onClick={onNext}
+                    // oxlint-disable-next-line raayti/disabled-says-why -- already on the last file
                     disabled={!canNext}
                     aria-label={t("nextHint")}
                 >
@@ -209,6 +211,7 @@ interface BodyProps {
 
 function Body({ row, locale, saving, deleting, onSave, onDelete, onClose }: BodyProps) {
     const t = useTranslations("Media.modal");
+    const reasons = useTranslations("Common.reasons");
     const tFields = useTranslations("Media.modal.fields");
     const tFooter = useTranslations("Media.modal.footerLinks");
     /** The single-row read names the uploader (the list row only carries the id). */
@@ -361,7 +364,14 @@ function Body({ row, locale, saving, deleting, onSave, onDelete, onClose }: Body
                 <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={saving}>
                     {t("cancel")}
                 </Button>
-                <Button variant="primary" size="sm" type="submit" form="media-sheet-form" disabled={!dirty} isLoading={saving}>
+                <Button
+                    variant="primary"
+                    size="sm"
+                    type="submit"
+                    form="media-sheet-form"
+                    disabledReason={dirty ? undefined : reasons("nothingChanged")}
+                    isLoading={saving}
+                >
                     {t("saveButton")}
                     <Kbd keys="Mod+S" size="sm" className="hidden sm:inline-flex" />
                 </Button>

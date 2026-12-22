@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProxyError } from "#/lib/queries/api-client";
 import type { AdminPost } from "#/lib/queries/posts";
 import { ShopInfoProvider } from "#/lib/shop/shop-info-context";
+import { labelOf, reasonOf } from "#/test/button-reason";
 import { TestShop, testCapabilities, testShopValue } from "#/test/shop-fixture";
 
 import fa from "../../../../messages/fa.json";
@@ -344,8 +345,8 @@ describe("PostEditor", () => {
         await render(staff());
         expect(byTestId("post-publish")).toBeNull();
         const blocked = byTestId<HTMLButtonElement>("post-publish-staff");
-        expect(blocked?.textContent).toBe(fa.PostEditor.primary.staffBlocked);
-        expect(blocked?.disabled).toBe(true);
+        expect(blocked && labelOf(blocked)).toBe(fa.PostEditor.primary.staffBlocked);
+        expect(reasonOf(blocked)).toBe(fa.PostEditor.primary.staffBlockedHint);
         expect(byTestId("post-live-locked")).not.toBeNull();
         expect(container.querySelector<HTMLFieldSetElement>("fieldset:has([data-field=categoryIds])")?.disabled).toBe(true);
         await openRow("post-address");
@@ -613,7 +614,7 @@ describe("PostEditor", () => {
         expect(container.textContent).toContain(fa.PostEditor.conflict.byName.replace("{name}", "سارا"));
         expect(document.querySelector("[data-testid=post-publish-confirm]")).toBeNull();
         expect(state.toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: fa.PostEditor.publish.failed }));
-        expect(byTestId("post-publish")?.hasAttribute("disabled")).toBe(true);
+        expect(reasonOf(byTestId("post-publish"))).toBe(fa.PostEditor.primary.conflict);
     });
 
     it("the ⋯ menu links a live post to the shop and copies its address", async () => {
@@ -695,7 +696,7 @@ describe("PostEditor", () => {
             fa.PostEditor.health.blockers.emptyBody,
         );
         const confirm = document.querySelector<HTMLButtonElement>("[data-testid=post-publish-confirm]");
-        expect(confirm?.disabled).toBe(true);
+        expect(reasonOf(confirm)).toBe(fa.PostEditor.publish.blocked);
         await act(async () => confirm?.click());
         expect(state.publish).not.toHaveBeenCalled();
     });
@@ -705,7 +706,7 @@ describe("PostEditor", () => {
         await render();
         await openRow("post-publish-time");
         const save = document.querySelector<HTMLButtonElement>("[data-testid=post-published-at-save]");
-        expect(save?.disabled).toBe(true);
+        expect(reasonOf(save)).toBe(fa.Common.reasons.nothingChanged);
         await act(async () => save?.click());
         expect(state.update).not.toHaveBeenCalled();
     });

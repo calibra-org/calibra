@@ -641,7 +641,7 @@ function BulkPriceDialog({
                     <Button
                         type="button"
                         variant="primary"
-                        disabled={!ready}
+                        disabledReason={ready ? undefined : mode === "set" ? t("amountRequired") : t("percentRequired")}
                         onClick={() => {
                             if (mode === "set" && amount !== null) onApply(target, { mode: "set", amount });
                             if (mode === "percent" && percent !== null) onApply(target, { mode: "percent", percent });
@@ -697,7 +697,7 @@ function BulkStockDialog({
                     <Button
                         type="button"
                         variant="primary"
-                        disabled={quantity === null}
+                        disabledReason={quantity === null ? t("quantityRequired") : undefined}
                         onClick={() => {
                             if (quantity !== null) onApply(Math.max(0, Math.round(quantity)));
                             onOpenChange(false);

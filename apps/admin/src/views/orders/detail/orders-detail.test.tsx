@@ -5,6 +5,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { reasonOf } from "#/test/button-reason";
 import { TestShop } from "#/test/shop-fixture";
 
 import fa from "../../../../messages/fa.json";
@@ -441,7 +442,7 @@ describe("refund dialog", () => {
         click(increase);
         await flush();
         /** Two units are 4,000,000 rial; only 3,540,000 is left to refund. */
-        expect(byTestId("refund-submit")?.hasAttribute("disabled")).toBe(true);
+        expect(reasonOf(byTestId("refund-submit"))).toContain("۳۵۴٬۰۰۰");
         const decrease = document.querySelector<HTMLButtonElement>('[data-testid="refund-line"] button[aria-label="کاهش"]');
         click(decrease);
         await flush();

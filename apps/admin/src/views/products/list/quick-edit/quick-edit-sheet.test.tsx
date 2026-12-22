@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AdminProduct } from "#/lib/types";
+import { labelOf, reasonOf } from "#/test/button-reason";
 import { TestShop } from "#/test/shop-fixture";
 
 import fa from "../../../../../messages/fa.json";
@@ -169,9 +170,7 @@ async function render(row: AdminProduct) {
 
 const sheet = () => document.querySelector('[data-slot="sheet-content"]') as HTMLElement;
 const button = (name: string) =>
-    [...document.querySelectorAll("button")].find((element) => element.textContent?.trim() === name) as
-        | HTMLButtonElement
-        | undefined;
+    [...document.querySelectorAll("button")].find((element) => labelOf(element) === name) as HTMLButtonElement | undefined;
 const input = (id: string) => document.getElementById(id) as HTMLInputElement;
 
 /** Type into a controlled input the way React sees it (the native setter, then an input event). */
@@ -206,9 +205,9 @@ describe("products quick edit sheet", () => {
 
     it("keeps «ذخیره» disabled until something changes, then counts the change", async () => {
         await render(product());
-        expect(button("ذخیره")?.disabled).toBe(true);
+        expect(reasonOf(button("ذخیره"))).toBe(fa.Common.reasons.nothingChanged);
         await type(input("qe-name"), "کنسول بازی سونی اسلیم");
-        expect(button("ذخیره")?.disabled).toBe(false);
+        expect(reasonOf(button("ذخیره"))).toBeNull();
         expect(sheet().textContent).toContain("۱ تغییر ذخیره‌نشده");
     });
 
@@ -286,7 +285,7 @@ describe("products quick edit sheet", () => {
         expect(closed()).toBe(false);
         expect(toasts.add).toHaveBeenCalledWith(expect.objectContaining({ data: { tone: "error" } }));
         expect(sheet().textContent).toContain("این SKU تکراری است");
-        expect(button("ذخیره")?.disabled).toBe(false);
+        expect(reasonOf(button("ذخیره"))).toBeNull();
     });
 
     it("shows a variable product's versions instead of a fake price or quantity, and never sends its stock", async () => {

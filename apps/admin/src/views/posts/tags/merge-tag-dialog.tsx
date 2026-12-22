@@ -79,7 +79,7 @@ export function MergeTagDialog({
                     <Button
                         variant="primary"
                         onClick={() => void apply()}
-                        disabled={target === null}
+                        disabledReason={target === null ? t("targetRequired") : undefined}
                         isLoading={merge.isPending}
                         data-testid="post-tag-merge-apply"
                     >

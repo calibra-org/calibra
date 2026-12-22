@@ -203,6 +203,7 @@ export const Toolbar = memo(function Toolbar({
     const [visible, setVisible] = useState<Set<GroupId>>(() => new Set(GROUPS));
     const disabled = !state.ready;
     const format = disabled || !state.canFormat;
+    const formatReason = disabled || state.canFormat ? undefined : t("codeBlockOnly");
     const run = (command: (instance: Editor) => void) => () => {
         if (editor !== null) command(editor);
     };
@@ -326,7 +327,8 @@ export const Toolbar = memo(function Toolbar({
                         label={t("bold")}
                         keys="Mod+B"
                         active={state.bold}
-                        disabled={format}
+                        disabled={disabled}
+                        disabledReason={formatReason}
                         onClick={run((e) => e.chain().focus().toggleBold().run())}
                     >
                         <Bold aria-hidden="true" />
@@ -335,7 +337,8 @@ export const Toolbar = memo(function Toolbar({
                         label={t("italic")}
                         keys="Mod+I"
                         active={state.italic}
-                        disabled={format}
+                        disabled={disabled}
+                        disabledReason={formatReason}
                         onClick={run((e) => e.chain().focus().toggleItalic().run())}
                     >
                         <Italic aria-hidden="true" />
@@ -344,7 +347,8 @@ export const Toolbar = memo(function Toolbar({
                         label={t("underline")}
                         keys="Mod+U"
                         active={state.underline}
-                        disabled={format}
+                        disabled={disabled}
+                        disabledReason={formatReason}
                         onClick={run((e) => e.chain().focus().toggleUnderline().run())}
                     >
                         <Underline aria-hidden="true" />
@@ -353,7 +357,8 @@ export const Toolbar = memo(function Toolbar({
                         label={t("strike")}
                         keys="Mod+Shift+S"
                         active={state.strike}
-                        disabled={format}
+                        disabled={disabled}
+                        disabledReason={formatReason}
                         onClick={run((e) => e.chain().focus().toggleStrike().run())}
                     >
                         <Strikethrough aria-hidden="true" />
@@ -362,7 +367,8 @@ export const Toolbar = memo(function Toolbar({
                         label={t("code")}
                         keys="Mod+E"
                         active={state.code}
-                        disabled={format}
+                        disabled={disabled}
+                        disabledReason={formatReason}
                         onClick={run((e) => e.chain().focus().toggleCode().run())}
                     >
                         <Code aria-hidden="true" />
@@ -379,7 +385,8 @@ export const Toolbar = memo(function Toolbar({
                                 label={t(face.label)}
                                 keys={face.keys}
                                 active={state.align === align}
-                                disabled={format}
+                                disabled={disabled}
+                                disabledReason={formatReason}
                                 onClick={run((e) => setAlign(e, align))}
                             >
                                 <face.Icon aria-hidden="true" />
@@ -394,7 +401,8 @@ export const Toolbar = memo(function Toolbar({
                         label={t("bulletList")}
                         keys="Mod+Shift+8"
                         active={state.bulletList}
-                        disabled={format}
+                        disabled={disabled}
+                        disabledReason={formatReason}
                         onClick={run((e) => e.chain().focus().toggleBulletList().run())}
                     >
                         <List aria-hidden="true" />
@@ -403,7 +411,8 @@ export const Toolbar = memo(function Toolbar({
                         label={t("orderedList")}
                         keys="Mod+Shift+7"
                         active={state.orderedList}
-                        disabled={format}
+                        disabled={disabled}
+                        disabledReason={formatReason}
                         onClick={run((e) => e.chain().focus().toggleOrderedList().run())}
                     >
                         <ListOrdered aria-hidden="true" />
@@ -416,7 +425,8 @@ export const Toolbar = memo(function Toolbar({
                         label={t("blockquote")}
                         keys="Mod+Shift+B"
                         active={state.blockquote}
-                        disabled={format}
+                        disabled={disabled}
+                        disabledReason={formatReason}
                         onClick={run((e) => e.chain().focus().toggleBlockquote().run())}
                     >
                         <Quote aria-hidden="true" />
@@ -437,7 +447,8 @@ export const Toolbar = memo(function Toolbar({
                         active={state.link}
                         open={linkOpen}
                         onOpenChange={onLinkOpenChange}
-                        disabled={format}
+                        disabled={disabled}
+                        disabledReason={formatReason}
                         codec={linkCodec}
                     />
                     <DropdownMenu>
@@ -460,7 +471,12 @@ export const Toolbar = memo(function Toolbar({
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
-                    <TablePicker editor={editor} dir={dir} disabled={disabled || state.inTable} />
+                    <TablePicker
+                        editor={editor}
+                        dir={dir}
+                        disabled={disabled}
+                        disabledReason={state.inTable ? t("noNestedTable") : undefined}
+                    />
                     {hasBlocks && (
                         <DropdownMenu>
                             <DropdownMenuTrigger
@@ -480,7 +496,13 @@ export const Toolbar = memo(function Toolbar({
             )}
             {show("clear") && (
                 <Group first={firstShown === "clear"}>
-                    <ToolButton label={t("clearFormatting")} keys="Mod+\" disabled={format} onClick={run(clearFormatting)}>
+                    <ToolButton
+                        label={t("clearFormatting")}
+                        keys="Mod+\"
+                        disabled={disabled}
+                        disabledReason={formatReason}
+                        onClick={run(clearFormatting)}
+                    >
                         <RemoveFormatting aria-hidden="true" />
                     </ToolButton>
                 </Group>
@@ -543,7 +565,9 @@ const BLOCK_PREVIEW: Record<BlockType, string> = {
 function toolbarItems(root: HTMLElement | null): HTMLElement[] {
     if (root === null) return [];
     return Array.from(root.querySelectorAll<HTMLElement>("[data-toolbar-item]")).filter(
-        (item) => !item.hasAttribute("disabled") && item.getAttribute("aria-disabled") !== "true",
+        /** A button that says why it is off keeps its stop, or a keyboard could never reach the reason. */
+        (item) =>
+            !item.hasAttribute("disabled") && (item.getAttribute("aria-disabled") !== "true" || item.dataset.slot === "button"),
     );
 }
 
@@ -604,6 +628,13 @@ function OverflowMenu({
     const faces = alignFaces(dir);
     const sections: ReactNode[] = [];
 
+    if (!disabled && !state.canFormat && folded.some((id) => id !== "history" && id !== "insert")) {
+        sections.push(
+            <p key="reason" className="max-w-72 px-2 py-1.5 text-meta text-muted-foreground">
+                {t("codeBlockOnly")}
+            </p>,
+        );
+    }
     if (has("history")) {
         sections.push(
             <DropdownMenuGroup key="history">
@@ -776,7 +807,8 @@ function OverflowMenu({
                     {t("imageUpload")}
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                    disabled={disabled || state.inTable}
+                    disabled={disabled}
+                    disabledReason={state.inTable ? t("noNestedTable") : undefined}
                     onClick={run((e) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run())}
                 >
                     <Table aria-hidden="true" />

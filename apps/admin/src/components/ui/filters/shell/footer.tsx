@@ -4,6 +4,7 @@
  * The panel's action bar. In `immediate` mode it usually carries just a summary and a Clear; in
  * `manual` mode it is where the staged draft is committed (`Apply`) or thrown away (`Revert`).
  */
+import { useTranslations } from "next-intl";
 import { type ReactElement, type ReactNode } from "react";
 
 import { Button } from "#/components/ui/button";
@@ -48,13 +49,14 @@ export function FiltersSummary({
 /** Clears every rule. Disabled when there is nothing to clear, so it never lies about being useful. */
 export function FiltersClear({ children, className }: { children?: ReactNode; className?: string }): ReactElement {
     const { state, actions } = useFilters();
+    const reasons = useTranslations("Common.reasons");
     return (
         <Button
             type="button"
             variant="ghost"
             size="sm"
             className={cn("h-7 px-2 text-xs", className)}
-            disabled={state.applied.length === 0 && state.draft.length === 0}
+            disabledReason={state.applied.length === 0 && state.draft.length === 0 ? reasons("noFilters") : undefined}
             onClick={actions.clear}
         >
             {children}
@@ -65,13 +67,14 @@ export function FiltersClear({ children, className }: { children?: ReactNode; cl
 /** Reverts the draft to the applied state. Only meaningful in `manual` mode. */
 export function FiltersRevert({ children, className }: { children?: ReactNode; className?: string }): ReactElement {
     const { state, actions } = useFilters();
+    const reasons = useTranslations("Common.reasons");
     return (
         <Button
             type="button"
             variant="ghost"
             size="sm"
             className={cn("h-7 px-2 text-xs", className)}
-            disabled={!state.isDirty}
+            disabledReason={state.isDirty ? undefined : reasons("nothingChanged")}
             onClick={actions.reset}
         >
             {children}
@@ -82,13 +85,14 @@ export function FiltersRevert({ children, className }: { children?: ReactNode; c
 /** Commits the staged draft. Only meaningful in `manual` mode. */
 export function FiltersApply({ children, className }: { children?: ReactNode; className?: string }): ReactElement {
     const { state, actions } = useFilters();
+    const reasons = useTranslations("Common.reasons");
     return (
         <Button
             variant="primary"
             type="button"
             size="sm"
             className={cn("h-7 px-3 text-xs", className)}
-            disabled={!state.isDirty}
+            disabledReason={state.isDirty ? undefined : reasons("nothingChanged")}
             onClick={actions.apply}
         >
             {children}

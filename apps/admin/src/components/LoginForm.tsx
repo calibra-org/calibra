@@ -51,6 +51,8 @@ export function LoginForm({ locale, next = "/", email, defaultMethod = "email", 
 function EmailLoginForm({ locale, next, email }: { locale: string; next: string; email?: string }) {
     const t = useTranslations("Login");
     const [state, formAction, pending] = useActionState(loginAction, initialState);
+    /** A successful sign-in keeps the button busy until the page has moved on. */
+    const submitting = pending || state.ok;
 
     /**
      * Navigate on the **client** after a successful login: a full-document `assign` (not a soft
@@ -100,8 +102,8 @@ function EmailLoginForm({ locale, next, email }: { locale: string; next: string;
                 </p>
             )}
 
-            <Button variant="primary" size="lg" type="submit" className="mt-1 w-full" disabled={pending || state.ok}>
-                {pending || state.ok ? "…" : t("submit")}
+            <Button variant="primary" size="lg" type="submit" className="mt-1 w-full" disabled={submitting}>
+                {submitting ? "…" : t("submit")}
             </Button>
         </form>
     );

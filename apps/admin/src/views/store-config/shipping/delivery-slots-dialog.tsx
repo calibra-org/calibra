@@ -54,6 +54,7 @@ export function DeliverySlotsDialog({
     onClose: () => void;
 }) {
     const t = useTranslations("Shipping.deliverySlots");
+    const reasons = useTranslations("Common.reasons");
     const commonT = useTranslations("Common");
     const query = useDeliverySlots(method.id);
     const save = useSaveDeliverySlots(method.id);
@@ -84,7 +85,13 @@ export function DeliverySlotsDialog({
                     <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
                         {commonT("cancel")}
                     </Button>
-                    <Button variant="primary" type="submit" form={formId} isLoading={save.isPending} disabled={!query.data}>
+                    <Button
+                        variant="primary"
+                        type="submit"
+                        form={formId}
+                        isLoading={save.isPending}
+                        disabledReason={query.data ? undefined : reasons(query.isError ? "loadFailed" : "loading")}
+                    >
                         {commonT("save")}
                     </Button>
                 </>

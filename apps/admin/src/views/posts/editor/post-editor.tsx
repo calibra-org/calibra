@@ -21,7 +21,6 @@ import { useCopyToClipboard } from "#/components/ui/data-grid/cells/copy-button"
 import { LazyPostBodyEditor } from "#/components/ui/lazy-post-editor";
 import type { PostBodyEditorHandle } from "#/components/ui/rich-text/post/post-body-editor";
 import { toast } from "#/components/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import {
     AlertTriangle,
     ArchiveRestore,
@@ -406,7 +405,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
     const record = useRecordForm({
         form,
         canSave: !trashed,
-        disabledReason: slugReason,
+        disabledReason: trashed ? undefined : slugReason,
         holdLeave: unsavedBody || uploads > 0,
         settleLeave,
         fieldOrder: ["slug", `excerpt.${editingLocale}`, `seoTitle.${editingLocale}`, `seoDescription.${editingLocale}`],
@@ -747,14 +746,15 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
         if (trashed) return undefined;
         if (!canPublish) {
             return (
-                <Tooltip>
-                    <TooltipTrigger render={<span className="inline-flex" />}>
-                        <Button variant="primary" size="sm" type="button" disabled data-testid="post-publish-staff">
-                            {t("primary.staffBlocked")}
-                        </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{t("primary.staffBlockedHint")}</TooltipContent>
-                </Tooltip>
+                <Button
+                    variant="primary"
+                    size="sm"
+                    type="button"
+                    disabledReason={t("primary.staffBlockedHint")}
+                    data-testid="post-publish-staff"
+                >
+                    {t("primary.staffBlocked")}
+                </Button>
             );
         }
         /** A live post with nothing new to publish: the header offers the shop instead of a dead primary. */
@@ -774,25 +774,24 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
             );
         }
         const label = primaryLabel(publishMode, pendingPublish, t);
-        const button = (
+        return (
             // oxlint-disable-next-line raayti/single-primary-action -- one of two exclusive branches: staff get the disabled primary above, admins this one
             <Button
                 variant="primary"
                 size="sm"
                 type="button"
-                disabled={!canOpenPublish}
+                disabledReason={
+                    canOpenPublish
+                        ? undefined
+                        : autosave.state.status === "conflict"
+                          ? t("primary.conflict")
+                          : t("primary.nothingChanged")
+                }
                 onClick={openPublish}
                 data-testid="post-publish"
             >
                 {label}
             </Button>
-        );
-        if (canOpenPublish) return button;
-        return (
-            <Tooltip>
-                <TooltipTrigger render={<span className="inline-flex" />}>{button}</TooltipTrigger>
-                <TooltipContent>{t("primary.nothingChanged")}</TooltipContent>
-            </Tooltip>
         );
     })();
 
@@ -924,7 +923,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                                     form={record.formId}
                                     variant="outline"
                                     size="sm"
-                                    disabled={!record.canSave}
+                                    disabledReason={record.disabledReason}
                                     isLoading={record.isSaving}
                                     data-testid="post-save-meta"
                                 >
@@ -973,7 +972,7 @@ function PostEditorScreen({ initial, refetch }: { initial: AdminPost; refetch: (
                                 variant="ghost"
                                 size="sm"
                                 className="hidden xl:inline-flex"
-                                disabled={focusMode}
+                                disabledReason={focusMode ? t("inspector.focusOff") : undefined}
                                 aria-label={inspectorOpen ? t("inspector.hide") : t("inspector.show")}
                                 aria-pressed={inspectorOpen}
                                 title={t("inspector.toggle")}

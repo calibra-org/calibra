@@ -50,7 +50,6 @@ export function BulkCategoryDialog({ open, onOpenChange, ids, onApplied }: BulkC
     };
 
     /** Replace with an empty set would silently strip every category — require at least one pick. */
-    const canApply = categoryIds.length > 0 && !mutation.isPending;
 
     return (
         <Dialog
@@ -63,7 +62,12 @@ export function BulkCategoryDialog({ open, onOpenChange, ids, onApplied }: BulkC
                     <Button variant="outline" onClick={() => close(false)}>
                         {t("cancel")}
                     </Button>
-                    <Button variant="primary" onClick={apply} disabled={!canApply} isLoading={mutation.isPending}>
+                    <Button
+                        variant="primary"
+                        onClick={apply}
+                        disabledReason={categoryIds.length === 0 ? t("categoryRequired") : undefined}
+                        isLoading={mutation.isPending}
+                    >
                         {t("apply")}
                     </Button>
                 </>

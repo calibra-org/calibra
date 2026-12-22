@@ -313,6 +313,7 @@ function SupportToolbar({ editor, label, end, linkOpen, onLinkOpen }: SupportToo
     };
     const disabled = editor === null;
     const inCode = state?.codeBlock === true;
+    const codeReason = inCode ? t("codeBlockOnly") : undefined;
     const direction = (state?.direction ?? "auto") as keyof typeof DIRECTION_ICON;
     const DirectionIcon = DIRECTION_ICON[direction];
     return (
@@ -343,7 +344,8 @@ function SupportToolbar({ editor, label, end, linkOpen, onLinkOpen }: SupportToo
                     label={t("bold")}
                     keys="Mod+B"
                     active={state?.bold}
-                    disabled={disabled || inCode}
+                    disabled={disabled}
+                    disabledReason={codeReason}
                     onClick={run((e) => e.chain().focus().toggleBold().run())}
                 >
                     <Bold aria-hidden="true" />
@@ -352,7 +354,8 @@ function SupportToolbar({ editor, label, end, linkOpen, onLinkOpen }: SupportToo
                     label={t("code")}
                     keys="Mod+E"
                     active={state?.code}
-                    disabled={disabled || inCode}
+                    disabled={disabled}
+                    disabledReason={codeReason}
                     onClick={run((e) => e.chain().focus().toggleCode().run())}
                 >
                     <Code aria-hidden="true" />
@@ -362,7 +365,8 @@ function SupportToolbar({ editor, label, end, linkOpen, onLinkOpen }: SupportToo
                     active={state?.link === true}
                     open={linkOpen}
                     onOpenChange={onLinkOpen}
-                    disabled={inCode}
+                    disabled={disabled}
+                    disabledReason={codeReason}
                 />
                 <Divider />
                 <ToolButton
@@ -404,10 +408,11 @@ function SupportToolbar({ editor, label, end, linkOpen, onLinkOpen }: SupportToo
                 <Divider />
                 <DropdownMenu>
                     <DropdownMenuTrigger
-                        disabled={disabled || inCode}
+                        disabled={disabled}
                         render={(props) => (
                             <ToolButton
                                 {...props}
+                                disabledReason={codeReason}
                                 label={t("direction.button")}
                                 data-support-direction=""
                                 active={direction !== "auto"}

@@ -90,16 +90,10 @@ export function ShopsView({ memberships, invitations, emailUnverified, meter, la
         </Tooltip>
     );
     const createButton = atCap ? (
-        <Tooltip>
-            {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a disabled button takes no focus or hover, so the wrapper carries them and keyboard users still reach the cap reason */}
-            <TooltipTrigger render={<span tabIndex={0} />}>
-                <Button variant="primary" size="sm" disabled>
-                    <Plus aria-hidden="true" />
-                    {t("create")}
-                </Button>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-72">{t("capReached", { max: meter.max })}</TooltipContent>
-        </Tooltip>
+        <Button variant="primary" size="sm" disabledReason={t("capReached", { max: meter.max })}>
+            <Plus aria-hidden="true" />
+            {t("create")}
+        </Button>
     ) : (
         // oxlint-disable-next-line raayti/single-primary-action -- the live twin of the disabled "Create shop" above; the two never render together
         <Button variant="primary" size="sm" render={<AccountLink href={accountRoutes.shopsNew.generate()} />}>

@@ -85,6 +85,7 @@ interface AddressFormProps {
  */
 export function AddressForm({ kind, initial, onSubmit, onCancel, onCopyFromBilling, isSaving }: AddressFormProps) {
     const t = useTranslations("Orders.new.address");
+    const reasons = useTranslations("Common.reasons");
     const tAction = useTranslations("Orders.detail.addressForm");
     const locale = useLocale() as Locale;
 
@@ -248,7 +249,13 @@ export function AddressForm({ kind, initial, onSubmit, onCancel, onCopyFromBilli
                 <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
                     {tAction("cancel")}
                 </Button>
-                <Button variant="primary" type="submit" size="sm" disabled={isSaving || !isDirty}>
+                <Button
+                    variant="primary"
+                    type="submit"
+                    size="sm"
+                    isLoading={isSaving}
+                    disabledReason={isDirty ? undefined : reasons("nothingChanged")}
+                >
                     {tAction("save")}
                 </Button>
             </div>

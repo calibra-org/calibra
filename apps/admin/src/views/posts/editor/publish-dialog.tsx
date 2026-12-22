@@ -138,7 +138,7 @@ export function PublishDialog({
                         variant="primary"
                         size="sm"
                         isLoading={busy}
-                        disabled={blocked}
+                        disabledReason={blocked ? t("blocked") : undefined}
                         onClick={() => void submit()}
                         data-testid="post-publish-confirm"
                     >

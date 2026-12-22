@@ -68,6 +68,9 @@ export interface UseDateFilterOptions {
 
 export type { Selection };
 
+/** What keeps Apply off; each one has its sentence under `DatePicker.applyBlocked`. */
+export type ApplyBlocker = "typed" | "date" | "applied" | "range";
+
 export interface UseDateFilterReturn {
     locale: "fa" | "en";
     calendar: Calendar;
@@ -82,6 +85,8 @@ export interface UseDateFilterReturn {
     isInputDirty: boolean;
     /** True when the staged selection can be committed via Apply (input is dirty, OR a range is staged in within-mode). */
     canApply: boolean;
+    /** Why Apply is off: text that is not a date, a range without both ends, nothing picked, or a pick already applied. */
+    applyBlocker: ApplyBlocker | null;
     /** Legacy coarse error; {@link parsed} carries the detail. */
     parseError: "empty" | "invalid" | "ambiguous" | null;
     /** What the typed text was understood as (null until the operator types). */
@@ -446,10 +451,12 @@ export function useDateFilter(options: UseDateFilterOptions): UseDateFilterRetur
         [commitFromSelection],
     );
 
-    const canApply = useMemo(() => {
-        if (isInputDirty) return parsed !== null && parsed.ok;
-        return operator === "within" && selection.kind === "range";
+    const applyBlocker = useMemo((): ApplyBlocker | null => {
+        if (isInputDirty) return parsed !== null && parsed.ok ? null : "typed";
+        if (operator !== "within") return selection.kind === "none" ? "date" : "applied";
+        return selection.kind === "range" ? null : "range";
     }, [isInputDirty, operator, parsed, selection]);
+    const canApply = applyBlocker === null;
 
     /**
      * Apply-button / Enter commit. Reads the staged selection, builds a value, fires onChange.
@@ -496,6 +503,7 @@ export function useDateFilter(options: UseDateFilterOptions): UseDateFilterRetur
         inputValue,
         isInputDirty,
         canApply,
+        applyBlocker,
         parseError,
         parsed: isInputDirty ? parsed : null,
         suggestions,

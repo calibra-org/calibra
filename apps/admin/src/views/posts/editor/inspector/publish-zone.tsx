@@ -370,6 +370,7 @@ function ScheduleEditor({
  */
 function PublishedAtEditor({ post, onDone }: { post: AdminPost; onDone: () => void }) {
     const t = useTranslations("PostEditor.zone");
+    const reasons = useTranslations("Common.reasons");
     const id = useId();
     const dateId = useId();
     const update = useUpdatePost(post.id);
@@ -427,7 +428,9 @@ function PublishedAtEditor({ post, onDone }: { post: AdminPost; onDone: () => vo
                     variant="outline"
                     size="xs"
                     isLoading={update.isPending}
-                    disabled={value.date === "" || unchanged}
+                    disabledReason={
+                        value.date === "" ? reasons("dateRequired") : unchanged ? reasons("nothingChanged") : undefined
+                    }
                     onClick={() => void save()}
                     data-testid="post-published-at-save"
                 >

@@ -187,6 +187,7 @@ function failureDescription(parsed: CouponSaveError, t: EditorT): string {
 
 function CouponRecord({ coupon }: { coupon: AdminCoupon | null }) {
     const t = useTranslations("Coupons.editor");
+    const reasons = useTranslations("Common.reasons");
     const tList = useTranslations("Coupons");
     const locale = useLocale() as Locale;
     const router = useRouter();
@@ -224,7 +225,8 @@ function CouponRecord({ coupon }: { coupon: AdminCoupon | null }) {
     const record = useRecordForm({
         form,
         fieldOrder: COUPON_FIELD_ORDER,
-        disabledReason: codeCheck.blocking ? codeCheck.hint : undefined,
+        disabledReason: codeCheck.blocking && !isTrashed ? codeCheck.hint : undefined,
+        pristineReason: isNew ? reasons("codeRequired") : undefined,
         canSave: !isTrashed,
         onSubmit: async (values, { leave, applyServerErrors }) => {
             try {
@@ -299,6 +301,7 @@ function CouponRecord({ coupon }: { coupon: AdminCoupon | null }) {
                       label: t("actions.extendExpiry"),
                       onSelect: () => openExpiry({ id: Number(coupon.id) }),
                       disabled: isTrashed,
+                      description: isTrashed ? reasons("trashed") : undefined,
                   },
                   {
                       id: "copy",
@@ -313,6 +316,7 @@ function CouponRecord({ coupon }: { coupon: AdminCoupon | null }) {
                       tone: "danger",
                       separatorBefore: true,
                       disabled: isTrashed,
+                      description: isTrashed ? reasons("trashed") : undefined,
                       onSelect: () => setDeleting(coupon),
                   },
               ];
@@ -867,6 +871,7 @@ function ScopeDisclosure({
 
 function EmailsDisclosure({ form }: CardProps) {
     const t = useTranslations("Coupons.editor");
+    const reasons = useTranslations("Common.reasons");
     const emails = useWatch({ control: form.control, name: "emailRestrictions" });
     const [draft, setDraft] = useState("");
     const error = errorOf(form, "emailRestrictions");
@@ -932,7 +937,11 @@ function EmailsDisclosure({ form }: CardProps) {
                         type="email"
                         aria-invalid={error !== undefined || undefined}
                     />
-                    <Button type="button" onClick={add} disabled={draft.trim() === ""}>
+                    <Button
+                        type="button"
+                        onClick={add}
+                        disabledReason={draft.trim() === "" ? reasons("emailRequired") : undefined}
+                    >
                         {t("fields.emailsAdd")}
                     </Button>
                 </div>

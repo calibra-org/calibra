@@ -218,7 +218,10 @@ export function BlockGutter({ editor, container, dir, handlersRef }: BlockGutter
                             </DropdownMenuSubContent>
                         </DropdownMenuSub>
                     )}
-                    <DropdownMenuItem disabled={block.node.type.name === "tocMarker"} onClick={() => run(duplicateBlock(pos))}>
+                    <DropdownMenuItem
+                        disabledReason={block.node.type.name === "tocMarker" ? t("gutter.oneToc") : undefined}
+                        onClick={() => run(duplicateBlock(pos))}
+                    >
                         <Copy aria-hidden="true" />
                         {t("gutter.duplicate")}
                     </DropdownMenuItem>

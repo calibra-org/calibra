@@ -117,6 +117,7 @@ export function IconField({
                     variant="ghost"
                     size={size === "md" ? "sm" : "xs"}
                     aria-label={t("clear")}
+                    // oxlint-disable-next-line raayti/disabled-says-why -- part of a field that is disabled as a whole; its form says why
                     disabled={disabled}
                     onClick={() => onChange(null)}
                 >

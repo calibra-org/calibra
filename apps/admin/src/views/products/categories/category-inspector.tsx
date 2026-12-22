@@ -118,6 +118,7 @@ function InspectorForm({
 
     /** Auto-slug as the user types into name until they touch the slug field manually. */
     const [slugTouched, setSlugTouched] = useState(false);
+    const reasons = useTranslations("Common.reasons");
     useEffect(() => {
         if (slugTouched) return;
         const next = slugify(draft.name[editingLocale] ?? "");
@@ -311,7 +312,17 @@ function InspectorForm({
                 <Button type="button" variant="ghost" onClick={onClose}>
                     {t("buttons.cancel")}
                 </Button>
-                <Button variant="primary" type="submit" disabled={pristine || draft.name[editingLocale]?.trim().length === 0}>
+                <Button
+                    variant="primary"
+                    type="submit"
+                    disabledReason={
+                        draft.name[editingLocale]?.trim().length === 0
+                            ? reasons("nameRequired")
+                            : pristine
+                              ? reasons("nothingChanged")
+                              : undefined
+                    }
+                >
                     {isNew ? t("buttons.create") : t("buttons.save")}
                 </Button>
             </footer>

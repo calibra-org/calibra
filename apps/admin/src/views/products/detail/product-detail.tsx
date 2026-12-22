@@ -23,7 +23,6 @@ import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
 import { Button, buttonVariants } from "#/components/ui/button";
 import { useCopyToClipboard } from "#/components/ui/data-grid/cells/copy-button";
 import { toast } from "#/components/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 import { CopyPlus, ExternalLink, Hash, Link2, Trash2 } from "#/icons";
 import type { AdminProductDetailView } from "#/lib/adapters/product-detail";
 import { formatDate, formatRelativeTime } from "#/lib/format";
@@ -245,6 +244,7 @@ export function ProductDetail({ product, variations, inventory, taxClassOptions,
     };
 
     const disabledReason = (() => {
+        if (isTrashed) return undefined;
         if (slugState === "taken") return tErrors("slug_taken");
         if (slugState === "checking") return tErrors("slugChecking");
         return undefined;
@@ -307,6 +307,7 @@ export function ProductDetail({ product, variations, inventory, taxClassOptions,
                       label: t("menu.copyLink"),
                       icon: <Link2 aria-hidden="true" />,
                       disabled: storefrontUrl === null,
+                      description: storefrontUrl === null ? t("menu.noLink") : undefined,
                       onSelect: () => {
                           if (storefrontUrl !== null) copy(storefrontUrl);
                       },
@@ -347,6 +348,11 @@ export function ProductDetail({ product, variations, inventory, taxClassOptions,
                       href: storefrontUrl ?? undefined,
                       external: true,
                       disabled: !isPublished || storefrontUrl === null,
+                      description: isPublished
+                          ? storefrontUrl === null
+                              ? t("menu.noLink")
+                              : undefined
+                          : t("viewOnStoreDisabled"),
                   },
               ];
 
@@ -583,15 +589,10 @@ function ViewOnStoreButton({ url, enabled }: { url: string | null; enabled: bool
         );
     }
     return (
-        <Tooltip>
-            <TooltipTrigger render={<span className="inline-flex" />}>
-                <Button size="sm" type="button" disabled>
-                    <ExternalLink aria-hidden="true" />
-                    {t("viewOnStore")}
-                </Button>
-            </TooltipTrigger>
-            <TooltipContent>{t("viewOnStoreDisabled")}</TooltipContent>
-        </Tooltip>
+        <Button size="sm" type="button" disabledReason={t("viewOnStoreDisabled")}>
+            <ExternalLink aria-hidden="true" />
+            {t("viewOnStore")}
+        </Button>
     );
 }
 
@@ -612,7 +613,13 @@ function SaveDraftButton() {
     const state = useRecordFormState();
     const submitAs = useSubmitAs();
     return (
-        <Button type="button" size="sm" disabled={state?.isSaving === true} onClick={() => submitAs("draft")}>
+        <Button
+            type="button"
+            size="sm"
+            disabled={state?.isSaving === true}
+            disabledReason={state?.disabledReason}
+            onClick={() => submitAs("draft")}
+        >
             {t("saveDraft")}
         </Button>
     );
@@ -629,6 +636,7 @@ function PublishButton() {
             variant="primary"
             size="sm"
             isLoading={state?.isSaving === true}
+            disabledReason={state?.disabledReason}
             onClick={() => submitAs("publish")}
         >
             {t("publish")}

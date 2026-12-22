@@ -17,7 +17,7 @@ import { routes } from "#/lib/routes";
 
 import { salesInvoicePdfSheet, salesInvoiceSendSheet } from "../shared/sheets-definition";
 
-import { InvoiceEditorAside, InvoiceEditorMain, InvoicePhoneBar, useBlockerText, WithReason } from "./editor-parts";
+import { InvoiceEditorAside, InvoiceEditorMain, InvoicePhoneBar, useBlockerText } from "./editor-parts";
 import { useInvoiceEditor } from "./use-invoice-editor";
 
 /** `/invoices/new`: waits for the shop's defaults, then mounts the editor over them. */
@@ -73,20 +73,20 @@ function NewInvoiceForm({ settings }: { settings: SalesInvoiceSettings }) {
 
     const sendReason = editor.sendBlocker === null ? null : blockerText(editor.sendBlocker);
     const saveReason = editor.saveBlocker === null ? null : blockerText(editor.saveBlocker);
+    const pdfReason = saveReason ?? (editor.form.lines.length === 0 ? t("blocked.noLines") : null);
     const send = (
-        <WithReason reason={sendReason}>
-            <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                disabled={sendReason !== null || busy !== null}
-                isLoading={busy === "send"}
-                onClick={() => void submit("send")}
-                data-testid="invoice-send"
-            >
-                {t("actions.send")}
-            </Button>
-        </WithReason>
+        <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            disabled={busy !== null}
+            disabledReason={sendReason}
+            isLoading={busy === "send"}
+            onClick={() => void submit("send")}
+            data-testid="invoice-send"
+        >
+            {t("actions.send")}
+        </Button>
     );
 
     return (
@@ -105,12 +105,14 @@ function NewInvoiceForm({ settings }: { settings: SalesInvoiceSettings }) {
                                         id: "draft",
                                         label: t("actions.saveDraft"),
                                         disabled: saveReason !== null || busy !== null,
+                                        description: saveReason ?? undefined,
                                         onSelect: () => void submit("draft"),
                                     },
                                     {
                                         id: "pdf",
                                         label: t("actions.exportPdf"),
-                                        disabled: saveReason !== null || busy !== null || editor.form.lines.length === 0,
+                                        disabled: pdfReason !== null || busy !== null,
+                                        description: pdfReason ?? undefined,
                                         onSelect: () => void exportPdf(),
                                     },
                                 ]}
@@ -119,30 +121,28 @@ function NewInvoiceForm({ settings }: { settings: SalesInvoiceSettings }) {
                     ),
                     actions: (
                         <>
-                            <WithReason reason={saveReason ?? (editor.form.lines.length === 0 ? t("blocked.noLines") : null)}>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    disabled={saveReason !== null || busy !== null || editor.form.lines.length === 0}
-                                    isLoading={busy === "pdf"}
-                                    onClick={() => void exportPdf()}
-                                >
-                                    {t("actions.exportPdf")}
-                                </Button>
-                            </WithReason>
-                            <WithReason reason={saveReason}>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={saveReason !== null || busy !== null}
-                                    isLoading={busy === "draft"}
-                                    onClick={() => void submit("draft")}
-                                >
-                                    {t("actions.saveDraft")}
-                                </Button>
-                            </WithReason>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={busy !== null}
+                                disabledReason={pdfReason}
+                                isLoading={busy === "pdf"}
+                                onClick={() => void exportPdf()}
+                            >
+                                {t("actions.exportPdf")}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={busy !== null}
+                                disabledReason={saveReason}
+                                isLoading={busy === "draft"}
+                                onClick={() => void submit("draft")}
+                            >
+                                {t("actions.saveDraft")}
+                            </Button>
                         </>
                     ),
                     primaryAction: <span className="hidden md:contents">{send}</span>,

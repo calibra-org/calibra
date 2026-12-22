@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { MemberRole } from "#/lib/shop/capabilities";
+import { reasonOf } from "#/test/button-reason";
 import { testCapabilities, TestShop, testShopValue } from "#/test/shop-fixture";
 
 import fa from "../../../messages/fa.json";
@@ -112,8 +113,7 @@ describe("the new invoice", () => {
     it("lets staff write one, and says why it cannot be sent yet", async () => {
         await render(<NewInvoice />, { role: "staff" });
         const send = host.querySelector<HTMLButtonElement>('[data-testid="invoice-send"]');
-        expect(send?.disabled).toBe(true);
-        expect(send?.closest('[data-testid="invoice-blocked-reason"]')?.textContent).toContain(fa.SalesInvoices.actions.send);
+        expect(reasonOf(send)).toBe(fa.SalesInvoices.blocked.phone);
         expect(host.textContent).toContain(fa.SalesInvoices.lines.empty);
     });
 

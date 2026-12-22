@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AiBudgetLimits, AiPolicyDetail } from "#/lib/queries/ai";
+import { reasonOf } from "#/test/button-reason";
 import { TestShop, testCapabilities, testShopValue } from "#/test/shop-fixture";
 
 import fa from "../../../../messages/fa.json";
@@ -112,15 +113,15 @@ describe("AI policy page", () => {
 
     it("saves the host list with the header button only once it changed, and refuses an IP", async () => {
         render();
-        expect(save().disabled).toBe(true);
+        expect(reasonOf(save())).toBe(fa.Common.reasons.nothingChanged);
         expect(hosts().value).toBe("cdn.example.com");
 
         type(hosts(), "cdn.example.com\n10.0.0.1");
         expect(container.textContent).toContain("«10.0.0.1» نشانی IP است");
-        expect(save().disabled).toBe(true);
+        expect(reasonOf(save())).toBe(fa.Common.reasons.fixErrors);
 
         type(hosts(), "cdn.example.com\nIMG.example.org");
-        expect(save().disabled).toBe(false);
+        expect(reasonOf(save())).toBeNull();
         await act(async () => save().click());
         expect(state.mutateAsync).toHaveBeenCalledWith({ media_import_hosts: ["cdn.example.com", "img.example.org"] });
     });

@@ -221,7 +221,7 @@ function BulkDeleteDialog({
             confirmLabel={blocked.size > 0 ? t("deleteSome", { count: deletable }) : t("actions.delete")}
             cancelLabel={tc("cancel")}
             tone="danger"
-            confirmDisabled={isLoading || deletable === 0}
+            confirmReason={isLoading ? t("checking") : deletable === 0 ? t("deleteAllBlocked") : undefined}
             onConfirm={onConfirm}
         >
             {isLoading ? <p className="text-muted-foreground text-ui">{t("checking")}</p> : null}

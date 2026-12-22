@@ -23,6 +23,7 @@ const HH_MM = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
  */
 export function QuietHoursCard({ group }: { group: AdminSettingsGroup }) {
     const t = useTranslations("Settings.notificationsPage.quietHours");
+    const reasons = useTranslations("Common.reasons");
     const update = useUpdateSettingsGroup("notifications");
     const committedStart = String(group.values.quiet_hours_start ?? "22:00");
     const committedEnd = String(group.values.quiet_hours_end ?? "08:00");
@@ -95,7 +96,16 @@ export function QuietHoursCard({ group }: { group: AdminSettingsGroup }) {
                     <Button
                         type="button"
                         onClick={save}
-                        disabled={!enabled || !valid || !dirty || update.isPending}
+                        disabled={update.isPending}
+                        disabledReason={
+                            !enabled
+                                ? t("turnOnFirst")
+                                : !valid
+                                  ? t("timesRequired")
+                                  : dirty
+                                    ? undefined
+                                    : reasons("nothingChanged")
+                        }
                         className="gap-2"
                     >
                         {update.isPending ? <Spinner className="size-4" /> : null}

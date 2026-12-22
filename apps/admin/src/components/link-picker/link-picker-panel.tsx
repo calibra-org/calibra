@@ -495,6 +495,7 @@ function TreeTrail({ trail, onUp, onJump }: TreeTrailProps) {
                 size="xs"
                 tabIndex={-1}
                 aria-label={t("back")}
+                // oxlint-disable-next-line raayti/disabled-says-why -- already at the top of the tree
                 disabled={trail.length === 0}
                 onMouseDown={keepFocus}
                 onClick={onUp}

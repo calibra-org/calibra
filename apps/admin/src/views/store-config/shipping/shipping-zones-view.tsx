@@ -146,7 +146,7 @@ export function ShippingZonesView({ header }: { header: Pick<PageHeaderProps, "t
                                         size="xs"
                                         tone="danger"
                                         aria-label={commonT("delete")}
-                                        disabled={row.is_fallback}
+                                        disabledReason={row.is_fallback ? t("fallbackDelete") : undefined}
                                         onClick={() => setDeleting(row)}
                                     >
                                         <Trash2 aria-hidden="true" />

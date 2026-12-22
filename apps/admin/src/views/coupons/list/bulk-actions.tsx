@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
@@ -37,6 +38,7 @@ interface BulkActionsProps {
  * `POST /admin/coupons/batch` with the appropriate triplet.
  */
 export function CouponBulkActions({ selectedIds, onClear, tab, t }: BulkActionsProps) {
+    const reasons = useTranslations("Common.reasons");
     const ids = Array.from(selectedIds, (raw) => Number(raw)).filter((n) => Number.isFinite(n));
     const bulk = useBulkUpdateCoupons();
 
@@ -181,7 +183,12 @@ export function CouponBulkActions({ selectedIds, onClear, tab, t }: BulkActionsP
                             <Button
                                 variant="destructive"
                                 onClick={submitFinalDelete}
-                                disabled={bulk.isPending || confirmText !== t("bulk.confirmDeleteKeyword")}
+                                isLoading={bulk.isPending}
+                                disabledReason={
+                                    confirmText === t("bulk.confirmDeleteKeyword")
+                                        ? undefined
+                                        : reasons("typeWord", { word: t("bulk.confirmDeleteKeyword") })
+                                }
                             >
                                 {t("bulk.finalDelete")}
                             </Button>
@@ -285,7 +292,12 @@ export function CouponBulkActions({ selectedIds, onClear, tab, t }: BulkActionsP
                         <Button variant="outline" onClick={() => setExpiryOpen(false)}>
                             {t("bulk.cancel")}
                         </Button>
-                        <Button variant="primary" onClick={applyExpiry} disabled={bulk.isPending || expiryDate === ""}>
+                        <Button
+                            variant="primary"
+                            onClick={applyExpiry}
+                            isLoading={bulk.isPending}
+                            disabledReason={expiryDate === "" ? reasons("dateRequired") : undefined}
+                        >
                             {t("bulk.apply")}
                         </Button>
                     </DialogFooter>

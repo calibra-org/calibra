@@ -84,6 +84,7 @@ export function AiPolicyView() {
 
 function PolicyEditor({ policy }: { policy: AiPolicyDetail }) {
     const t = useTranslations("ai.policy");
+    const reasons = useTranslations("Common.reasons");
     const roles = useTranslations("Roles");
     const locale = useLocale() as Locale;
     const refusal = useRefusal("ai.policy");
@@ -147,7 +148,7 @@ function PolicyEditor({ policy }: { policy: AiPolicyDetail }) {
                         <Button
                             variant="primary"
                             size="sm"
-                            disabled={!dirty || invalid || saving}
+                            disabledReason={invalid ? reasons("fixErrors") : dirty ? undefined : reasons("nothingChanged")}
                             isLoading={saving}
                             onClick={() => void save()}
                             data-testid="ai-policy-save"

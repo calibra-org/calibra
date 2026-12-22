@@ -4,6 +4,8 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { reasonOf } from "#/test/button-reason";
+
 import fa from "../../../../messages/fa.json";
 
 const create = vi.hoisted(() => vi.fn());
@@ -81,8 +83,7 @@ describe("new order page", () => {
             ),
         );
         const place = container.querySelector<HTMLButtonElement>('[data-testid="new-order-place"]');
-        expect(place?.disabled).toBe(true);
-        expect(container.querySelector('[data-testid="new-order-place-reason"]')).not.toBeNull();
+        expect(reasonOf(place)).toBe(fa.Orders.new.blocked.noItems);
         expect(container.querySelector('[data-testid="new-order-blocker"]')?.textContent).toBe(fa.Orders.new.blocked.noItems);
         act(() => place?.click());
         expect(create).not.toHaveBeenCalled();

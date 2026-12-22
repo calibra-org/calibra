@@ -85,6 +85,16 @@ export function BulkDealSheet(): ReactNode {
     const visible = requestKey === "" ? [] : preview;
     const creatable = visible.filter((row) => row.status !== "skipped").length;
 
+    /** Why nothing can be added yet: the first unmet field in reading order, then what the preview says. */
+    const submitReason = (() => {
+        if (productIds.length === 0) return t("needProducts");
+        if (value === null || value <= 0) return mode === "percent_off" ? t("needPercent") : t("needPrice");
+        if (startsAt === null || endsAt === null) return t("needWindow");
+        if (inverted) return t("invertedWindow");
+        if (visible.length > 0 && creatable === 0) return t("allSkipped");
+        return undefined;
+    })();
+
     const submit = () => {
         if (request === null) return;
         create.mutate(request, {
@@ -216,11 +226,7 @@ export function BulkDealSheet(): ReactNode {
                 <Button variant="outline" onClick={() => close({ discard: true })} disabled={create.isPending}>
                     {t("cancel")}
                 </Button>
-                <Button
-                    variant="primary"
-                    onClick={submit}
-                    disabled={request === null || create.isPending || (visible.length > 0 && creatable === 0)}
-                >
+                <Button variant="primary" onClick={submit} isLoading={create.isPending} disabledReason={submitReason}>
                     {t("submit", { count: creatable || productIds.length })}
                 </Button>
             </SheetFooter>

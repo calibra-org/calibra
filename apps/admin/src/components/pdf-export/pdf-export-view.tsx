@@ -47,6 +47,8 @@ export function PdfExportView<L extends PdfLayout>(props: PdfExportViewProps<L>)
     const canPrint = useCanPrintPdf();
     const isTop = useIsTopSheet();
     const file = preview.state === "ready" ? preview.url : null;
+    /** Why open, print and download wait: the PDF is still being made, or it could not be. */
+    const fileReason = file !== null ? undefined : preview.state === "failed" ? preview.message : t("making.title");
     const chosen = props.choices.find((choice) => choice.value === props.value);
 
     const download = () => {
@@ -105,12 +107,12 @@ export function PdfExportView<L extends PdfLayout>(props: PdfExportViewProps<L>)
                 </div>
             </div>
             <SheetFooter className="flex-wrap">
-                <Button variant="ghost" disabled={file === null} onClick={openTab}>
+                <Button variant="ghost" disabledReason={fileReason} onClick={openTab}>
                     <ExternalLink aria-hidden="true" />
                     {t("openTab")}
                 </Button>
                 {canPrint ? (
-                    <Button disabled={file === null} onClick={print}>
+                    <Button disabledReason={fileReason} onClick={print}>
                         <Printer aria-hidden="true" />
                         {t("print")}
                     </Button>
@@ -118,7 +120,7 @@ export function PdfExportView<L extends PdfLayout>(props: PdfExportViewProps<L>)
                 <Button
                     variant="primary"
                     isLoading={preview.state === "loading"}
-                    disabled={file === null}
+                    disabledReason={fileReason}
                     onClick={download}
                     data-testid={`${props.testId}-download`}
                 >

@@ -60,7 +60,7 @@ export function useBlockerText(): (blocker: InvoiceBlocker) => string {
     return (blocker) => t(blocker.key, { name: blocker.name ?? "" });
 }
 
-/** A button that says why it is off: the tooltip shows only while there is a reason. */
+/** A switch that says why it is off: the tooltip shows only while there is a reason. Buttons take `disabledReason` instead. */
 export function WithReason({ reason, children }: { reason: string | null; children: ReactNode }) {
     if (reason === null) return children;
     return (

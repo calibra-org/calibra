@@ -67,6 +67,7 @@ const TONE_DOT: Record<NonNullable<ActivityItem["tone"]>, string> = {
 /** The note composer at the top of the feed: a textarea, the optional segments and a secondary «ثبت» (⌘Enter). */
 export function ActivityComposer({ segments, label, placeholder, onSubmit }: ActivityComposerProps) {
     const t = useTranslations("RecordPage.activity");
+    const reasons = useTranslations("Common.reasons");
     const id = useId();
     const [text, setText] = useState("");
     const [segment, setSegment] = useState<string | undefined>(segments?.[0]?.value);
@@ -123,7 +124,13 @@ export function ActivityComposer({ segments, label, placeholder, onSubmit }: Act
                 )}
                 <div className="flex items-center gap-2">
                     <Kbd keys="Mod+Enter" size="sm" className="hidden sm:inline-flex" />
-                    <Button type="button" size="sm" onClick={() => void submit()} isLoading={busy} disabled={text.trim() === ""}>
+                    <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => void submit()}
+                        isLoading={busy}
+                        disabledReason={text.trim() === "" ? reasons("textRequired") : undefined}
+                    >
                         {t("submit")}
                     </Button>
                 </div>

@@ -99,7 +99,7 @@ export function BulkTaxonomyDialog({
                     <Button
                         variant="primary"
                         onClick={() => void apply()}
-                        disabled={value === null}
+                        disabledReason={value === null ? t(`${prefix}Required`) : undefined}
                         isLoading={pending}
                         data-testid="posts-bulk-taxonomy-apply"
                     >

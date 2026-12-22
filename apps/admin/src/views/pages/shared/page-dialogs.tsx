@@ -41,8 +41,8 @@ interface ShellProps {
     confirmLabel: ReactNode;
     cancelLabel: ReactNode;
     tone: "danger" | "warning";
-    /** Blocks the confirm button (references still load, or the page is still linked). */
-    confirmDisabled?: boolean;
+    /** Why the confirm button is off (references still load, or the page is still linked). */
+    confirmReason?: string;
     /** Resolves to close the dialog; rejects to keep it open (the caller already reported why). */
     onConfirm: () => Promise<unknown>;
 }
@@ -61,7 +61,7 @@ export function PageConfirmShell({
     confirmLabel,
     cancelLabel,
     tone,
-    confirmDisabled = false,
+    confirmReason,
     onConfirm,
 }: ShellProps) {
     const [pending, setPending] = useState(false);
@@ -101,7 +101,7 @@ export function PageConfirmShell({
                         type="button"
                         tone={tone}
                         isLoading={pending}
-                        disabled={confirmDisabled}
+                        disabledReason={confirmReason}
                         onClick={confirm}
                         data-testid="page-dialog-confirm"
                     >
@@ -260,7 +260,7 @@ export function DeletePageDialog({
             confirmLabel={t("deleteConfirm")}
             cancelLabel={tc("cancel")}
             tone="danger"
-            confirmDisabled={loading || linked}
+            confirmReason={loading ? tc("loading") : linked ? t("deleteLinked", { count: references?.length ?? 0 }) : undefined}
             onConfirm={confirm}
         >
             <ReferencesBlock

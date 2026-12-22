@@ -232,10 +232,9 @@ function QuickEditForm({ product }: { product: AdminProduct }) {
                         <Button
                             type="submit"
                             variant="primary"
-                            disabled={!record.canSave}
+                            disabledReason={record.disabledReason}
                             isLoading={record.isSaving}
                             aria-keyshortcuts="Meta+S Control+S Meta+Enter Control+Enter"
-                            title={record.dirty ? undefined : t("nothingToSave")}
                         >
                             {t("save")}
                         </Button>

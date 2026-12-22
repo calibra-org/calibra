@@ -96,7 +96,7 @@ export function DatePickerBody({ state, fieldLabel }: DatePickerBodyProps) {
             <DialogActions
                 onCancel={state.cancel}
                 onApply={state.commit}
-                canApply={state.canApply}
+                disabledReason={state.applyBlocker === null ? undefined : t(`applyBlocked.${state.applyBlocker}`)}
                 labels={{ cancel: t("cancel"), apply: t("apply"), applyKey: t("keys.apply"), cancelKey: t("keys.cancel") }}
             />
         </div>

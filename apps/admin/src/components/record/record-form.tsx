@@ -16,7 +16,6 @@ import { type FieldErrors, type FieldValues, type Path, useFormState, type UseFo
 
 import { Button } from "#/components/ui/button";
 import { toast } from "#/components/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip";
 
 import { type LeaveGuardController, useLeaveGuardController } from "./leave-guard";
 
@@ -34,7 +33,7 @@ export interface RecordFormState {
     /** The changes can be committed now (valid enough, nothing in flight, nothing blocking). */
     canSave: boolean;
     isSaving: boolean;
-    /** Why a dirty form cannot be saved; shown as the disabled primary's tooltip. */
+    /** Why the form cannot be saved right now, pristine included; the save button's `disabledReason`. */
     disabledReason?: string;
     /** Reset to the saved values, no confirmation. */
     discard: () => void;
@@ -90,7 +89,10 @@ export function useRecordFormState(): RecordFormState | null {
     return useContext(RecordFormContext);
 }
 
-/** Report a form's save state to the header from below the scope. A no-op outside a scope. */
+/**
+ * Report a form's save state to the header from below the scope. A no-op outside a scope. Without a
+ * `disabledReason` a pristine form says nothing changed yet and a dirty one asks to fix the marked errors.
+ */
 export function useRegisterRecordForm({
     formId,
     dirty,
@@ -101,9 +103,11 @@ export function useRegisterRecordForm({
     discard,
 }: RecordFormState) {
     const register = useContext(RegisterContext);
+    const reasons = useTranslations("Common.reasons");
+    const reason = canSave || isSaving ? undefined : (disabledReason ?? reasons(dirty ? "fixErrors" : "nothingChanged"));
     useEffect(() => {
-        register?.({ formId, dirty, dirtyCount, canSave, isSaving, disabledReason, discard });
-    }, [register, formId, dirty, dirtyCount, canSave, isSaving, disabledReason, discard]);
+        register?.({ formId, dirty, dirtyCount, canSave, isSaving, disabledReason: reason, discard });
+    }, [register, formId, dirty, dirtyCount, canSave, isSaving, reason, discard]);
     useEffect(() => () => register?.(null), [register]);
 }
 
@@ -204,8 +208,14 @@ export interface UseRecordFormOptions<TValues extends FieldValues> {
     onInvalid?: (errors: FieldErrors<TValues>) => void;
     /** Field names in reading order, so the first invalid field focused is the first one on screen. */
     fieldOrder?: readonly string[];
-    /** Why a dirty form cannot be saved right now (a slug check in flight, a taken code). */
+    /**
+     * Why a dirty form cannot be saved right now (a slug check in flight, a taken code), or why the
+     * record cannot be saved at all while `canSave` is `false`. A pristine form needs none: it says that
+     * nothing changed yet.
+     */
     disabledReason?: string;
+    /** What a new record needs first («ابتدا کد را وارد کنید»), in place of "nothing changed yet" while it is pristine. */
+    pristineReason?: string;
     /** Extra gate beside validity, e.g. a trashed record. Defaults to `true`. */
     canSave?: boolean;
     /** Save even while pristine (a `/new` page whose defaults are already a valid record). */
@@ -250,12 +260,14 @@ export function useRecordForm<TValues extends FieldValues>({
     onInvalid,
     fieldOrder,
     disabledReason,
+    pristineReason,
     canSave: canSaveOption = true,
     savePristine = false,
     holdLeave = false,
     settleLeave,
 }: UseRecordFormOptions<TValues>): RecordFormController {
     const t = useTranslations("RecordPage");
+    const reasons = useTranslations("Common.reasons");
     const formId = `record-form-${useId().replace(/:/g, "")}`;
     const { dirtyFields, isDirty, isSubmitting } = useFormState({ control: form.control });
     const dirtyCount = countDirtyFields(dirtyFields);
@@ -317,6 +329,11 @@ export function useRecordForm<TValues extends FieldValues>({
     );
     const blocked = disabledReason !== undefined || !canSaveOption;
     const canSave = (dirty || savePristine) && !isSubmitting && !blocked;
+    const saveReason = (() => {
+        if (canSave || isSubmitting) return undefined;
+        if (!canSaveOption) return disabledReason ?? reasons("trashed");
+        return dirty || savePristine ? disabledReason : (pristineReason ?? reasons("nothingChanged"));
+    })();
 
     return {
         formId,
@@ -324,7 +341,7 @@ export function useRecordForm<TValues extends FieldValues>({
         dirtyCount,
         canSave,
         isSaving: isSubmitting,
-        disabledReason: dirty || savePristine ? disabledReason : undefined,
+        disabledReason: saveReason,
         discard,
         formProps: {
             id: formId,
@@ -347,41 +364,32 @@ export function useRecordForm<TValues extends FieldValues>({
 export interface RecordSaveButtonProps {
     /** The verb; «ذخیره» by default, the create verb on `/new` («ساخت کد تخفیف»). */
     label?: ReactNode;
-    /** Overrides the scope's reason for the disabled tooltip. */
+    /** Overrides the scope's reason while the form cannot be saved. */
     disabledReason?: string;
     "data-testid"?: string;
 }
 
 /**
  * The page's one primary: submits the scope's form. Pristine, it renders disabled with the outline
- * look (design-system §5.1 (9)) and turns violet once there is something to commit. A dirty form that
- * cannot be saved says why in a tooltip.
+ * look (design-system §5.1 (9)) and turns violet once there is something to commit. Whenever it cannot
+ * save (nothing changed, a taken slug, a trashed record) it says why.
  */
 export function RecordSaveButton({ label, disabledReason, "data-testid": testId }: RecordSaveButtonProps) {
     const t = useTranslations("RecordPage");
+    const reasons = useTranslations("Common.reasons");
     const state = useRecordFormState();
-    const canSave = state?.canSave === true;
-    const reason = disabledReason ?? state?.disabledReason;
-    const button = (
+    return (
         <Button
             variant="primary"
             size="sm"
             type="submit"
             form={state?.formId}
-            disabled={!canSave}
+            disabledReason={state?.canSave === true ? undefined : (disabledReason ?? state?.disabledReason ?? reasons("loading"))}
             isLoading={state?.isSaving === true}
             data-testid={testId}
         >
             {label ?? t("save")}
         </Button>
-    );
-    if (canSave || reason === undefined || state?.isSaving === true) return button;
-    return (
-        <Tooltip>
-            {/** A disabled button fires no pointer events, so a wrapper carries the tooltip. */}
-            <TooltipTrigger render={<span className="inline-flex" />}>{button}</TooltipTrigger>
-            <TooltipContent>{reason}</TooltipContent>
-        </Tooltip>
     );
 }
 

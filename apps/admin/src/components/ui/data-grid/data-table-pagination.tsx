@@ -120,6 +120,7 @@ function PaginationIconButton({
             size="icon"
             data-rtl-flip
             className={cn("size-7")}
+            // oxlint-disable-next-line raayti/disabled-says-why -- already on the first or the last page
             disabled={disabled}
             onClick={onClick}
             aria-label={ariaLabel}

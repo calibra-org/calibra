@@ -173,7 +173,7 @@ export function CustomerBulkActions({ selectedIds, onClear, t }: BulkActionsProp
                                 <Button
                                     variant="primary"
                                     onClick={submitTags}
-                                    disabled={tagsMutation.isPending || parseTagInput(tagInput).length === 0}
+                                    disabledReason={parseTagInput(tagInput).length === 0 ? t("bulk.tagRequired") : undefined}
                                     isLoading={tagsMutation.isPending}
                                 >
                                     {t("bulk.apply")}

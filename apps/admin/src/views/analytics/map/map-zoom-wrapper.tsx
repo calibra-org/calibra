@@ -176,6 +176,7 @@ export function MapZoomWrapper({ children, className }: MapZoomWrapperProps) {
                     size="xs"
                     aria-label={t("zoomOut")}
                     onClick={() => setBoundedZoom(zoom / ZOOM_STEP)}
+                    // oxlint-disable-next-line raayti/disabled-says-why -- already at the smallest zoom
                     disabled={zoom <= MIN_ZOOM + 0.001}
                 >
                     <Minus className="size-3.5" aria-hidden="true" />
@@ -197,6 +198,7 @@ export function MapZoomWrapper({ children, className }: MapZoomWrapperProps) {
                     size="xs"
                     aria-label={t("zoomIn")}
                     onClick={() => setBoundedZoom(zoom * ZOOM_STEP)}
+                    // oxlint-disable-next-line raayti/disabled-says-why -- already at the largest zoom
                     disabled={zoom >= MAX_ZOOM - 0.001}
                 >
                     <Plus className="size-3.5" aria-hidden="true" />

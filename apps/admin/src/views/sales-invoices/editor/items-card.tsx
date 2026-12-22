@@ -110,7 +110,13 @@ export function InvoiceItemsCard({ editor, taxRateBp }: { editor: InvoiceEditor;
                     focusAfterAdd={() => (lastAdded.current === null ? null : document.getElementById(qtyId(lastAdded.current)))}
                     placeholder={t("addProduct")}
                 />
-                <Button type="button" variant="outline" className="h-9 shrink-0" onClick={addCustom} disabled={full}>
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="h-9 shrink-0"
+                    onClick={addCustom}
+                    disabledReason={full ? t("full") : undefined}
+                >
                     <Plus aria-hidden="true" />
                     {t("addCustom")}
                 </Button>

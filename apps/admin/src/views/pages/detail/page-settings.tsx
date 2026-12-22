@@ -120,7 +120,7 @@ function PageSettingsForm({ page }: { page: AdminPage }) {
         form,
         fieldOrder: pageFieldOrder(editingLocale),
         canSave: !trashed,
-        disabledReason: slugReason,
+        disabledReason: trashed ? undefined : slugReason,
         onSubmit: async (next) => {
             const body = pageUpdateBody(saved, next, editingLocale);
             if (!hasChanges(body)) {

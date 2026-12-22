@@ -44,6 +44,7 @@ export function SmsAccountCard() {
 
 function SmsAccountForm({ data }: { data: AdminSmsSettings }) {
     const t = useTranslations("Settings.notificationsPage.account");
+    const reasons = useTranslations("Common.reasons");
     const update = useUpdateSmsSettings();
     const [choice, setChoice] = useState<AccountChoice>(data.driver ?? "platform");
     const [apiKey, setApiKey] = useState("");
@@ -155,7 +156,17 @@ function SmsAccountForm({ data }: { data: AdminSmsSettings }) {
                 {data.webhook_url ? <WebhookUrl url={data.webhook_url} /> : null}
 
                 <div className="flex justify-end">
-                    <Button type="button" onClick={save} disabled={!dirty || invalid || update.isPending} className="gap-2">
+                    <Button
+                        type="button"
+                        onClick={save}
+                        disabled={update.isPending}
+                        disabledReason={
+                            dirty
+                                ? (errors.apiKey ?? errors.fromNumber ?? errors.templateOtp ?? undefined)
+                                : reasons("nothingChanged")
+                        }
+                        className="gap-2"
+                    >
                         {update.isPending ? <Spinner className="size-4" /> : null}
                         {t("save")}
                     </Button>
@@ -255,7 +266,8 @@ function TestSms({ disabled }: { disabled: boolean }) {
                     type="button"
                     variant="outline"
                     onClick={submit}
-                    disabled={disabled || send.isPending || to.trim().length < 4}
+                    disabled={send.isPending}
+                    disabledReason={disabled ? t("saveFirst") : to.trim().length < 4 ? t("toRequired") : undefined}
                     className="gap-2"
                 >
                     {send.isPending ? <Spinner className="size-4" /> : null}

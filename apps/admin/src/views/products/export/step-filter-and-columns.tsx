@@ -61,6 +61,7 @@ export function StepFilterAndColumns({ state, onChange, onReview }: StepFilterAn
 
     const [count, setCount] = useState<ExportCount | null>(null);
     const [countLoading, setCountLoading] = useState(false);
+    const reasons = useTranslations("Common.reasons");
     const [startLoading, setStartLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -146,7 +147,12 @@ export function StepFilterAndColumns({ state, onChange, onReview }: StepFilterAn
         }
     }, [count, filtersForRequest, locale, onReview, state.columns, state.format, t]);
 
-    const canStart = state.columns.length > 0 && (count?.total_rows ?? 0) > 0 && !startLoading && !countLoading;
+    /** Why the review cannot open yet: no column, a count still running, or nothing that matches. */
+    const startReason = (() => {
+        if (state.columns.length === 0) return t("disabledNoColumns");
+        if (countLoading) return reasons("loading");
+        return (count?.total_rows ?? 0) === 0 ? t("disabledNoMatches") : undefined;
+    })();
 
     return (
         <article className="flex flex-col gap-4">
@@ -189,20 +195,8 @@ export function StepFilterAndColumns({ state, onChange, onReview }: StepFilterAn
             ) : null}
 
             <footer className="flex flex-wrap items-center justify-end gap-2 rounded-lg border bg-card p-4 text-card-foreground">
-                <Button
-                    variant="primary"
-                    onClick={handleContinue}
-                    disabled={!canStart}
-
-                    title={
-                        state.columns.length === 0
-                            ? t("disabledNoColumns")
-                            : (count?.total_rows ?? 0) === 0
-                              ? t("disabledNoMatches")
-                              : undefined
-                    }
-                >
-                    {startLoading ? <Spinner /> : <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />}
+                <Button variant="primary" onClick={handleContinue} isLoading={startLoading} disabledReason={startReason}>
+                    <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
                     {t("continueToReview")}
                 </Button>
             </footer>

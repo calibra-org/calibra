@@ -26,10 +26,13 @@ export function TablePicker({
     editor,
     dir,
     disabled = false,
+    disabledReason,
 }: {
     editor: Editor | null;
     dir: "ltr" | "rtl";
     disabled?: boolean;
+    /** Why the control is off, when the person can change that. */
+    disabledReason?: string;
 }) {
     const t = useTranslations("RichTextEditor");
     const locale = useLocale() as "fa" | "en";
@@ -78,7 +81,7 @@ export function TablePicker({
             <PopoverTrigger
                 disabled={editor === null || disabled}
                 render={(props) => (
-                    <ToolButton {...props} label={t("table")}>
+                    <ToolButton {...props} label={t("table")} disabledReason={disabledReason}>
                         <Table aria-hidden="true" />
                     </ToolButton>
                 )}

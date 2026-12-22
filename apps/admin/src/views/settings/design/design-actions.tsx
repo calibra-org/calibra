@@ -25,7 +25,7 @@ export function DesignPrimaryAction() {
                 variant="primary"
                 size="sm"
                 type="submit"
-                disabled={!composable}
+                disabledReason={composable ? undefined : t("customizeUnavailable")}
                 aria-describedby="design-opens-new-tab"
                 data-testid="design-open-editor"
             >

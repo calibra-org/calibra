@@ -140,7 +140,13 @@ export function ChoicesSheet(): ReactNode {
                             <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
                                 {t("cancel")}
                             </Button>
-                            <Button type="button" variant="primary" size="sm" disabled={tooMany} onClick={apply}>
+                            <Button
+                                type="button"
+                                variant="primary"
+                                size="sm"
+                                disabledReason={tooMany ? t("tooMany", { max: MAX_VERSIONS }) : undefined}
+                                onClick={apply}
+                            >
                                 {t("apply")}
                             </Button>
                         </div>

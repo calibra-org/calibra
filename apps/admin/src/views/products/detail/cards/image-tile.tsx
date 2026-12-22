@@ -261,7 +261,7 @@ function TileMenu({
                     <Maximize2 aria-hidden="true" />
                     {t("view")}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={onMakeCover} disabled={isCover}>
+                <DropdownMenuItem onClick={onMakeCover} disabledReason={isCover ? t("alreadyCover") : undefined}>
                     <Star aria-hidden="true" />
                     {t("makeCover")}
                 </DropdownMenuItem>

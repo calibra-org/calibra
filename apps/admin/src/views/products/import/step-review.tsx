@@ -240,7 +240,8 @@ export function StepReview({ state, onChoiceChange, onPreview, onBackToMapping, 
                     <Button
                         variant="primary"
                         onClick={handleStart}
-                        disabled={startLoading || pending || importCount === 0}
+                        disabled={startLoading || pending}
+                        disabledReason={!pending && importCount === 0 ? t("nothingReason") : undefined}
                         className="min-w-40 tabular-nums"
                     >
                         {startLoading ? <Spinner /> : <Play aria-hidden />}

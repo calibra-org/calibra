@@ -32,7 +32,7 @@ import {
 } from "#/lib/queries/sales-invoices";
 import { routes } from "#/lib/routes";
 
-import { InvoiceEditorAside, InvoiceEditorMain, InvoicePhoneBar, useBlockerText, WithReason } from "../editor/editor-parts";
+import { InvoiceEditorAside, InvoiceEditorMain, InvoicePhoneBar, useBlockerText } from "../editor/editor-parts";
 import { type InvoiceEditor, useInvoiceEditor } from "../editor/use-invoice-editor";
 import { useWarmInvoicePdf } from "../export/use-warm-invoice-pdf";
 import { InvoiceBuyerView, InvoiceLinesView, InvoiceNotesView, InvoiceShippingView } from "../shared/document-view";
@@ -258,16 +258,14 @@ function PrimaryAction({
             });
         };
         return (
-            <WithReason reason={reason}>
-                <NextStepButton
-                    disabled={reason !== null}
-                    isLoading={editor.saving}
-                    onClick={() => void save()}
-                    data-testid="invoice-save"
-                >
-                    {t("saveChanges")}
-                </NextStepButton>
-            </WithReason>
+            <NextStepButton
+                disabledReason={reason}
+                isLoading={editor.saving}
+                onClick={() => void save()}
+                data-testid="invoice-save"
+            >
+                {t("saveChanges")}
+            </NextStepButton>
         );
     }
     if (invoice.state === "expired") {
@@ -279,16 +277,9 @@ function PrimaryAction({
         if (saved !== null) openSend({ id: saved.id });
     };
     return (
-        <WithReason reason={reason}>
-            <NextStepButton
-                disabled={reason !== null}
-                isLoading={editor.saving}
-                onClick={() => void send()}
-                data-testid="invoice-send"
-            >
-                {t(invoice.state === "draft" ? "send" : "resend")}
-            </NextStepButton>
-        </WithReason>
+        <NextStepButton disabledReason={reason} isLoading={editor.saving} onClick={() => void send()} data-testid="invoice-send">
+            {t(invoice.state === "draft" ? "send" : "resend")}
+        </NextStepButton>
     );
 }
 
@@ -311,17 +302,16 @@ function SecondaryActions({ invoice, editor }: { invoice: SalesInvoice; editor: 
         }
     };
     return (
-        <WithReason reason={reason}>
-            <Button
-                variant="outline"
-                size="sm"
-                disabled={reason !== null || editor.saving}
-                onClick={() => void save()}
-                data-testid="invoice-save-draft"
-            >
-                {t("saveDraft")}
-            </Button>
-        </WithReason>
+        <Button
+            variant="outline"
+            size="sm"
+            disabled={editor.saving}
+            disabledReason={reason}
+            onClick={() => void save()}
+            data-testid="invoice-save-draft"
+        >
+            {t("saveDraft")}
+        </Button>
     );
 }
 
@@ -337,6 +327,7 @@ function InvoiceMenu({
     const t = useTranslations("SalesInvoices.actions");
     const editorT = useTranslations("SalesInvoices.editor");
     const detailT = useTranslations("SalesInvoices.detail");
+    const blockedT = useTranslations("SalesInvoices.blocked");
     const router = useRouter();
     const openPdf = salesInvoicePdfSheet.useOpen();
     const warmPdf = useWarmInvoicePdf(invoice);
@@ -346,6 +337,13 @@ function InvoiceMenu({
     const { state } = invoice;
     const paying = state === "paying";
     const reachable = state === "open" || paying;
+    const blockerText = useBlockerText();
+    const saveReason = editor.saveBlocker === null ? undefined : blockerText(editor.saveBlocker);
+    const pdfReason = (() => {
+        const lines = state === "draft" ? editor.form.lines : invoice.lines;
+        if (lines.length === 0) return blockedT("noLines");
+        return state === "draft" && editor.dirty ? saveReason : undefined;
+    })();
 
     const copyLink = () => void runWithToast(async () => copy((await fetchLink(invoice.id)).url), { error: t("copyLinkFailed") });
     const makeCopy = async () => {
@@ -369,7 +367,15 @@ function InvoiceMenu({
 
     const folded: RecordMenuItem[] =
         editor.dirty && invoice.status === "draft"
-            ? [{ id: "save", label: t("saveDraft"), disabled: editor.saveBlocker !== null, onSelect: () => void saveDraft() }]
+            ? [
+                  {
+                      id: "save",
+                      label: t("saveDraft"),
+                      disabled: saveReason !== undefined,
+                      description: saveReason,
+                      onSelect: () => void saveDraft(),
+                  },
+              ]
             : editor.dirty
               ? [{ id: "discard", label: t("discard"), icon: <Undo2 />, onSelect: editor.discard }]
               : [];
@@ -379,11 +385,9 @@ function InvoiceMenu({
         {
             id: "pdf",
             label: t("exportPdf"),
-            description: editor.dirty && state !== "draft" ? detailT("pdfUnsavedNote") : undefined,
+            description: pdfReason ?? (editor.dirty && state !== "draft" ? detailT("pdfUnsavedNote") : undefined),
             icon: <FileDown />,
-            disabled:
-                (state === "draft" ? editor.form.lines.length === 0 : invoice.lines.length === 0) ||
-                (state === "draft" && editor.dirty && editor.saveBlocker !== null),
+            disabled: pdfReason !== undefined,
             /** An edited draft is saved first, which makes it another document. */
             onIntent: state === "draft" && editor.dirty ? undefined : warmPdf,
             onSelect: () => void exportPdf(),
@@ -399,6 +403,7 @@ function InvoiceMenu({
         reachable && {
             id: "rotate",
             label: t("rotateLink"),
+            description: paying ? detailT("payingReason") : undefined,
             icon: <Link2 />,
             disabled: paying,
             onSelect: () => onDialog("rotate"),

@@ -44,7 +44,13 @@ export function OrderExportPill({ row, canDownload, locale, onDownload, onDismis
             ) : row.status === "completed" ? (
                 <>
                     <span className="text-muted-foreground">{t("exportReady", { count: row.processed_rows })}</span>
-                    <Button size="sm" variant="outline" className="h-7 rounded-full" onClick={onDownload} disabled={!canDownload}>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 rounded-full"
+                        onClick={onDownload}
+                        disabledReason={canDownload ? undefined : t("exportExpired")}
+                    >
                         <Download className="size-3.5" aria-hidden="true" />
                         {t("exportDownload")}
                     </Button>

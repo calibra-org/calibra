@@ -22,6 +22,8 @@ interface LinkControlProps {
     open?: boolean;
     onOpenChange?: (next: boolean) => void;
     disabled?: boolean;
+    /** Why the control is off, when the person can change that. */
+    disabledReason?: string;
     /** How the preset stores the link (default: the description's plain `href`). */
     codec?: LinkCodec;
 }
@@ -47,6 +49,7 @@ export function LinkControl({
     open: controlledOpen,
     onOpenChange,
     disabled = false,
+    disabledReason,
     codec = HREF_LINK_CODEC,
 }: LinkControlProps) {
     const t = useTranslations("RichTextEditor");
@@ -145,7 +148,7 @@ export function LinkControl({
             <PopoverTrigger
                 disabled={editor === null || disabled}
                 render={(props) => (
-                    <ToolButton {...props} label={t("link")} keys="Mod+K" active={active}>
+                    <ToolButton {...props} label={t("link")} keys="Mod+K" active={active} disabledReason={disabledReason}>
                         <Link2 aria-hidden="true" />
                     </ToolButton>
                 )}

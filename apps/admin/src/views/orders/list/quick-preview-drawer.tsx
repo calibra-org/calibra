@@ -147,6 +147,7 @@ function PreviewHeader({ order, locale, canNavigate, onNavigate, labels }: Previ
                     <IconButton
                         variant="ghost"
                         size="sm"
+                        // oxlint-disable-next-line raayti/disabled-says-why -- already on the first order of the list
                         disabled={!canNavigate.prev}
                         onClick={() => onNavigate("prev")}
                         aria-label={labels.previous}
@@ -157,6 +158,7 @@ function PreviewHeader({ order, locale, canNavigate, onNavigate, labels }: Previ
                     <IconButton
                         variant="ghost"
                         size="sm"
+                        // oxlint-disable-next-line raayti/disabled-says-why -- already on the last order of the list
                         disabled={!canNavigate.next}
                         onClick={() => onNavigate("next")}
                         aria-label={labels.next}

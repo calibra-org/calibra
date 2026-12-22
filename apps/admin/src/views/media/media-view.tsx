@@ -680,7 +680,10 @@ function MoveToFolderMenu({ folders, currentFolderId, disabled, onMove }: MoveTo
                 {tree.length === 0 ? <p className="px-2 py-1.5 text-meta text-muted-foreground">{t("noFolders")}</p> : null}
                 {tree.map((node) => (
                     <div key={node.folder.id}>
-                        <DropdownMenuItem disabled={node.folder.id === currentFolderId} onClick={() => onMove(node.folder)}>
+                        <DropdownMenuItem
+                            disabledReason={node.folder.id === currentFolderId ? t("bulk.alreadyHere") : undefined}
+                            onClick={() => onMove(node.folder)}
+                        >
                             <Folder aria-hidden="true" />
                             <bdi className="truncate">{node.folder.name}</bdi>
                         </DropdownMenuItem>
@@ -688,7 +691,7 @@ function MoveToFolderMenu({ folders, currentFolderId, disabled, onMove }: MoveTo
                             <DropdownMenuItem
                                 key={child.id}
                                 className="ps-7"
-                                disabled={child.id === currentFolderId}
+                                disabledReason={child.id === currentFolderId ? t("bulk.alreadyHere") : undefined}
                                 onClick={() => onMove(child)}
                             >
                                 <Folder aria-hidden="true" />

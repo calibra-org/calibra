@@ -52,6 +52,7 @@ const ignoreFacets = () => undefined;
  */
 export function PostTagsList() {
     const t = useTranslations("PostTags");
+    const reasons = useTranslations("Common.reasons");
     const tc = useTranslations("Common");
     const locale = useLocale() as Locale;
     const { mainLocale } = useEditingLocale();
@@ -160,7 +161,7 @@ export function PostTagsList() {
                             type="button"
                             size="sm"
                             tone="danger"
-                            disabled={chosen.length === 0}
+                            disabledReason={chosen.length === 0 ? reasons("selectOne") : undefined}
                             onClick={() => setDeleting(chosen)}
                         >
                             <Trash2 aria-hidden="true" />

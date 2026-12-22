@@ -210,7 +210,7 @@ export function PagesList() {
                         </Button>
                     ) : (
                         // oxlint-disable-next-line raayti/single-primary-action -- the disabled twin of the "New page" link, for templates that cannot be composed
-                        <Button variant="primary" size="sm" disabled>
+                        <Button variant="primary" size="sm" disabledReason={t("create.errors.notComposable")}>
                             <Plus aria-hidden="true" />
                             {t("newPage")}
                         </Button>

@@ -473,6 +473,7 @@ function AvatarCropDialog({ open, photo, onClose }: { open: boolean; photo: Pick
                         size="icon-sm"
                         aria-label={t("zoomOut")}
                         onClick={() => applyZoom(zoom - 0.25)}
+                        // oxlint-disable-next-line raayti/disabled-says-why -- already at the smallest zoom, or saving
                         disabled={zoom <= AVATAR_MIN_ZOOM || saving}
                     >
                         <Minus className="size-4" aria-hidden="true" />
@@ -492,6 +493,7 @@ function AvatarCropDialog({ open, photo, onClose }: { open: boolean; photo: Pick
                         size="icon-sm"
                         aria-label={t("zoomIn")}
                         onClick={() => applyZoom(zoom + 0.25)}
+                        // oxlint-disable-next-line raayti/disabled-says-why -- already at the largest zoom, or saving
                         disabled={zoom >= AVATAR_MAX_ZOOM || saving}
                     >
                         <Plus className="size-4" aria-hidden="true" />

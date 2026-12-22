@@ -268,7 +268,7 @@ export function StepDone({ importRow, onAnother, onBackToList }: StepDoneProps):
                                             size="sm"
                                             variant="outline"
                                             onClick={() => handleRetryRow(err)}
-                                            disabled={err.retried_at !== null}
+                                            disabledReason={err.retried_at !== null ? t("errors.alreadyRetried") : undefined}
                                         >
                                             <RefreshCw className="size-4" aria-hidden />
                                             {t("errors.retryRow")}

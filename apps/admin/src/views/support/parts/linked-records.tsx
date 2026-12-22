@@ -187,6 +187,7 @@ export function LinkedRecordsField({
     max: number;
 }) {
     const t = useTranslations("Support.common.refs");
+    const locale = useLocale() as Locale;
     const [open, setOpen] = useState(false);
     const [kind, setKind] = useState<SupportRefKind>("order");
     const [q, setQ] = useState("");
@@ -215,7 +216,12 @@ export function LinkedRecordsField({
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger
                     render={
-                        <Button type="button" variant="ghost" size="xs" disabled={value.length >= max}>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            disabledReason={value.length >= max ? t("max", { max: formatNumber(max, locale) }) : undefined}
+                        >
                             <Link2 className="size-3.5" aria-hidden="true" />
                             {t("add")}
                         </Button>

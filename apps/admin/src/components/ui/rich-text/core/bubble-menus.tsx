@@ -209,7 +209,7 @@ function ImageBubble({ editor, dir, scrollTarget, onEditImage, onReplaceImage, t
                                 key={align}
                                 label={t(SIDE_LABEL[face.label])}
                                 active={image.attrs.align === align}
-                                disabled={image.attrs.size === "full"}
+                                disabledReason={image.attrs.size === "full" ? t("imageFullNoAlign") : undefined}
                                 onClick={() => update({ align })}
                             >
                                 <face.Icon aria-hidden="true" />

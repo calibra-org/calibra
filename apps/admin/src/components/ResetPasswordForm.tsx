@@ -17,6 +17,8 @@ const initialState: ResetPasswordState = { ok: false, error: null };
 export function ResetPasswordForm({ locale, token }: { locale: string; token: string }) {
     const t = useTranslations("ResetPassword");
     const [state, formAction, pending] = useActionState(resetPasswordAction, initialState);
+    /** A saved password keeps the button busy until the page has moved on. */
+    const submitting = pending || state.ok;
 
     useEffect(() => {
         if (state.ok && state.redirectTo) window.location.assign(state.redirectTo);
@@ -63,8 +65,8 @@ export function ResetPasswordForm({ locale, token }: { locale: string; token: st
             )}
             {state.ok && <output className="text-success text-ui">{t("success")}</output>}
 
-            <Button variant="primary" size="lg" type="submit" className="mt-1 w-full" disabled={pending || state.ok}>
-                {pending || state.ok ? "…" : t("submit")}
+            <Button variant="primary" size="lg" type="submit" className="mt-1 w-full" disabled={submitting}>
+                {submitting ? "…" : t("submit")}
             </Button>
         </form>
     );

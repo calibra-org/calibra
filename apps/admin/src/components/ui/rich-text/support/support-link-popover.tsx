@@ -31,6 +31,8 @@ export interface SupportLinkPopoverProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     disabled?: boolean;
+    /** Why the control is off, when the person can change that. */
+    disabledReason?: string;
 }
 
 /**
@@ -39,7 +41,7 @@ export interface SupportLinkPopoverProps {
  * On a link it seeds the field and offers «باز کردن» and «حذف پیوند»; with a bare caret it inserts
  * the address itself as the link. Enter applies, Esc closes, and the focus goes back to the text.
  */
-export function SupportLinkPopover({ editor, active, open, onOpenChange, disabled }: SupportLinkPopoverProps) {
+export function SupportLinkPopover({ editor, active, open, onOpenChange, disabled, disabledReason }: SupportLinkPopoverProps) {
     const t = useTranslations("Support.editor.link");
     const inputId = useId();
     const errorId = useId();
@@ -104,7 +106,7 @@ export function SupportLinkPopover({ editor, active, open, onOpenChange, disable
             <PopoverTrigger
                 disabled={editor === null || disabled}
                 render={(props) => (
-                    <ToolButton {...props} label={t("button")} keys="Mod+K" active={active}>
+                    <ToolButton {...props} label={t("button")} keys="Mod+K" active={active} disabledReason={disabledReason}>
                         <Link2 aria-hidden="true" />
                     </ToolButton>
                 )}

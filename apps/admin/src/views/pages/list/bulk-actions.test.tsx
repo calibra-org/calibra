@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AdminPageBulkItem, AdminPageSummary, PageReference } from "#/lib/queries/pages";
+import { reasonOf } from "#/test/button-reason";
 import { TestShop } from "#/test/shop-fixture";
 
 import en from "../../../../messages/en.json";
@@ -215,7 +216,7 @@ describe("PageBulkActions", () => {
         expect(blocked?.textContent).not.toContain("About");
         const confirm = document.body.querySelector<HTMLButtonElement>("[data-testid=page-dialog-confirm]")!;
         expect(confirm.textContent).toContain("Delete 1 page");
-        expect(confirm.disabled).toBe(false);
+        expect(reasonOf(confirm)).toBeNull();
         await act(async () => confirm.click());
         await flush();
         expect(bulkRequests()[0]?.body).toEqual({ action: "delete", ids: [1, 2] });
@@ -228,7 +229,7 @@ describe("PageBulkActions", () => {
         await flush();
         expect(document.body.textContent).toContain(en.Pages.bulk.deleteAllBlocked);
         const confirm = document.body.querySelector<HTMLButtonElement>("[data-testid=page-dialog-confirm]")!;
-        expect(confirm.disabled).toBe(true);
+        expect(reasonOf(confirm)).toBe(en.Pages.bulk.deleteAllBlocked);
     });
 
     it("a failed request toasts the error and changes nothing", async () => {

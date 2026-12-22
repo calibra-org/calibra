@@ -38,6 +38,7 @@ export function AttributeSettingsDialog({
 }) {
     const mainLocale = useEditingLocale().mainLocale as Locale;
     const t = useTranslations("AttributeTerms.settings");
+    const reasons = useTranslations("Common.reasons");
     const tFields = useTranslations("Attributes.inspector.fields");
     const tOrderBy = useTranslations("Attributes.orderBy");
     const queryClient = useQueryClient();
@@ -91,7 +92,7 @@ export function AttributeSettingsDialog({
                         type="submit"
                         form="attribute-settings-form"
                         isLoading={update.isPending}
-                        disabled={!dirty || nameMissing}
+                        disabledReason={nameMissing ? reasons("nameRequired") : dirty ? undefined : reasons("nothingChanged")}
                     >
                         {t("save")}
                     </Button>

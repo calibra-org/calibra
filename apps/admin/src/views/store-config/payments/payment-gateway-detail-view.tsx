@@ -199,6 +199,7 @@ function PaymentGatewayForm({ gateway }: { gateway: AdminPaymentGateway }) {
     const record = useRecordForm({
         form,
         canSave: !isStub,
+        disabledReason: isStub ? paymentsT("stub.tooltip") : undefined,
         onSubmit: async (values) => {
             const body = toUpdate(gateway, values, form.formState.dirtyFields as Partial<Record<keyof GatewayForm, unknown>>);
             const cleared = { ...values.settings };

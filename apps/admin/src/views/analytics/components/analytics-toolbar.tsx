@@ -22,7 +22,8 @@ import { ReportRangeControl } from "./report-range-control";
 interface SegmentOption<T extends string> {
     value: T;
     label: string;
-    disabled?: boolean;
+    /** Why this choice does not suit the window. */
+    disabledReason?: string;
 }
 
 /** A labelled segmented control: the caption names the group for sighted users and screen readers alike. */
@@ -45,7 +46,7 @@ function LabelledSegments<T extends string>({
             </span>
             <SegmentedControl aria-labelledby={labelId} value={value} onValueChange={onChange}>
                 {options.map((opt) => (
-                    <SegmentedControlItem key={opt.value} value={opt.value} disabled={opt.disabled}>
+                    <SegmentedControlItem key={opt.value} value={opt.value} disabledReason={opt.disabledReason}>
                         {opt.label}
                     </SegmentedControlItem>
                 ))}
@@ -107,7 +108,7 @@ export function AnalyticsToolbar({ compare: showCompare = true, granularity = tr
     const intervalOptions: SegmentOption<IntervalUnit>[] = (["day", "week", "month"] as const).map((value) => ({
         value,
         label: t(`interval.${value}`),
-        disabled: !allowed.includes(value),
+        disabledReason: allowed.includes(value) ? undefined : t(`interval.unavailable.${value}`),
     }));
 
     return (

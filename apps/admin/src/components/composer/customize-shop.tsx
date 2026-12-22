@@ -80,24 +80,18 @@ export function CustomizeShopButton() {
     const refusal = useRefusal("design.manage");
     if (refusal !== null) {
         return (
-            <Tooltip>
-                {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a disabled button takes no focus or hover, so the wrapper carries them and keyboard users still reach the role it needs */}
-                <TooltipTrigger render={<span tabIndex={0} className="flex" />}>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        disabled
-                        aria-label={t("customize")}
-                        className={STOREFRONT_ACTION_CLASS}
-                        data-testid="topbar-customize-shop"
-                    >
-                        <Palette className="size-4" aria-hidden="true" />
-                        <span className="max-lg:hidden">{t("customize")}</span>
-                    </Button>
-                </TooltipTrigger>
-                <TooltipContent>{rolesT("requires", { role: rolesT(refusal) })}</TooltipContent>
-            </Tooltip>
+            <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabledReason={rolesT("requires", { role: rolesT(refusal) })}
+                aria-label={t("customize")}
+                className={STOREFRONT_ACTION_CLASS}
+                data-testid="topbar-customize-shop"
+            >
+                <Palette className="size-4" aria-hidden="true" />
+                <span className="max-lg:hidden">{t("customize")}</span>
+            </Button>
         );
     }
     return (

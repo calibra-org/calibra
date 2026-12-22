@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProxyError } from "#/lib/queries/api-client";
 import type { PageReference } from "#/lib/queries/pages";
+import { reasonOf } from "#/test/button-reason";
 import { TestShop } from "#/test/shop-fixture";
 
 import en from "../../../../messages/en.json";
@@ -99,7 +100,7 @@ describe("TrashPageDialog", () => {
         await render(<TrashPageDialog page={PAGE} open onOpenChange={() => {}} onTrash={onTrash} />);
         expect(document.body.textContent).toContain("Move “درباره ما” to the trash?");
         expect(document.body.textContent).toContain(en.Pages.references.footer);
-        expect(confirmButton().disabled).toBe(false);
+        expect(reasonOf(confirmButton())).toBeNull();
         await act(async () => confirmButton().click());
         expect(onTrash).toHaveBeenCalledOnce();
     });
@@ -110,7 +111,7 @@ describe("DeletePageDialog", () => {
         references = [FOOTER];
         await render(<DeletePageDialog page={PAGE} open onOpenChange={() => {}} onDelete={vi.fn()} />);
         expect(document.body.textContent).toContain("Remove that link in the Composer first.");
-        expect(confirmButton().disabled).toBe(true);
+        expect(reasonOf(confirmButton())).not.toBeNull();
     });
 
     it("shows the references a refused delete returns and blocks a retry", async () => {
@@ -121,13 +122,13 @@ describe("DeletePageDialog", () => {
             throw refused;
         });
         await render(<DeletePageDialog page={PAGE} open onOpenChange={() => {}} onDelete={onDelete} />);
-        expect(confirmButton().disabled).toBe(false);
+        expect(reasonOf(confirmButton())).toBeNull();
         await act(async () => confirmButton().click());
         await act(async () => {
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
         expect(onDelete).toHaveBeenCalledOnce();
         expect(document.body.textContent).toContain(en.Pages.references.footer);
-        expect(confirmButton().disabled).toBe(true);
+        expect(reasonOf(confirmButton())).not.toBeNull();
     });
 });

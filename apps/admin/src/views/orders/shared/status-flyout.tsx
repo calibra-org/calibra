@@ -23,6 +23,8 @@ interface StatusChangeControlProps {
     labels: {
         placeholder: string;
         apply: string;
+        /** Why Apply is off until a status is picked. */
+        pickFirst: string;
         final: string;
         success: string;
         error: string;
@@ -77,7 +79,7 @@ export function StatusChangeControl({ orderId, current, paymentStatus, labels, l
                 variant="primary"
                 size="sm"
                 onClick={apply}
-                disabled={pick === null || mutation.isPending}
+                disabledReason={pick === null ? labels.pickFirst : undefined}
                 isLoading={mutation.isPending}
             >
                 {labels.apply}

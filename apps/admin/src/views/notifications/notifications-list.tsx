@@ -77,6 +77,7 @@ const BAR_DANGER = "h-7 gap-1.5 px-2 text-inverse-danger hover:bg-danger-solid h
  */
 export function NotificationsList() {
     const t = useTranslations("NotificationsPage");
+    const reasons = useTranslations("Common.reasons");
     const locale = useLocale() as Locale;
     const router = useRouter();
     const orderSheet = orderPreviewSheet.useSheet();
@@ -209,7 +210,8 @@ export function NotificationsList() {
                     <Button
                         variant="outline"
                         size="sm"
-                        disabled={(hydrated && unread === 0) || markAll.isPending}
+                        disabled={markAll.isPending}
+                        disabledReason={hydrated && unread === 0 ? reasons("noUnread") : undefined}
                         onClick={() =>
                             void runWithToast(() => markAll.mutateAsync(), {
                                 success: t("feedback.allRead"),

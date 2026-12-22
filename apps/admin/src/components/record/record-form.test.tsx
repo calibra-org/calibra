@@ -4,6 +4,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { useForm } from "react-hook-form";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { reasonOf } from "#/test/button-reason";
+
 import fa from "../../../messages/fa.json";
 
 import { Disclosure } from "./disclosure";
@@ -156,19 +158,19 @@ afterEach(() => {
 describe("useRecordForm on a RecordPage", () => {
     it("keeps Save disabled while pristine and shows the dirty count and Discard once edited", async () => {
         render(<Page initial={{ title: "Hello", note: "x" }} />);
-        expect(saveButton().disabled).toBe(true);
+        expect(reasonOf(saveButton())).toBe(fa.Common.reasons.nothingChanged);
         expect(container.textContent).not.toContain("تغییر ذخیره‌نشده");
 
         type(input("title"), "Hello there");
         await flush();
-        expect(saveButton().disabled).toBe(false);
+        expect(reasonOf(saveButton())).toBeNull();
         expect(container.textContent).toContain("۱ تغییر ذخیره‌نشده");
 
         const discard = [...container.querySelectorAll("button")].find((button) => button.textContent === "انصراف")!;
         act(() => discard.click());
         await flush();
         expect(input("title").value).toBe("Hello");
-        expect(saveButton().disabled).toBe(true);
+        expect(reasonOf(saveButton())).toBe(fa.Common.reasons.nothingChanged);
     });
 
     it("saves with ⌘S / Ctrl+S only when dirty, and never lets the browser's save dialog open", async () => {
@@ -185,7 +187,7 @@ describe("useRecordForm on a RecordPage", () => {
         expect(dirty.defaultPrevented).toBe(true);
         expect(onSubmit).toHaveBeenCalledWith({ title: "Changed", note: "x" });
         await flush();
-        expect(saveButton().disabled).toBe(true);
+        expect(reasonOf(saveButton())).toBe(fa.Common.reasons.nothingChanged);
     });
 
     it("opens the Disclosure holding the first invalid field, focuses it and toasts the count", async () => {

@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AdminPostComment, AdminPostCommentDetail } from "#/lib/posts/comments";
+import { reasonOf } from "#/test/button-reason";
 import { TestShop } from "#/test/shop-fixture";
 
 import fa from "../../../../messages/fa.json";
@@ -175,7 +176,7 @@ describe("PostCommentSheet", () => {
     it("publishes the shop's reply only once there is text", async () => {
         await render(2);
         const send = document.querySelector("[data-testid=post-comment-reply-send]") as HTMLButtonElement;
-        expect(send.disabled).toBe(true);
+        expect(reasonOf(send)).toBe(fa.Common.reasons.textRequired);
         const box = document.querySelector("textarea") as HTMLTextAreaElement;
         await act(async () => {
             const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;

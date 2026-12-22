@@ -428,6 +428,7 @@ export function UnlockOrderDialog({
     onOpenChange: (open: boolean) => void;
 }) {
     const t = useTranslations("Orders.record.unlock");
+    const reasons = useTranslations("Common.reasons");
     const update = useUpdateOrderHeader();
     const inputId = useId();
     const [typed, setTyped] = useState("");
@@ -469,7 +470,9 @@ export function UnlockOrderDialog({
                         type="button"
                         variant="primary"
                         tone="danger"
-                        disabled={typed.trim().toUpperCase() !== UNLOCK_WORD}
+                        disabledReason={
+                            typed.trim().toUpperCase() === UNLOCK_WORD ? undefined : reasons("typeWord", { word: UNLOCK_WORD })
+                        }
                         isLoading={update.isPending}
                         onClick={() => void submit()}
                     >

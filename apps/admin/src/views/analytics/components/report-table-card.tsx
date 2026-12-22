@@ -122,6 +122,7 @@ export function ReportTableCard<T>({
                                     <Button
                                         variant="ghost"
                                         size="xs"
+                                        // oxlint-disable-next-line raayti/disabled-says-why -- already on the first page
                                         disabled={page <= 1}
                                         onClick={() => onPageChange?.(page - 1)}
                                     >
@@ -130,6 +131,7 @@ export function ReportTableCard<T>({
                                     <Button
                                         variant="ghost"
                                         size="xs"
+                                        // oxlint-disable-next-line raayti/disabled-says-why -- already on the last page
                                         disabled={page >= lastPage}
                                         onClick={() => onPageChange?.(page + 1)}
                                     >

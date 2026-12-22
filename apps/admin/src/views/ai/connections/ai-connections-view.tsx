@@ -53,7 +53,9 @@ export function AiConnectionsView({ connectGuide, tokenGuide }: { connectGuide: 
         <Button
             variant="primary"
             size="sm"
-            disabled={!canCreate}
+            disabledReason={
+                canCreate ? undefined : policy.data?.enabled === false ? t("tokens.offForAll") : t("tokens.offForStaff")
+            }
             onClick={() => setCreating("new")}
             data-testid="ai-token-create"
         >

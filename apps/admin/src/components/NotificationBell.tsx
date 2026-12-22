@@ -225,6 +225,7 @@ function handleListKeys(event: KeyboardEvent<HTMLElement>) {
  */
 export function NotificationBell() {
     const t = useTranslations("Notifications");
+    const reasons = useTranslations("Common.reasons");
     const locale = useLocale() as Locale;
     const router = useRouter();
     const [open, setOpen] = useState(false);
@@ -306,7 +307,8 @@ export function NotificationBell() {
                         variant="ghost"
                         size="sm"
                         className="h-7 shrink-0 gap-1.5 px-2 text-meta"
-                        disabled={unread === 0 || markAll.isPending}
+                        disabled={markAll.isPending}
+                        disabledReason={unread === 0 ? reasons("noUnread") : undefined}
                         onClick={() => markAll.mutate()}
                     >
                         {markAll.isPending ? (

@@ -125,6 +125,7 @@ function DealSheetBody({ deal }: { deal: AdminDeal }) {
                     <IconButton
                         variant="ghost"
                         size="sm"
+                        // oxlint-disable-next-line raayti/disabled-says-why -- already on the first row
                         disabled={prev === null}
                         onClick={() => prev !== null && onNavigate(prev)}
                         aria-label={t("previous")}
@@ -135,6 +136,7 @@ function DealSheetBody({ deal }: { deal: AdminDeal }) {
                     <IconButton
                         variant="ghost"
                         size="sm"
+                        // oxlint-disable-next-line raayti/disabled-says-why -- already on the last row
                         disabled={next === null}
                         onClick={() => next !== null && onNavigate(next)}
                         aria-label={t("next")}
@@ -252,7 +254,10 @@ function DealForm({ deal, locale }: { deal: AdminDeal; locale: Locale }) {
                         className="w-full [&>*]:flex-1"
                     >
                         <SegmentedControlItem value="price">{t("modePrice")}</SegmentedControlItem>
-                        <SegmentedControlItem value="percent" disabled={deal.regular_price === null}>
+                        <SegmentedControlItem
+                            value="percent"
+                            disabledReason={deal.regular_price === null ? t("percentNeedsPrice") : undefined}
+                        >
                             {t("modePercent")}
                         </SegmentedControlItem>
                     </SegmentedControl>
@@ -351,7 +356,21 @@ function DealForm({ deal, locale }: { deal: AdminDeal; locale: Locale }) {
                 <Button type="button" variant="ghost" onClick={() => close({ discard: true })} disabled={update.isPending}>
                     {t("cancel")}
                 </Button>
-                <Button variant="primary" type="submit" form="deal-sheet-form" isLoading={update.isPending} disabled={invalid}>
+                <Button
+                    variant="primary"
+                    type="submit"
+                    form="deal-sheet-form"
+                    isLoading={update.isPending}
+                    disabledReason={
+                        effectivePrice === null
+                            ? t("priceRequired")
+                            : tooHigh
+                              ? t("priceTooHigh")
+                              : inverted
+                                ? t("invertedWindow")
+                                : undefined
+                    }
+                >
                     {t("save")}
                 </Button>
             </SheetFooter>

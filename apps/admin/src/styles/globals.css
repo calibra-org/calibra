@@ -1233,7 +1233,7 @@ html:not([lang="fa"]) {
     --callout-solid: var(--red-solid);
     --callout-fg: var(--red-fg);
 }
-.callout :is([data-variant="secondary"], [data-variant="outline"]):not(:disabled) {
+.callout :is([data-variant="secondary"], [data-variant="outline"]):not(:disabled, [aria-disabled="true"]) {
     border: 1px solid color-mix(in oklab, hsl(var(--callout-solid)) 45%, hsl(var(--card)));
     background-color: hsl(var(--card));
     color: hsl(var(--callout-fg));

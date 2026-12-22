@@ -202,6 +202,7 @@ function CollectionRecord({ collection, names }: { collection: AdminCollection |
     const record = useRecordForm({
         form,
         fieldOrder: collectionFieldOrder(editingLocale),
+        pristineReason: collection === null ? commonT("reasons.titleRequired") : undefined,
         onSubmit: async (values, { leave }) => {
             try {
                 const res = await save.mutateAsync({
@@ -240,12 +241,14 @@ function CollectionRecord({ collection, names }: { collection: AdminCollection |
                       href: storeUrl ?? undefined,
                       external: true,
                       disabled: storeUrl === null,
+                      description: storeUrl === null ? t("actions.notPublic") : undefined,
                   },
                   {
                       id: "copy",
                       label: t("actions.copyLink"),
                       icon: <Copy aria-hidden="true" />,
                       disabled: storeUrl === null,
+                      description: storeUrl === null ? t("actions.notPublic") : undefined,
                       onSelect: () => storeUrl !== null && copy(storeUrl),
                   },
                   {

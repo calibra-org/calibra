@@ -130,6 +130,7 @@ function ReviewDetail({ review, rows, focusReply = false, ...actions }: ReviewDe
                         <IconButton
                             variant="ghost"
                             size="sm"
+                            // oxlint-disable-next-line raayti/disabled-says-why -- already on the first review
                             disabled={prev === undefined}
                             onClick={() => prev !== undefined && onNavigate(prev)}
                             aria-label={d("previous")}
@@ -140,6 +141,7 @@ function ReviewDetail({ review, rows, focusReply = false, ...actions }: ReviewDe
                         <IconButton
                             variant="ghost"
                             size="sm"
+                            // oxlint-disable-next-line raayti/disabled-says-why -- already on the last review
                             disabled={next === undefined}
                             onClick={() => next !== undefined && onNavigate(next)}
                             aria-label={d("next")}
@@ -390,6 +392,7 @@ function ActionButton({ icon: Icon, onClick, tone, primary = false, children }: 
  */
 function ReplyThread({ review, autoFocus, focusSignal }: { review: AdminReview; autoFocus: boolean; focusSignal: number }) {
     const t = useTranslations("Reviews.list");
+    const reasons = useTranslations("Common.reasons");
     const d = useTranslations("Reviews.list.detail");
     const locale = useLocale() as Locale;
     const saveReply = useSaveReviewReply();
@@ -510,7 +513,12 @@ function ReplyThread({ review, autoFocus, focusSignal }: { review: AdminReview; 
                             <Button
                                 size="sm"
                                 onClick={() => void save()}
-                                disabled={saveReply.isPending || draft.trim() === (review.reply ?? "").trim()}
+                                disabled={saveReply.isPending}
+                                disabledReason={
+                                    draft.trim() !== (review.reply ?? "").trim()
+                                        ? undefined
+                                        : reasons(draft.trim() === "" ? "textRequired" : "nothingChanged")
+                                }
                             >
                                 {saveReply.isPending ? t("saving") : d("sendReply")}
                             </Button>

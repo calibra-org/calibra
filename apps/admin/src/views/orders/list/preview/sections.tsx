@@ -555,6 +555,7 @@ export function PreviewFooter({ order }: { order: AdminOrder }) {
                     labels={{
                         placeholder: t("footer.changeStatus"),
                         apply: t("footer.apply"),
+                        pickFirst: t("footer.pickFirst"),
                         final: t("footer.finalStatus"),
                         success: t("statusUpdated"),
                         error: t("statusUpdateFailed"),
@@ -632,6 +633,7 @@ function ShipForm({ orderId, onDone }: { orderId: number; onDone: () => void }) 
 
 function NoteForm({ orderId, onDone }: { orderId: number; onDone: () => void }) {
     const t = useTranslations("Orders.list.preview.actions");
+    const reasons = useTranslations("Common.reasons");
     const mutation = useAddOrderNote();
     const [body, setBody] = useState("");
     const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -668,7 +670,12 @@ function NoteForm({ orderId, onDone }: { orderId: number; onDone: () => void }) 
                 <Button type="button" variant="ghost" size="sm" onClick={onDone}>
                     {t("cancel")}
                 </Button>
-                <Button type="submit" size="sm" disabled={body.trim().length === 0} isLoading={mutation.isPending}>
+                <Button
+                    type="submit"
+                    size="sm"
+                    disabledReason={body.trim().length === 0 ? reasons("textRequired") : undefined}
+                    isLoading={mutation.isPending}
+                >
                     {t("saveNote")}
                 </Button>
             </div>

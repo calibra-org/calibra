@@ -147,6 +147,14 @@ export function PageCreate() {
         [blocked, pendingAction, create, presetKey, titleText, editingLocale, shownSlug, t, locale, router, guard],
     );
 
+    /** Why the page cannot be made: the template, then (once a create was tried) the title and the address. */
+    const createReason = (() => {
+        if (!composable) return t("errors.notComposable");
+        if (!submitted) return undefined;
+        if (titleMissing) return t("titleRequired");
+        if (slugCheck.kind === "checking") return tp("settings.slugChecking");
+        return blocked ? tp("settings.slugBlocked") : undefined;
+    })();
     const titleError = errors.title ?? (submitted && titleMissing ? t("titleRequired") : undefined);
 
     return (
@@ -160,7 +168,7 @@ export function PageCreate() {
                         <Button
                             variant="outline"
                             size="sm"
-                            disabled={!composable || (submitted && blocked)}
+                            disabledReason={createReason}
                             isLoading={pendingAction === "create"}
                             onClick={() => void submit(false)}
                             data-testid="page-create"
@@ -177,7 +185,8 @@ export function PageCreate() {
                                     {
                                         id: "create",
                                         label: t("create"),
-                                        disabled: !composable || (submitted && blocked),
+                                        disabled: createReason !== undefined,
+                                        description: createReason,
                                         onSelect: () => void submit(false),
                                     },
                                 ]}
@@ -188,7 +197,7 @@ export function PageCreate() {
                         <Button
                             variant="primary"
                             size="sm"
-                            disabled={!composable || (submitted && blocked)}
+                            disabledReason={createReason}
                             isLoading={pendingAction === "design"}
                             onClick={() => void submit(true)}
                             data-testid="page-create-design"

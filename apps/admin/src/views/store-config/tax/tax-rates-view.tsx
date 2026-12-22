@@ -79,6 +79,7 @@ function parseList(raw: string): string[] {
 export function TaxRatesView({ header }: { header: Pick<PageHeaderProps, "title" | "subtitle"> }) {
     const locale = useLocale() as Locale;
     const t = useTranslations("Tax.rates");
+    const reasons = useTranslations("Common.reasons");
     const commonT = useTranslations("Common");
     const cols = t.raw("table") as Record<string, string>;
     /**
@@ -138,7 +139,13 @@ export function TaxRatesView({ header }: { header: Pick<PageHeaderProps, "title"
                         variant="primary"
                         size="sm"
                         onClick={() => setEditing("new")}
-                        disabled={(classes.data ?? []).length === 0}
+                        disabledReason={
+                            classes.data === undefined
+                                ? reasons(classes.isError ? "loadFailed" : "loading")
+                                : classes.data.length === 0
+                                  ? t("noClasses")
+                                  : undefined
+                        }
                     >
                         <Plus aria-hidden="true" />
                         {t("add")}

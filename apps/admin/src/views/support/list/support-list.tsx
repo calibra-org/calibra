@@ -267,13 +267,25 @@ export function SupportList() {
             />
             {pager && pager.lastPage > 1 ? (
                 <div className="flex items-center justify-center gap-3 text-ui">
-                    <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => void setPage(page - 1)}>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        // oxlint-disable-next-line raayti/disabled-says-why -- already on the first page
+                        disabled={page <= 1}
+                        onClick={() => void setPage(page - 1)}
+                    >
                         {t("previous")}
                     </Button>
                     <span className="text-muted-foreground">
                         {formatNumber(page, locale)} / {formatNumber(pager.lastPage, locale)}
                     </span>
-                    <Button variant="outline" size="sm" disabled={page >= pager.lastPage} onClick={() => void setPage(page + 1)}>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        // oxlint-disable-next-line raayti/disabled-says-why -- already on the last page
+                        disabled={page >= pager.lastPage}
+                        onClick={() => void setPage(page + 1)}
+                    >
                         {t("next")}
                     </Button>
                 </div>

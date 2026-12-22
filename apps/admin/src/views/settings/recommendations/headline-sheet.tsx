@@ -45,6 +45,7 @@ export function RecsHeadlineSheet(): ReactNode {
 
 function HeadlineForm({ card }: { card: RecsCategoryCard }) {
     const t = useTranslations("Recommendations.headlineSheet");
+    const reasons = useTranslations("Common.reasons");
     const close = useCloseSheet();
     const { editingLocale } = useEditingLocale();
     const categories = useCategorySource();
@@ -103,7 +104,9 @@ function HeadlineForm({ card }: { card: RecsCategoryCard }) {
                             variant="primary"
                             onClick={() => void save()}
                             isLoading={pending}
-                            disabled={tooLong || (!headlineDirty && !thresholdDirty)}
+                            disabledReason={
+                                tooLong ? t("tooLong") : headlineDirty || thresholdDirty ? undefined : reasons("nothingChanged")
+                            }
                         >
                             {t("save")}
                         </Button>

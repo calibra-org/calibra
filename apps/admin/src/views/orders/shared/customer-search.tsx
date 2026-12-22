@@ -71,14 +71,12 @@ export function CustomerChip({
     children,
     changeLabel,
     onChange,
-    disabled,
     "data-testid": testId,
 }: {
     name: string;
     children?: ReactNode;
     changeLabel: string;
     onChange: () => void;
-    disabled?: boolean;
     "data-testid"?: string;
 }) {
     return (
@@ -87,7 +85,7 @@ export function CustomerChip({
                 <bdi className="truncate font-medium text-foreground">{name}</bdi>
                 <span className="flex min-w-0 flex-wrap gap-x-2 text-meta text-muted-foreground">{children}</span>
             </div>
-            <Button type="button" variant="ghost" size="sm" onClick={onChange} disabled={disabled}>
+            <Button type="button" variant="ghost" size="sm" onClick={onChange}>
                 {changeLabel}
             </Button>
         </div>

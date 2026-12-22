@@ -182,7 +182,12 @@ export function QuickTestSheet(): ReactNode {
                 <Button variant="outline" onClick={() => close({ discard: true })} disabled={test.isPending}>
                     {t("close")}
                 </Button>
-                <Button variant="primary" onClick={submit} disabled={test.isPending || items.length === 0}>
+                <Button
+                    variant="primary"
+                    onClick={submit}
+                    isLoading={test.isPending}
+                    disabledReason={items.length === 0 ? t("needItems") : undefined}
+                >
                     {t("runTest")}
                 </Button>
             </SheetFooter>

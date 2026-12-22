@@ -212,6 +212,7 @@ function OrderRecord({ order }: { order: AdminOrder }) {
     const copy = useCopyToClipboard();
     const resend = useResendConfirmation();
     const tTab = useTranslations("Tab.live");
+    const reasons = useTranslations("Common.reasons");
     const tStatus = useTranslations("OrderStatus");
     useTabTitle(titleParts(tTab("order", { number: formatOrderNumber(order.orderNumber, locale) }), tStatus(order.status)));
     const deleteOrder = useDeleteOrder();
@@ -285,6 +286,7 @@ function OrderRecord({ order }: { order: AdminOrder }) {
                     error: t("feedback.resendFailed"),
                 }),
             disabled: order.status === "draft",
+            description: order.status === "draft" ? t("actions.resendDraft") : undefined,
         },
         ...plan.overflow.map((action, index) => menuItem(action, index === 0)),
         {
@@ -354,7 +356,7 @@ function OrderRecord({ order }: { order: AdminOrder }) {
             variant="primary"
             size="sm"
             onClick={() => void editor.save()}
-            disabled={editor.changes === 0}
+            disabledReason={editor.changes === 0 ? reasons("nothingChanged") : undefined}
             isLoading={editor.isSaving}
             data-testid="save-items"
         >

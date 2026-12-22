@@ -3,6 +3,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { labelOf, reasonOf } from "#/test/button-reason";
+
 import fa from "../../../../../messages/fa.json";
 import { DatePickerBody } from "../date-picker-body";
 import { ACCEPT_SINGLE } from "../smart/parse-smart";
@@ -100,7 +102,7 @@ function options(): string[] {
 }
 
 function applyButton(): HTMLButtonElement {
-    const button = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === "اعمال");
+    const button = [...container.querySelectorAll("button")].find((candidate) => labelOf(candidate) === "اعمال");
     if (button === undefined) throw new Error("no apply button");
     return button;
 }
@@ -123,7 +125,7 @@ describe("report window (ranges only)", () => {
         expect(status()).toBe("۱۳ آبان – ۲۰ بهمن ۱۴۰۵ · ۹۸ روز");
         expect(field().value).toBe("۱۳ آبان – 20 بهمن");
         expect(field().getAttribute("aria-invalid")).toBe("false");
-        expect(applyButton().disabled).toBe(false);
+        expect(reasonOf(applyButton())).toBeNull();
         press("Enter");
         expect(onChange).toHaveBeenCalledWith({
             operator: "within",
@@ -166,7 +168,7 @@ describe("report window (ranges only)", () => {
         type("۳۰ اسفند ۱۴۰۴");
         expect(status()).toBe("روز ۳۰ در اسفند ۱۴۰۴ نیست");
         expect(field().getAttribute("aria-invalid")).toBe("true");
-        expect(applyButton().disabled).toBe(true);
+        expect(reasonOf(applyButton())).toBe(fa.DatePicker.applyBlocked.typed);
         expect(options()).toEqual([expect.stringContaining("۲۹ اسفند ۱۴۰۴")]);
         press("Enter");
         expect(onChange).not.toHaveBeenCalled();
@@ -281,6 +283,6 @@ describe("single-day form field", () => {
         render({ ...SINGLE, min: new Date(2026, 11, 3) });
         type("دیروز");
         expect(status()).toBe("تاریخ نمی‌تواند قبل از ۱۲ آذر ۱۴۰۵ باشد");
-        expect(applyButton().disabled).toBe(true);
+        expect(reasonOf(applyButton())).toBe(fa.DatePicker.applyBlocked.typed);
     });
 });

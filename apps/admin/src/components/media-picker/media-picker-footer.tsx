@@ -52,6 +52,7 @@ export function MediaPickerFooter({
     onConfirm,
 }: MediaPickerFooterProps) {
     const t = useTranslations("MediaPicker");
+    const reasons = useTranslations("Common.reasons");
     const locale = useLocale() as Locale;
     const shown = selected.slice(0, TRAY_LIMIT);
     const rest = count - shown.length;
@@ -65,7 +66,7 @@ export function MediaPickerFooter({
                         size="sm"
                         className={cn("shrink-0", reviewing && "bg-selected hover:bg-selected")}
                         aria-pressed={reviewing}
-                        disabled={count === 0 && !reviewing}
+                        disabledReason={count === 0 && !reviewing ? reasons("selectOne") : undefined}
                         onClick={() => onReviewChange(!reviewing)}
                     >
                         <ListOrdered aria-hidden="true" />
@@ -106,7 +107,13 @@ export function MediaPickerFooter({
                 <Button type="button" variant="ghost" onClick={onCancel}>
                     {t("buttons.cancel")}
                 </Button>
-                <Button variant="primary" type="button" onClick={onConfirm} disabled={count === 0} isLoading={resolving}>
+                <Button
+                    variant="primary"
+                    type="button"
+                    onClick={onConfirm}
+                    disabledReason={count === 0 ? reasons("selectOne") : undefined}
+                    isLoading={resolving}
+                >
                     {t("buttons.select")}
                 </Button>
             </div>

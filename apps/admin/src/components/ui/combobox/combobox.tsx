@@ -140,6 +140,7 @@ export function Combobox({
                             type="button"
                             variant="outline"
                             size="sm"
+                            // oxlint-disable-next-line raayti/disabled-says-why -- the trigger of a field that is disabled as a whole; its form says why
                             disabled={disabled}
                             className={cn(
                                 "w-fit justify-start gap-2 border-input hover:border-input-hover",

@@ -21,6 +21,8 @@ export interface SettingsSaveState {
     /** The changes are valid and nothing is in flight. */
     canSave: boolean;
     isSaving: boolean;
+    /** Why the changes cannot be saved, when more than "nothing changed": a wrong format, equal separators. */
+    disabledReason?: string;
     /** Reset the form to its saved values. */
     onDiscard: () => void;
     /** How many fields changed, when the form knows («۳ تغییر ذخیره‌نشده»). */
@@ -52,13 +54,14 @@ function SettingsLeaveGuard({ children }: { children: ReactNode }) {
 }
 
 /** Report a form's save state to the page header. A no-op outside a {@link SettingsSaveScope}. */
-export function useSettingsSave({ formId, dirty, canSave, isSaving, onDiscard, dirtyCount }: SettingsSaveState) {
+export function useSettingsSave({ formId, dirty, canSave, isSaving, disabledReason, onDiscard, dirtyCount }: SettingsSaveState) {
     useRegisterRecordForm({
         formId,
         dirty,
         dirtyCount: dirty ? Math.max(1, dirtyCount ?? 1) : 0,
         canSave,
         isSaving,
+        disabledReason,
         discard: onDiscard,
     });
 }

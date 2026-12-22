@@ -37,7 +37,7 @@ import { SHIPPING_METHOD_TYPE_INDICATOR } from "./type-indicator";
  * each row shows the carrier's logo, the checkout title, its delivery mode and what the shopper is
  * promised (transit range / time-slot booking / pickup readiness). Above it, the shop's working days
  * and holidays the estimates are computed from. Prices live per zone on the zones tab; a method still
- * offered in a zone can't be deleted, so its delete action is `aria-disabled`.
+ * offered in a zone can't be deleted, so its delete action is off and says so.
  */
 export function ShippingMethodsView({ header }: { header: Pick<PageHeaderProps, "title" | "subtitle"> }) {
     const locale = useLocale() as Locale;
@@ -203,27 +203,16 @@ export function ShippingMethodsView({ header }: { header: Pick<PageHeaderProps, 
                                     >
                                         <Pencil aria-hidden="true" />
                                     </IconButton>
-                                    {(row.zone_count ?? 0) > 0 ? (
-                                        <IconButton
-                                            variant="ghost"
-                                            size="xs"
-                                            aria-label={t("deleteBlocked")}
-                                            aria-disabled="true"
-                                            className="cursor-not-allowed opacity-50 hover:bg-transparent hover:text-muted-foreground"
-                                        >
-                                            <Trash2 aria-hidden="true" />
-                                        </IconButton>
-                                    ) : (
-                                        <IconButton
-                                            variant="ghost"
-                                            size="xs"
-                                            tone="danger"
-                                            aria-label={commonT("delete")}
-                                            onClick={() => setDeleting(row)}
-                                        >
-                                            <Trash2 aria-hidden="true" />
-                                        </IconButton>
-                                    )}
+                                    <IconButton
+                                        variant="ghost"
+                                        size="xs"
+                                        tone="danger"
+                                        aria-label={commonT("delete")}
+                                        disabledReason={(row.zone_count ?? 0) > 0 ? t("deleteBlocked") : undefined}
+                                        onClick={() => setDeleting(row)}
+                                    >
+                                        <Trash2 aria-hidden="true" />
+                                    </IconButton>
                                 </div>
                             ),
                             className: "w-32 text-end",

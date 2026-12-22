@@ -244,6 +244,7 @@ function ZoomControls({ stage, locale }: { stage: StageHandle; locale: Locale })
                 size="sm"
                 aria-label={t("zoomOut")}
                 title={t("zoomOut")}
+                // oxlint-disable-next-line raayti/disabled-says-why -- already at the smallest zoom
                 disabled={zoom.scale <= 1}
                 onClick={() => step(-1)}
             >
@@ -262,6 +263,7 @@ function ZoomControls({ stage, locale }: { stage: StageHandle; locale: Locale })
                 size="sm"
                 aria-label={t("zoomIn")}
                 title={t("zoomIn")}
+                // oxlint-disable-next-line raayti/disabled-says-why -- already at the largest zoom
                 disabled={zoom.scale >= geometry.max}
                 onClick={() => step(1)}
             >
@@ -273,6 +275,7 @@ function ZoomControls({ stage, locale }: { stage: StageHandle; locale: Locale })
                 size="sm"
                 aria-label={t("fit")}
                 title={t("fit")}
+                // oxlint-disable-next-line raayti/disabled-says-why -- the picture already fits
                 disabled={zoom.scale === 1}
                 onClick={() => setZoom(IDENTITY)}
             >

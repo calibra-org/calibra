@@ -55,6 +55,7 @@ export function ZoneDialog({
 }) {
     const locale = useLocale() as Locale;
     const t = useTranslations("Shipping.zones");
+    const reasons = useTranslations("Common.reasons");
     const commonT = useTranslations("Common");
     const labelFor = useLocationLabel(options);
     const create = useCreateShippingZone();
@@ -140,7 +141,13 @@ export function ZoneDialog({
                     <Button type="button" variant="ghost" onClick={onClose} disabled={pending}>
                         {commonT("cancel")}
                     </Button>
-                    <Button variant="primary" type="button" onClick={save} isLoading={pending} disabled={!dirty}>
+                    <Button
+                        variant="primary"
+                        type="button"
+                        onClick={save}
+                        isLoading={pending}
+                        disabledReason={dirty ? undefined : reasons("nothingChanged")}
+                    >
                         {commonT("save")}
                     </Button>
                 </>
@@ -278,7 +285,9 @@ export function ZoneDialog({
                             variant="outline"
                             className="gap-1.5"
                             onClick={addLocation}
-                            disabled={draftCode.trim() === ""}
+                            disabledReason={
+                                draftCode.trim() === "" ? t("locationRequired", { type: typeLabel(draftType) }) : undefined
+                            }
                         >
                             <Plus className="size-4" aria-hidden="true" />
                             {commonT("add")}

@@ -209,7 +209,13 @@ export function RefundDialog({ order, open, onOpenChange, refundable, full = fal
                         type="button"
                         variant="primary"
                         tone="danger"
-                        disabled={plan.request === null}
+                        disabledReason={
+                            plan.empty
+                                ? t("needAmount")
+                                : plan.overCap
+                                  ? t("overCap", { amount: formatMoney(refundable, locale) })
+                                  : undefined
+                        }
                         isLoading={create.isPending}
                         onClick={submit}
                         data-testid="refund-submit"

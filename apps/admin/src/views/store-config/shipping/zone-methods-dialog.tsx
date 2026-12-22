@@ -169,7 +169,13 @@ export function ZoneMethodsDialog({ open, zone, onClose }: { open: boolean; zone
                             ))}
                         </SelectContent>
                     </Select>
-                    <Button type="button" className="gap-1.5" onClick={addMethod} disabled={!toAdd} isLoading={add.isPending}>
+                    <Button
+                        type="button"
+                        className="gap-1.5"
+                        onClick={addMethod}
+                        disabledReason={available.length === 0 ? t("allAdded") : toAdd ? undefined : t("methodRequired")}
+                        isLoading={add.isPending}
+                    >
                         <Plus className="size-4" aria-hidden="true" />
                         {t("add")}
                     </Button>
@@ -409,7 +415,13 @@ function ZoneMethodEditor({ zoneId, row, onDone }: { zoneId: number; row: AdminS
                     size="sm"
                     onClick={save}
                     isLoading={update.isPending}
-                    disabled={stepError || transitError}
+                    disabledReason={
+                        stepError
+                            ? t("minAmountStep", { step: formatMoney(FREE_SHIPPING_STEP_MINOR, locale) })
+                            : transitError
+                              ? tEditor("transitRange")
+                              : undefined
+                    }
                 >
                     {commonT("save")}
                 </Button>

@@ -97,7 +97,13 @@ export function PostCategoriesView() {
                 title={t("title")}
                 subtitle={t("subtitle", { count: formatNumber(total, locale), max: formatNumber(maxLevels, locale) })}
                 primaryAction={
-                    <Button variant="primary" size="sm" type="button" disabled={atLimit} onClick={() => create(null)}>
+                    <Button
+                        variant="primary"
+                        size="sm"
+                        type="button"
+                        disabledReason={atLimit ? t("limit") : undefined}
+                        onClick={() => create(null)}
+                    >
                         <Plus aria-hidden="true" />
                         {t("new")}
                     </Button>
@@ -212,7 +218,7 @@ export function PostCategoriesView() {
                                                     type="button"
                                                     size="xs"
                                                     className="pointer-coarse:size-8"
-                                                    disabled={atLimit}
+                                                    disabledReason={atLimit ? t("limit") : undefined}
                                                     aria-label={t("addChildAria", { name: nameOf(row.item) })}
                                                     onPointerDown={stopTreePointer}
                                                     onClick={(event) => {

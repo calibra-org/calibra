@@ -130,7 +130,7 @@ There are two archetypes, plus the editor frame for a writing surface. All are d
 Every editable record page saves one way.
 
 1. **One commit, from the header.** The header primary «ذخیره» submits the whole form.
-   - While the form is pristine it renders disabled with the outline look (§5.1 (9)).
+   - While the form is pristine it renders unavailable with the outline look (§5.1 (9)) and says that nothing has changed yet (6).
    - When the form is dirty, the sticky header **is** the unsaved-changes bar: before the actions it shows «N تغییر ذخیره‌نشده» (`text-meta text-muted-foreground`, N in Persian digits) and a ghost «انصراف».
    - The primary turns violet. «انصراف» resets to the saved values with no confirmation.
    - There is no bottom bar, no per-card Save, and no side "Actions" card, which keeps design-system §6.8 intact.
@@ -148,7 +148,7 @@ Every editable record page saves one way.
    - zod messages are i18n keys (`RecordPage.errors.*` plus each domain's own), never English text or raw keys.
    - `onInvalid` scrolls to the first invalid field, opens any `Disclosure` that holds it, focuses it, and toasts «N مورد نیاز به اصلاح دارد».
    - A server 422 maps its field errors onto the fields the same way. Unmapped errors show the API's localized message in the toast, never a generic «…با خطا مواجه شد» when the API gave a reason.
-6. **Disabled primary says why.** When the form is dirty but cannot save (missing title, invalid slug, a slug check in flight), the primary carries a tooltip with the reason.
+6. **An unavailable button says why.** Every button, not only the primary: pass `disabledReason` (`Button`, `IconButton`), never a hand-made tooltip around a disabled button. It names the first unmet condition in the form's reading order: nothing changed yet, a missing title, an invalid slug, a slug check in flight, a trashed record. `RecordSaveButton` takes it from the form scope (`useRecordForm({ disabledReason })`); an overflow row takes `description`.
 7. **Leave guard (`LeaveGuard`).** While the form is dirty, all three exits ask first:
    - **In-app links.** A capture-phase click listener on `document` catches internal `<a href>` clicks: the header back arrow, the sidebar, the top bar, record links. It opens `ConfirmLeaveDialog`: «تغییرات ذخیره نشده‌اند», with a ghost «ماندن» and a destructive «رها کردن تغییرات».
    - **Browser back and forward.** While dirty, one sentinel entry is pushed onto the history stack. On `popstate` the guard re-pushes it and opens the same dialog; confirming calls `history.go(-2)`.
@@ -268,7 +268,7 @@ Single-letter shortcuts never fire while focus is in a field, and they are inert
   - A trashed product shows the trashed banner with «بازیابی» (`useRestoreProducts`), and «حذف دائمی» in the overflow.
 - **Outline:** «مشاهده در فروشگاه».
   - The link is `useShopInfo().storefrontUrl + /product/<slug>`, opened in a new tab.
-  - It is disabled for non-published products, with the tooltip «پس از انتشار در دسترس است».
+  - It is disabled for non-published products, with the `disabledReason` «پس از انتشار در دسترس است».
   - The list's `row-actions.tsx:37` switches from `NEXT_PUBLIC_STOREFRONT_URL` to the same source.
 - **Primary:** «ذخیره».
 - **/new:** the outline is «ذخیره به‌عنوان پیش‌نویس» and the primary is «انتشار». The status field is hidden on `/new` because the two buttons set it.

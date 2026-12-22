@@ -334,7 +334,10 @@ function ConsentForm({ request, locale, account }: { request: ConsentRequest } &
                                 variant="primary"
                                 type="submit"
                                 isLoading={pending === "allow"}
-                                disabled={pending !== null || shop === null || access === null}
+                                disabled={pending !== null}
+                                disabledReason={
+                                    shop === null ? t("shop.required") : access === null ? t("access.required") : undefined
+                                }
                                 data-testid="consent-allow"
                             >
                                 {t("allow")}

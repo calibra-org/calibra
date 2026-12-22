@@ -662,6 +662,7 @@ function ZoneRow({ title, description, action }: { title: string; description: s
 
 function LeaveRow({ myRole, owners }: { myRole: MemberRole; owners: number }) {
     const t = useTranslations("Team.leave");
+    const why = useTranslations("Team.reasons");
     const locale = useLocale();
     const errorText = useErrorText();
     const leave = useLeaveShop();
@@ -673,11 +674,13 @@ function LeaveRow({ myRole, owners }: { myRole: MemberRole; owners: number }) {
                 title={t("title")}
                 description={t("description")}
                 action={
-                    <Gated gate={gate}>
-                        <Button {...ZONE_BUTTON} disabled={!gate.allowed} onClick={() => setOpen(true)}>
-                            {t("action")}
-                        </Button>
-                    </Gated>
+                    <Button
+                        {...ZONE_BUTTON}
+                        disabledReason={gate.allowed || gate.reason === null ? undefined : why(gate.reason)}
+                        onClick={() => setOpen(true)}
+                    >
+                        {t("action")}
+                    </Button>
                 }
             />
             <ConfirmDialog
@@ -736,7 +739,11 @@ function TransferOwnership({ candidates }: { candidates: TeamMember[] }) {
                 title={t("title")}
                 description={t("description")}
                 action={
-                    <Button {...ZONE_BUTTON} onClick={() => setOpen(true)} disabled={candidates.length === 0}>
+                    <Button
+                        {...ZONE_BUTTON}
+                        onClick={() => setOpen(true)}
+                        disabledReason={candidates.length === 0 ? t("noCandidates") : undefined}
+                    >
                         {t("action")}
                     </Button>
                 }

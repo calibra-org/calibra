@@ -113,6 +113,7 @@ function InspectorForm({
     variant,
 }: InspectorFormProps) {
     const editingLocale = useEditingLocale().editingLocale as Locale;
+    const reasons = useTranslations("Common.reasons");
     const [slugTouched, setSlugTouched] = useState(false);
     const isNew = draft.id < 0;
     /** A pristine edit has nothing to commit: its Save is disabled, so it reads as secondary until a field changes (spec §5.1 (9)). */
@@ -258,7 +259,14 @@ function InspectorForm({
                 <Button
                     variant="primary"
                     type="submit"
-                    disabled={submitting || pristine || draft.name[editingLocale]?.trim().length === 0}
+                    isLoading={submitting}
+                    disabledReason={
+                        draft.name[editingLocale]?.trim().length === 0
+                            ? reasons("nameRequired")
+                            : pristine
+                              ? reasons("nothingChanged")
+                              : undefined
+                    }
                 >
                     {isNew ? t("buttons.create") : t("buttons.save")}
                 </Button>

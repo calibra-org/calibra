@@ -382,12 +382,14 @@ function GeneralSaveState({
     isPending: boolean;
 }) {
     const { isDirty } = useFormState({ control });
+    const t = useTranslations("Settings.general");
     const sepEqual = useSeparatorsEqual(control);
     useSettingsSave({
         formId: GENERAL_FORM_ID,
         dirty: isDirty,
         canSave: isDirty && !sepEqual && !isPending,
         isSaving: isPending,
+        disabledReason: sepEqual ? t("currency.sepEqual") : undefined,
         onDiscard: reset,
     });
     return null;

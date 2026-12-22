@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AdminPostBulkItem, PostTab } from "#/lib/queries/posts";
+import { reasonOf } from "#/test/button-reason";
 import { TestShop, testCapabilities, testShopValue } from "#/test/shop-fixture";
 
 import en from "../../../../messages/en.json";
@@ -185,7 +186,7 @@ describe("PostBulkActions", () => {
             if (node === null) throw new Error("the dialog is not open yet");
             return node;
         });
-        expect(apply.disabled).toBe(true);
+        expect(reasonOf(apply)).toBe(en.Posts.bulk.categoryRequired);
         expect(document.body.textContent).toContain(en.Posts.bulk.categoryTitle);
     });
 

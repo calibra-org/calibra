@@ -101,7 +101,11 @@ export function ImageViewerAside({
                 <h3 id="viewer-actions" className="sr-only">
                     {t("aside.actions")}
                 </h3>
-                <ActionButton onClick={onMakeCover} disabled={isCover} icon={<Star aria-hidden="true" />}>
+                <ActionButton
+                    onClick={onMakeCover}
+                    disabledReason={isCover ? t("alreadyCover") : undefined}
+                    icon={<Star aria-hidden="true" />}
+                >
                     {isCover ? t("cover") : t("menu.makeCover")}
                 </ActionButton>
                 <ActionButton onClick={onReplace} icon={<RefreshCw aria-hidden="true" />}>
@@ -146,17 +150,24 @@ export function ImageViewerAside({
 
 function ActionButton({
     onClick,
-    disabled,
+    disabledReason,
     icon,
     children,
 }: {
     onClick: () => void;
-    disabled?: boolean;
+    disabledReason?: string;
     icon: ReactNode;
     children: ReactNode;
 }) {
     return (
-        <Button type="button" variant="ghost" size="sm" className="justify-start" onClick={onClick} disabled={disabled}>
+        <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="justify-start"
+            onClick={onClick}
+            disabledReason={disabledReason}
+        >
             {icon}
             {children}
         </Button>
@@ -231,6 +242,7 @@ function IssueRow({ issue, media, locale }: { issue: ImageIssue; media: AdminMed
  */
 function AltField({ media, productName, focusOnMount }: { media: AdminMedia; productName: string; focusOnMount: boolean }) {
     const t = useTranslations("Products.record.images.aside");
+    const reasons = useTranslations("Common.reasons");
     const update = useUpdateMedia();
     const [value, setValue] = useState(media.alt ?? "");
     const saved = (media.alt ?? "").trim();
@@ -278,7 +290,13 @@ function AltField({ media, productName, focusOnMount }: { media: AdminMedia; pro
                     aria-describedby="viewer-alt-hint"
                     className="min-w-0 flex-1"
                 />
-                <Button type="submit" size="sm" disabled={!dirty} isLoading={update.isPending} className="h-8 shrink-0">
+                <Button
+                    type="submit"
+                    size="sm"
+                    disabledReason={dirty ? undefined : reasons("nothingChanged")}
+                    isLoading={update.isPending}
+                    className="h-8 shrink-0"
+                >
                     {t("altSave")}
                 </Button>
             </div>

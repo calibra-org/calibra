@@ -196,17 +196,15 @@ function SendForm({ invoice, onSent }: { invoice: SalesInvoice; onSent: (result:
                 <Button variant="outline" onClick={() => close({ discard: true })} disabled={send.isPending}>
                     {t("cancel")}
                 </Button>
-                <WithReason reason={reason}>
-                    <Button
-                        variant="primary"
-                        onClick={submit}
-                        disabled={reason !== null}
-                        isLoading={send.isPending}
-                        data-testid="invoice-send-submit"
-                    >
-                        {t(withSms ? "submit" : "submitLinkOnly")}
-                    </Button>
-                </WithReason>
+                <Button
+                    variant="primary"
+                    onClick={submit}
+                    disabledReason={reason}
+                    isLoading={send.isPending}
+                    data-testid="invoice-send-submit"
+                >
+                    {t(withSms ? "submit" : "submitLinkOnly")}
+                </Button>
             </SheetFooter>
         </>
     );

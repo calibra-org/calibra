@@ -480,6 +480,7 @@ function ConvertDialog({
     onOpenChange: (open: boolean) => void;
 }) {
     const t = useTranslations("Customers.detail");
+    const reasons = useTranslations("Common.reasons");
     const listT = useTranslations("Customers");
     const rolesT = useTranslations("Roles");
     const convert = useConvertCustomerToAccount(customer.id);
@@ -525,7 +526,7 @@ function ConvertDialog({
                         form={formId}
                         variant="primary"
                         isLoading={convert.isPending}
-                        disabled={email.trim() === ""}
+                        disabledReason={email.trim() === "" ? reasons("emailRequired") : undefined}
                     >
                         {t("convertToAccount")}
                     </Button>
@@ -630,7 +631,7 @@ function MergeDialog({
                         type="button"
                         variant="primary"
                         tone="danger"
-                        disabled={duplicateId === undefined}
+                        disabledReason={duplicateId === undefined ? t("mergeNeedsCustomer") : undefined}
                         isLoading={merge.isPending}
                         onClick={async () => {
                             if (duplicateId === undefined) return;

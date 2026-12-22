@@ -52,6 +52,7 @@ export function PostCommentSheet(props: PostCommentSheetProps): ReactNode {
 
 function CommentDetail({ comment, onDelete, focusReply = false }: PostCommentSheetProps & { comment: AdminPostCommentDetail }) {
     const t = useTranslations("PostComments");
+    const reasons = useTranslations("Common.reasons");
     const locale = useLocale() as Locale;
     const shop = useShopInfo();
     const moderate = useModeratePostComment();
@@ -190,7 +191,7 @@ function CommentDetail({ comment, onDelete, focusReply = false }: PostCommentShe
                                 type="button"
                                 size="sm"
                                 isLoading={reply.isPending}
-                                disabled={text.trim().length === 0}
+                                disabledReason={text.trim().length === 0 ? reasons("textRequired") : undefined}
                                 onClick={() => void sendReply()}
                                 data-testid="post-comment-reply-send"
                             >

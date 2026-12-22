@@ -65,6 +65,7 @@ const SEARCH_DEBOUNCE_MS = 250;
  */
 export function MediaPickerBody({ mode, value, onOpenChange, onSelect, accept = "any", initialScope, title }: MediaPickerProps) {
     const t = useTranslations("MediaPicker");
+    const reasons = useTranslations("Common.reasons");
     const tTypes = useTranslations("Media.mediaTypes");
     const tCommon = useTranslations("Common");
     const locale = useLocale() as Locale;
@@ -384,7 +385,7 @@ export function MediaPickerBody({ mode, value, onOpenChange, onSelect, accept = 
                                             type="button"
                                             variant="outline"
                                             size="sm"
-                                            disabled={pageIds.length === 0}
+                                            disabledReason={pageIds.length === 0 ? reasons("nothingToSelect") : undefined}
                                             onClick={selectAll}
                                             aria-pressed={pageAllSelected}
                                             title={pageAllSelected ? t("deselectAll") : t("selectAll")}

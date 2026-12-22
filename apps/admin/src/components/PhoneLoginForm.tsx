@@ -36,6 +36,8 @@ function useResendCountdown(sentAt: number | undefined): number {
 export function PhoneLoginForm({ locale, next }: { locale: string; next: string }) {
     const t = useTranslations("Login");
     const [state, formAction, pending] = useActionState(loginWithOtpAction, initialState);
+    /** A successful sign-in keeps the button busy until the page has moved on. */
+    const submitting = pending || state.ok;
     const onCodeStep = state.step === "code";
     const secondsLeft = useResendCountdown(onCodeStep ? state.sentAt : undefined);
     const codeRef = useRef<HTMLInputElement>(null);
@@ -120,9 +122,9 @@ export function PhoneLoginForm({ locale, next }: { locale: string; next: string 
                         name="intent"
                         value="verify"
                         className="w-full"
-                        disabled={pending || state.ok}
+                        disabled={submitting}
                     >
-                        {pending || state.ok ? "…" : t("verify")}
+                        {submitting ? "…" : t("verify")}
                     </Button>
                     <div className="flex items-center justify-between gap-2 text-ui">
                         <Button
@@ -145,6 +147,7 @@ export function PhoneLoginForm({ locale, next }: { locale: string; next: string 
                             value="request"
                             formNoValidate
                             className="pointer-coarse:h-11"
+                            // oxlint-disable-next-line raayti/disabled-says-why -- the label itself counts down to when a new code can be asked for
                             disabled={pending || secondsLeft > 0}
                         >
                             {secondsLeft > 0

@@ -206,7 +206,14 @@ export function StepMapping({ state, onChange, onBack, onReview }: StepMappingPr
                     </Button>
                 }
                 primary={
-                    <Button variant="primary" onClick={handleContinue} disabled={previewLoading || !checklist.canContinue}>
+                    <Button
+                        variant="primary"
+                        onClick={handleContinue}
+                        disabled={previewLoading}
+                        disabledReason={
+                            checklist.canContinue ? undefined : t.rich("footer.needKey", { bdi: (chunks) => <bdi>{chunks}</bdi> })
+                        }
+                    >
                         {t("continueToReview")}
                         {previewLoading ? <Spinner /> : <ArrowEnd aria-hidden />}
                     </Button>

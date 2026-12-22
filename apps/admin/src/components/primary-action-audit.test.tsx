@@ -30,6 +30,11 @@ describe("findVisiblePrimaries", () => {
         expect(findVisiblePrimaries(document)).toHaveLength(1);
     });
 
+    it("skips primaries that say why they are off (`aria-disabled`)", () => {
+        document.body.innerHTML = `${primary("Add")}${primary("Save", 'aria-disabled="true"')}`;
+        expect(findVisiblePrimaries(document).map((el) => el.textContent)).toEqual(["Add"]);
+    });
+
     it("skips popovers, menus, hidden and inert subtrees", () => {
         document.body.innerHTML = `${primary("Add")}
             <div data-slot="popover-content">${primary("Apply")}</div>
