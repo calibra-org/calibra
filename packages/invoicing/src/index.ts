@@ -6,7 +6,7 @@
  */
 export * from "./limits";
 export * from "./types";
-export { computeInvoice, tryComputeInvoice, InvoiceInputError, roundToStep, allocate } from "./compute";
+export { computeInvoice, tryComputeInvoice, InvoiceInputError, roundToStep, wholeTomanPrice, allocate } from "./compute";
 export type { InvoiceComputeResult } from "./compute";
 export { validateInvoiceInput } from "./validate";
 export type { InvoiceValidationPurpose } from "./validate";

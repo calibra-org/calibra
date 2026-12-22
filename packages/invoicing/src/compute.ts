@@ -121,6 +121,15 @@ function computeChecked(input: InvoiceInput): InvoiceComputeResult {
 }
 
 /**
+ * A catalog price as the unit price a document can take: the nearest whole Toman, halves up. That is
+ * how every surface shows an off-grid price, so a row starts at the number the shop sees on its site.
+ * Only for a default the member did not type; typed money off the grid stays an issue.
+ */
+export function wholeTomanPrice(rial: number): number {
+    return Math.round(rial / INVOICE_STEP) * INVOICE_STEP;
+}
+
+/**
  * Rounds the non-negative rational `numerator / denominator` to the nearest multiple of
  * {@link INVOICE_STEP}, half to even (banker's rounding, like the API's `rounding.ts`).
  */

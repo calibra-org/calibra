@@ -13,7 +13,7 @@
 | `limits.ts` | `INVOICE_STEP` (10 Rial), `QUANTITY_SCALE` (milli-units), `BASIS_POINTS`, `INVOICE_LIMITS` (every bound; the API's validators and CHECKs mirror them) |
 | `types.ts` | `InvoiceInput` / `InvoiceLineInput` (camelCase), `InvoiceComputation`, `InvoiceIssue` and its codes |
 | `checks.ts` | shape and range checks (safe integers, bounds, the 10-Rial grid, whole product quantities, text lengths in code points) |
-| `compute.ts` | `computeInvoice` (throws `InvoiceInputError`), `tryComputeInvoice`, and the two primitives `roundToStep` (half to even on the grid) and `allocate` (largest remainder) |
+| `compute.ts` | `computeInvoice` (throws `InvoiceInputError`), `tryComputeInvoice`, `wholeTomanPrice` (a catalog price as a default unit price), and the two primitives `roundToStep` (half to even on the grid) and `allocate` (largest remainder) |
 | `validate.ts` | `validateInvoiceInput(input, { purpose })`: `save` (a draft may be empty or zero) or `send` (adds `_EMPTY`, `_TOTAL_ZERO`) |
 | `quantity.ts` | `formatQuantity(milli, locale)` (exact, locale digits), `parseQuantity(text)` (Persian / Arabic digits, «٫» «.» «/») |
 | `words.ts` | `numberToPersianWords` (formal style: «یکصد», «یک هزار», scales to «تریلیون») |

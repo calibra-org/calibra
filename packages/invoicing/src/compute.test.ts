@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { allocate, computeInvoice, InvoiceInputError, roundToStep, tryComputeInvoice } from "./compute";
+import { allocate, computeInvoice, InvoiceInputError, roundToStep, tryComputeInvoice, wholeTomanPrice } from "./compute";
 import type { InvoiceInput, InvoiceLineInput } from "./types";
 
 const none = { kind: "none", value: 0 } as const;
@@ -241,5 +241,19 @@ describe("computeInvoice: refusals", () => {
                 { code: "E_SALES_INVOICE_AMOUNT_STEP", field: "unitPrice", line: 0 },
             ]);
         }
+    });
+});
+
+describe("wholeTomanPrice", () => {
+    it.each([
+        [0, 0],
+        [1_500_000, 1_500_000],
+        [900_004, 900_000],
+        [900_005, 900_010],
+        [900_015, 900_020],
+        [900_009, 900_010],
+    ])("starts a row priced %i at %i", (catalog, expected) => {
+        expect(wholeTomanPrice(catalog)).toBe(expected);
+        expect(tryComputeInvoice(doc([line({ unitPrice: wholeTomanPrice(catalog) })])).ok).toBe(true);
     });
 });
