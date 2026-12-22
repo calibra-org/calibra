@@ -96,14 +96,14 @@ export default async function BrandPage({ params }: { params: Promise<{ locale: 
                         style={{ backgroundImage: `url(${brandFile("board-night.svg")})` }}
                     >
                         <Drawing
-                            file="raayti-mark"
+                            file="raayti-mark-on-dark"
                             className="h-auto w-72 max-md:w-44"
                             style={{ filter: "drop-shadow(0 0 34px rgb(139 92 246 / .6))" }}
                         />
                         <div className="flex items-center gap-6 max-md:gap-4" dir="ltr">
                             <Drawing file="raayti-wordmark-en-white" className="h-14 w-auto max-md:h-10" />
                             <span aria-hidden className="h-12 w-px bg-on-scrim opacity-40" />
-                            <Drawing file="raayti-wordmark-fa-white" className="h-14 w-auto max-md:h-10" />
+                            <Drawing file="raayti-wordmark-fa-white" className="h-15 w-auto max-md:h-11" />
                         </div>
                         <p className="text-mk-body text-on-scrim">{t("tagline")}</p>
                     </section>
@@ -191,7 +191,7 @@ export default async function BrandPage({ params }: { params: Promise<{ locale: 
                             role="img"
                             aria-label={t("tiles.sign")}
                             className="min-h-44 rounded-xl bg-mk-brand-ink bg-cover bg-center"
-                            style={{ backgroundImage: `url(${brandFile("board-sign.svg")})` }}
+                            style={{ backgroundImage: `url(${brandFile("board-sign.webp")})` }}
                         />
                     </div>
                 </div>

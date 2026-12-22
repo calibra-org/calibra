@@ -28,7 +28,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 for (const [name, svg] of shared) {
     const [, w, h] = svg.match(/viewBox="0 0 (\d+) (\d+)"/).map(Number);
-    const width = /mark(?:-black|-white)?\.svg$|icon/.test(name) && !name.includes("word") ? ICON_WIDTH : PNG_WIDTH;
+    const width = /mark(?:-black|-white|-on-dark)?\.svg$|icon/.test(name) && !name.includes("word") ? ICON_WIDTH : PNG_WIDTH;
     const height = Math.round((width * h) / w);
     await page.setViewportSize({ width, height });
     await page.setContent(`<style>*{margin:0}svg{display:block;width:${width}px;height:${height}px}</style>${svg}`);
