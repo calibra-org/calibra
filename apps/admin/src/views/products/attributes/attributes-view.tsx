@@ -103,6 +103,7 @@ function AttributesWorkbench({ rows, isLoading }: { rows: AdminAttribute[]; isLo
         setDraft(selected);
     }, [deleting, selected]);
 
+    const usedCodes = useMemo(() => new Set(rows.map((row) => row.code)), [rows]);
     const stats = useMemo<AttributesStats>(() => ({ total: rows.length }), [rows]);
 
     const visibleRows = useMemo(
@@ -287,6 +288,7 @@ function AttributesWorkbench({ rows, isLoading }: { rows: AdminAttribute[]; isLo
                     <AttributeInspector
                         draft={draft}
                         selected={selected}
+                        usedCodes={usedCodes}
                         locale={locale}
                         submitting={submitting}
                         onDraftChange={setDraft}

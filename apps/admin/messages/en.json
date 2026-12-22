@@ -250,6 +250,25 @@
         "customerName": {
             "guest": "Guest",
             "unnamed": "Unnamed customer"
+        },
+        "reasons": {
+            "nothingChanged": "Nothing has changed yet",
+            "nameRequired": "Enter a name first",
+            "titleRequired": "Enter a title first",
+            "textRequired": "Write something first",
+            "amountRequired": "Enter an amount first",
+            "emailRequired": "Enter an email first",
+            "codeRequired": "Enter a code first",
+            "dateRequired": "Choose a date first",
+            "selectOne": "Choose at least one item",
+            "nothingToSelect": "There is nothing to select",
+            "noUnread": "You have no unread notifications",
+            "noFilters": "No filter is set yet",
+            "loading": "Still loading",
+            "loadFailed": "This could not be loaded; try again",
+            "fixErrors": "Fix the marked errors first",
+            "trashed": "This was deleted; restore it first",
+            "typeWord": "Type “{word}” first"
         }
     },
     "Login": {
@@ -706,7 +725,8 @@
                 "withFailures": "{summary}; {count, plural, one {{n} row has an error and is left out} other {{n} rows have errors and are left out}}",
                 "starting": "Starting…"
             },
-            "startNothing": "Nothing to import"
+            "startNothing": "Nothing to import",
+            "nothingReason": "No row in this file adds or changes a product; check the columns or the file"
         },
         "preview": {
             "noCreate": "No rows in this file create a new product.",
@@ -1006,7 +1026,8 @@
                 "retryRow": "Retry",
                 "retried": "Retried",
                 "rowLabel": "Row {n}",
-                "retryFailed": "The retry failed."
+                "retryFailed": "The retry failed.",
+                "alreadyRetried": "This row was already retried"
             },
             "actions": {
                 "viewProducts": "View products",
@@ -1304,7 +1325,8 @@
                 "viewOnStore": "View on storefront",
                 "copyLink": "Copy link",
                 "restore": "Restore",
-                "deletePermanently": "Delete permanently"
+                "deletePermanently": "Delete permanently",
+                "noStoreUrl": "The shop’s address is not ready yet"
             },
             "rowActionsKbd": {
                 "edit": "E",
@@ -1362,7 +1384,8 @@
                 "pickerPlaceholder": "Pick one or more categories",
                 "apply": "Apply",
                 "cancel": "Cancel",
-                "success": "{count, plural, one {Categories updated on # product} other {Categories updated on # products}}"
+                "success": "{count, plural, one {Categories updated on # product} other {Categories updated on # products}}",
+                "categoryRequired": "Choose at least one category"
             },
             "emptyCta": "Add product",
             "emptyImport": "Import from CSV",
@@ -1991,7 +2014,8 @@
                 "copyId": "Copy ID",
                 "trash": "Move to trash",
                 "deleteForever": "Delete permanently",
-                "shortcuts": "Keyboard shortcuts"
+                "shortcuts": "Keyboard shortcuts",
+                "noLink": "This product has no slug yet; write one and save first"
             },
             "toasts": {
                 "saved": "Saved",
@@ -2105,7 +2129,8 @@
                     "deselect": "Deselect",
                     "moveEarlier": "Move earlier",
                     "moveLater": "Move later",
-                    "remove": "Remove from product"
+                    "remove": "Remove from product",
+                    "alreadyCover": "This is already the main image"
                 },
                 "select": "Select image {index, number}",
                 "selection": {
@@ -2156,7 +2181,8 @@
                     "download": "Download original",
                     "openInLibrary": "Open in media library",
                     "removeHint": "The file stays in the media library."
-                }
+                },
+                "alreadyCover": "This is already the main image"
             },
             "pricing": {
                 "title": "Price and stock",
@@ -2285,14 +2311,17 @@
                     "targetRegular": "Price",
                     "targetSale": "Sale price",
                     "apply": "Apply",
-                    "cancel": "Cancel"
+                    "cancel": "Cancel",
+                    "amountRequired": "Enter the new price first",
+                    "percentRequired": "Enter the percentage first"
                 },
                 "stockDialog": {
                     "title": "Set the stock of {count, number} versions",
                     "quantity": "Quantity",
                     "hint": "Stock tracking turns on for these versions.",
                     "apply": "Apply",
-                    "cancel": "Cancel"
+                    "cancel": "Cancel",
+                    "quantityRequired": "Enter the quantity first"
                 },
                 "pendingNote": "{count, plural, one {# new version is created when you save.} other {# new versions are created when you save.}}"
             },
@@ -2987,9 +3016,11 @@
                 },
                 "slug": {
                     "label": "Slug (code)",
-                    "placeholder": "Auto-generated",
-                    "hint": "Used in the URL and as the attribute code — lowercase letters, digits, and dashes only.",
-                    "regenerate": "Regenerate slug"
+                    "placeholder": "color",
+                    "hint": "Made from the name, and you can change it: lowercase English letters, digits and dashes only. It stays fixed once the attribute is created.",
+                    "regenerate": "Regenerate slug",
+                    "required": "Type a code in English letters",
+                    "taken": "Another attribute already has this code; change it"
                 },
                 "hasArchives": {
                     "label": "Enable archive page?",
@@ -3361,7 +3392,8 @@
                 "showAll": "Show all reviews",
                 "emptyTitle": "This product has no reviews yet",
                 "emptyDescription": "Reviews shoppers write for this product arrive here for moderation."
-            }
+            },
+            "exportSoon": "Exporting reviews is not built yet"
         }
     },
     "ReviewStatus": {
@@ -3686,7 +3718,8 @@
             },
             "bulk": {
                 "move": "Move to folder",
-                "download": "Download"
+                "download": "Download",
+                "alreadyHere": "The files are already in this folder"
             }
         },
         "viewer": {
@@ -3981,7 +4014,8 @@
                 "footer": {
                     "changeStatus": "Change status to…",
                     "apply": "Apply",
-                    "finalStatus": "This order is in a final status and can't change."
+                    "finalStatus": "This order is in a final status and can't change.",
+                    "pickFirst": "Pick the new status first"
                 },
                 "actions": {
                     "markShipped": "Mark shipped",
@@ -4043,7 +4077,8 @@
                     "emptyDescription": "When a shopper applies this code at checkout, the order shows up here."
                 }
             },
-            "invoiceHint": "To send a customer a payment link, <link>make an invoice</link>"
+            "invoiceHint": "To send a customer a payment link, <link>make an invoice</link>",
+            "exportExpired": "This file is no longer available; export again"
         },
         "detail": {
             "metaTitle": "Order",
@@ -4459,7 +4494,8 @@
                 "print": "PDF export",
                 "invoice": "Invoice",
                 "packingSlip": "Packing slip",
-                "saveItems": "Save items"
+                "saveItems": "Save items",
+                "resendDraft": "This order is still a draft, so there is nothing to send"
             },
             "feedback": {
                 "resent": "Order confirmation sent again",
@@ -4523,7 +4559,8 @@
                     "updateShipping": "changing the shipping method",
                     "addShipping": "adding shipping",
                     "applyCoupon": "applying a coupon"
-                }
+                },
+                "feeTitleRequired": "Enter the fee title first"
             },
             "totals": {
                 "subtotal": "Subtotal",
@@ -4693,7 +4730,8 @@
                 "nothing": "Nothing picked",
                 "submit": "Refund {amount}",
                 "done": "Refund recorded",
-                "failed": "Could not refund"
+                "failed": "Could not refund",
+                "needAmount": "Pick the returned items or enter an amount"
             },
             "customer": {
                 "title": "Customer",
@@ -4746,7 +4784,8 @@
                 "saveFailed": "Could not save the field",
                 "removed": "Field removed",
                 "removeFailed": "Could not remove the field",
-                "duplicate": "A field with this name exists"
+                "duplicate": "A field with this name exists",
+                "keyRequired": "Enter the field name first"
             },
             "activity": {
                 "title": "Activity",
@@ -5170,7 +5209,8 @@
             "codeTaken": "This code is already in use",
             "codeTakenWithSuggestion": "This code is already in use — try: {suggestion}",
             "cancel": "Cancel",
-            "duplicate": "Create copy"
+            "duplicate": "Create copy",
+            "codeTooShort": "The code needs at least 2 characters"
         },
         "expirySheet": {
             "title": "Set expiry date",
@@ -5200,7 +5240,8 @@
                 "discount": "Discount",
                 "shipping": "Shipping",
                 "total": "Grand total"
-            }
+            },
+            "needItems": "Add at least one product to the cart"
         },
         "detail": {
             "title": "Coupon \"{code}\"",
@@ -5324,7 +5365,8 @@
             "tagsDone": "{count, plural, one {Tags updated on # customer} other {Tags updated on # customers}}",
             "tagsFailed": "Couldn't update tags on the selected customers",
             "deleted": "{count, plural, one {# customer moved to trash} other {# customers moved to trash}}",
-            "deleteFailed": "Couldn't move the selected customers to trash"
+            "deleteFailed": "Couldn't move the selected customers to trash",
+            "tagRequired": "Type at least one tag"
         },
         "new": {
             "title": "New customer",
@@ -5587,7 +5629,8 @@
                     "paid": "Paid",
                     "cancelled": "Cancelled"
                 }
-            }
+            },
+            "mergeNeedsCustomer": "Choose the duplicate customer first"
         },
         "feedback": {
             "suspended": "Customer suspended",
@@ -5742,7 +5785,9 @@
             "deleteError": "Couldn't delete the shipping zone.",
             "deleteTitle": "Delete “{name}”?",
             "deleteBody": "Its regions and methods are removed too, and its addresses fall through to the fallback zone.",
-            "emptyDescription": "Zones decide where you ship and which methods each place gets."
+            "emptyDescription": "Zones decide where you ship and which methods each place gets.",
+            "fallbackDelete": "The default zone cannot be deleted; make another zone the default first",
+            "locationRequired": "Enter the {type} first"
         },
         "methods": {
             "title": "Shipping methods",
@@ -5809,7 +5854,8 @@
             "transit": "Transit time in this zone",
             "transitHelp": "Leave empty to use the method default ({range}).",
             "transitDefault": "Method default",
-            "transitOverride": "{min}–{max} business days here"
+            "transitOverride": "{min}–{max} business days here",
+            "methodRequired": "Choose a shipping method first"
         },
         "deliverySlots": {
             "title": "Delivery times for “{name}”",
@@ -6286,7 +6332,9 @@
                 "save": "Save hours",
                 "saved": "Quiet hours saved",
                 "saveError": "Couldn't save quiet hours.",
-                "note": "Times are Tehran time (UTC+03:30). Held messages go out at the end time and show as \"Held until…\" in Sent messages."
+                "note": "Times are Tehran time (UTC+03:30). Held messages go out at the end time and show as \"Held until…\" in Sent messages.",
+                "turnOnFirst": "Turn quiet hours on first",
+                "timesRequired": "Enter the start and end times"
             },
             "account": {
                 "title": "SMS account",
@@ -6339,7 +6387,8 @@
                         "providerStatus": "Provider status",
                         "error": "Error",
                         "credit": "Remaining credit"
-                    }
+                    },
+                    "toRequired": "Enter a mobile number first"
                 }
             },
             "returns": {
@@ -6459,6 +6508,12 @@
         "keys": {
             "apply": "apply",
             "cancel": "close"
+        },
+        "applyBlocked": {
+            "typed": "This is not a date; try 2026-12-22",
+            "date": "Choose a date first",
+            "applied": "This date is already applied",
+            "range": "Choose the first and last day of the range"
         }
     },
     "RichTextEditor": {
@@ -6716,7 +6771,8 @@
             "duplicate": "Duplicate",
             "moveUp": "Move up",
             "moveDown": "Move down",
-            "delete": "Delete"
+            "delete": "Delete",
+            "oneToc": "A post has only one table of contents"
         },
         "typography": {
             "fix": "Fix Persian typography",
@@ -6727,7 +6783,10 @@
         "paste": {
             "imported": "{count, plural, one {Image added to the media library} other {# images added to the media library}}",
             "imageImportFailed": "{count, plural, one {The image could not be loaded from its address; add it from the media library} other {# images could not be loaded from their address; add them from the media library}}"
-        }
+        },
+        "codeBlockOnly": "Text in a code block takes no formatting; move out of it first",
+        "noNestedTable": "A table cannot go inside another table",
+        "imageFullNoAlign": "A full-width image cannot be aligned; choose a smaller size first"
     },
     "LinkPicker": {
         "choose": "Choose a link…",
@@ -6992,7 +7051,12 @@
             "auto": "Auto",
             "day": "Daily",
             "week": "Weekly",
-            "month": "Monthly"
+            "month": "Monthly",
+            "unavailable": {
+                "day": "Daily is not available past one year; choose a shorter period",
+                "week": "Weekly needs a period longer than 7 days",
+                "month": "Monthly needs a period longer than 31 days"
+            }
         },
         "customerType": {
             "new": "New",
@@ -8202,7 +8266,9 @@
                 "stockTitle": "Deal stock",
                 "soldOfCap": "{sold} of {cap} sold",
                 "soldUncapped": "{sold} sold; no cap",
-                "soldBar": "Sold share of the cap"
+                "soldBar": "Sold share of the cap",
+                "priceRequired": "Enter a price or a discount",
+                "percentNeedsPrice": "This product has no regular price to take a percentage of"
             },
             "bulk": {
                 "title": "Add deals",
@@ -8225,7 +8291,12 @@
                 "cancel": "Cancel",
                 "submit": "Add {count, plural, one {# deal} other {# deals}}",
                 "created": "{count, plural, one {# deal added} other {# deals added}}",
-                "saveError": "Couldn't add the deals"
+                "saveError": "Couldn't add the deals",
+                "needProducts": "Choose at least one product",
+                "needPercent": "Enter the discount percentage",
+                "needPrice": "Enter the deal price",
+                "needWindow": "Choose the start and end times",
+                "allSkipped": "None of the chosen products can be added; the preview says why for each"
             },
             "window": {
                 "from": "From {date}",
@@ -8332,7 +8403,8 @@
                 },
                 "actions": {
                     "viewOnStore": "View on store",
-                    "copyLink": "Copy link"
+                    "copyLink": "Copy link",
+                    "notPublic": "This collection is not shown in the shop; make it visible and save first"
                 },
                 "meta": {
                     "items": "{formatted} {count, plural, one {product} other {products}}",
@@ -8446,7 +8518,8 @@
             "preview": "Preview",
             "publish": "Publish changes",
             "edit": "Edit design"
-        }
+        },
+        "customizeUnavailable": "This template has a fixed layout; choose another one to design your shop"
     },
     "Pages": {
         "title": "Pages",
@@ -8897,7 +8970,9 @@
                 "tooManyTags": "has the most tags a post can have",
                 "other": "unchanged"
             },
-            "failed": "The bulk action failed. Nothing changed."
+            "failed": "The bulk action failed. Nothing changed.",
+            "categoryRequired": "Choose a category first",
+            "tagRequired": "Choose a tag first"
         },
         "pinned": {
             "hint": "Pinned posts show at the top of the shop's blog, in this order. Drag rows to change it.",
@@ -9027,7 +9102,8 @@
             "nothingChanged": "Nothing to publish.",
             "staffBlocked": "A shop admin publishes",
             "staffBlockedHint": "Posts are published by a shop admin. Your writing is saved automatically.",
-            "schedule": "Schedule…"
+            "schedule": "Schedule…",
+            "conflict": "This post was changed somewhere else; choose which version to keep first"
         },
         "inspector": {
             "label": "Post settings",
@@ -9035,7 +9111,8 @@
             "toggle": "Show or hide settings",
             "show": "Show settings",
             "hide": "Hide settings",
-            "share": "Search & sharing"
+            "share": "Search & sharing",
+            "focusOff": "Focus mode hides this column; leave it first"
         },
         "fields": {
             "liveVersion": "Version {number}",
@@ -9564,7 +9641,8 @@
             "placeholder": "Choose the target tag",
             "search": "Search tags…",
             "empty": "No tags found",
-            "done": "“{from}” merged into “{into}”"
+            "done": "“{from}” merged into “{into}”",
+            "targetRequired": "Choose the target tag first"
         },
         "sheet": {
             "saved": "Tag saved",
@@ -10400,7 +10478,8 @@
                 "required": "Pick a member and enter your password or a text code.",
                 "confirm": "Transfer ownership",
                 "done": "Ownership transferred",
-                "cancel": "Cancel"
+                "cancel": "Cancel",
+                "noCandidates": "No other member can become the owner; invite someone first"
             },
             "close": {
                 "title": "Close shop",
@@ -10488,12 +10567,14 @@
                 "blocked": {
                     "aiOff": "The shop owner turned AI off.",
                     "role": "Your role in this shop cannot connect this app."
-                }
+                },
+                "required": "Choose a shop first"
             },
             "access": {
                 "label": "Access",
                 "requestedRead": "This app asked for read access only.",
-                "cappedRead": "This app can only read in this shop."
+                "cappedRead": "This app can only read in this shop.",
+                "required": "Choose an access level first"
             },
             "reauth": "Confirm it's you to give this app edit access.",
             "never": "Shop ownership, the team, payment gateways, SMS, billing and domains are never available to AI.",
@@ -10625,7 +10706,9 @@
                     "title": "No personal tokens",
                     "mine": "If your app can't sign in with OAuth, create a personal token.",
                     "all": "No member has created a personal token."
-                }
+                },
+                "offForAll": "The shop owner has turned AI off",
+                "offForStaff": "The shop owner has turned AI access off for staff"
             },
             "disconnectAll": {
                 "action": "Disconnect everything",
@@ -11210,7 +11293,8 @@
                     "return": "Return number or customer name…",
                     "page": "Page title…"
                 },
-                "noMatches": "Nothing found."
+                "noMatches": "Nothing found.",
+                "max": "You can add up to {max} records; remove one first"
             },
             "moment": {
                 "today": "today at {time}",
@@ -11713,7 +11797,8 @@
                     "rtl": "Right-to-left paragraph",
                     "ltr": "Left-to-right paragraph"
                 }
-            }
+            },
+            "codeBlockOnly": "Text in a code block takes no formatting; move out of it first"
         },
         "code": {
             "copy": "Copy",
@@ -11999,7 +12084,8 @@
                 "product_deleted": "This product was deleted",
                 "variation_deleted": "This version was deleted",
                 "unpublished": "This product is not published"
-            }
+            },
+            "full": "This invoice has reached its line limit"
         },
         "shipping": {
             "title": "Shipping",
@@ -12020,7 +12106,8 @@
             "pickSaved": "Pick a saved address",
             "newAddress": "New address",
             "plaque": "No. {value}",
-            "unit": "Unit {value}"
+            "unit": "Unit {value}",
+            "noMethods": "You have not set up a shipping method in the shop’s settings yet"
         },
         "validity": {
             "hours": "{count} hours",

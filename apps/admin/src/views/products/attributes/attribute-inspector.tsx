@@ -19,7 +19,7 @@ import type { AdminAttribute, LocalizedString } from "#/lib/types";
 
 import { inspectorPanelClassName } from "../_taxonomy-shared/inspector-surface";
 import { SlugInput } from "../_taxonomy-shared/slug-input";
-import { slugifyAscii } from "../_taxonomy-shared/slugify";
+import { deriveAttributeCode, finishAttributeCode, typeAttributeCode } from "../_taxonomy-shared/slugify";
 import { WorkbenchInspectorIdle } from "../_taxonomy-shared/workbench-list-parts";
 
 /**
@@ -34,6 +34,8 @@ export interface AdminAttributeDraft extends AdminAttribute {
 interface AttributeInspectorProps {
     draft: AdminAttributeDraft | null;
     selected: AdminAttributeDraft | null;
+    /** Codes the shop's attributes already hold; a new one must differ. */
+    usedCodes: ReadonlySet<string>;
     locale: Locale;
     submitting: boolean;
     onDraftChange: (draft: AdminAttributeDraft) => void;
@@ -54,6 +56,7 @@ const ORDER_BY_OPTIONS: AdminAttribute["orderBy"][] = ["menu_order", "name", "id
 export function AttributeInspector({
     draft,
     selected,
+    usedCodes,
     locale,
     submitting,
     onDraftChange,
@@ -74,6 +77,7 @@ export function AttributeInspector({
             t={t}
             draft={draft}
             selected={selected}
+            usedCodes={usedCodes}
             locale={locale}
             submitting={submitting}
             onDraftChange={onDraftChange}
@@ -88,6 +92,8 @@ interface InspectorFormProps {
     t: ReturnType<typeof useTranslations<"Attributes.inspector">>;
     draft: AdminAttributeDraft;
     selected: AdminAttributeDraft | null;
+    /** Codes the shop's attributes already hold; a new one must differ. */
+    usedCodes: ReadonlySet<string>;
     locale: Locale;
     submitting: boolean;
     onDraftChange: (draft: AdminAttributeDraft) => void;
@@ -96,7 +102,18 @@ interface InspectorFormProps {
     onClose: () => void;
 }
 
-function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, onSave, onDelete, onClose }: InspectorFormProps) {
+function InspectorForm({
+    t,
+    draft,
+    selected,
+    usedCodes,
+    locale,
+    submitting,
+    onDraftChange,
+    onSave,
+    onDelete,
+    onClose,
+}: InspectorFormProps) {
     const editingLocale = useEditingLocale().editingLocale as Locale;
     const [slugTouched, setSlugTouched] = useState(false);
     const isNew = draft.id < 0;
@@ -120,12 +137,21 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
      * edit because the API rejects code changes after create.
      */
     useEffect(() => {
-        if (!isNew || slugTouched) return;
-        const next = slugifyAscii(draft.nameDraft[editingLocale] ?? "");
-        if (next.length === 0) return;
+        if (!isNew || slugTouched || submitting) return;
+        const next = deriveAttributeCode(draft.nameDraft[editingLocale] ?? "", usedCodes);
         if (draft.code === next) return;
         onDraftChange({ ...draft, code: next });
-    }, [editingLocale, draft, isNew, locale, onDraftChange, slugTouched]);
+    }, [editingLocale, draft, isNew, onDraftChange, slugTouched, submitting, usedCodes]);
+
+    const reasons = useTranslations("Common.reasons");
+    const code = finishAttributeCode(draft.code);
+    /** What keeps the commit off, in the form's reading order. */
+    const blockedReason = (() => {
+        if ((draft.nameDraft[editingLocale] ?? "").trim() === "") return reasons("nameRequired");
+        if (isNew && code === "") return t("fields.slug.required");
+        if (isNew && usedCodes.has(code)) return t("fields.slug.taken");
+        return pristine ? reasons("nothingChanged") : undefined;
+    })();
 
     const handleNameChange = (event: ChangeEvent<HTMLInputElement>) => {
         onDraftChange({
@@ -137,7 +163,7 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
     const handleSlugChange = (event: ChangeEvent<HTMLInputElement>) => {
         if (!isNew) return;
         setSlugTouched(true);
-        onDraftChange({ ...draft, code: slugifyAscii(event.target.value) });
+        onDraftChange({ ...draft, code: typeAttributeCode(event.target.value) });
     };
     const handleHasArchivesChange = (next: boolean | "indeterminate") => {
         onDraftChange({ ...draft, hasArchives: next === true });
@@ -148,10 +174,8 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        if (submitting) return;
-        if (draft.nameDraft[editingLocale]?.trim().length === 0) return;
-        if (isNew && draft.code.length === 0) return;
-        onSave(draft);
+        if (submitting || blockedReason !== undefined) return;
+        onSave(isNew ? { ...draft, code } : draft);
     };
 
     return (
@@ -201,7 +225,10 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                                 size="xs"
                                 onClick={() => {
                                     setSlugTouched(false);
-                                    onDraftChange({ ...draft, code: slugifyAscii(draft.nameDraft[editingLocale] ?? "") });
+                                    onDraftChange({
+                                        ...draft,
+                                        code: deriveAttributeCode(draft.nameDraft[editingLocale] ?? "", usedCodes),
+                                    });
                                 }}
                             >
                                 <Wand2 aria-hidden="true" />
@@ -271,16 +298,7 @@ function InspectorForm({ t, draft, selected, locale, submitting, onDraftChange, 
                 <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>
                     {t("buttons.cancel")}
                 </Button>
-                <Button
-                    variant="primary"
-                    type="submit"
-                    disabled={
-                        submitting ||
-                        pristine ||
-                        draft.nameDraft[editingLocale]?.trim().length === 0 ||
-                        (isNew && draft.code.length === 0)
-                    }
-                >
+                <Button variant="primary" type="submit" isLoading={submitting} disabledReason={blockedReason}>
                     {isNew ? t("buttons.create") : t("buttons.save")}
                 </Button>
             </footer>
