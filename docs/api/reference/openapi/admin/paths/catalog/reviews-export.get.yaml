@@ -1,0 +1,31 @@
+operationId: adminReviewsExport
+summary: Export the filtered reviews list as CSV (admin)
+description: >
+    The reviews list as a CSV: the list endpoint's filters, search (`q`) and sort; `page` / `limit` are
+    accepted but ignored. Without a `status` filter the trash is left out, like the "All" tab. Headers,
+    status and yes / no cells follow `Accept-Language`. UTF-8 with a byte-order mark so spreadsheets
+    render Persian; cells that could be read as formulas are prefixed with `'`. Above 50,000 reviews
+    nothing is exported: 409 `E_EXPORT_TOO_LARGE` with `total` and `max_rows`.
+tags: [Admin / Catalog / Reviews]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Page.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Limit.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
+    - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
+    - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
+    - { name: q, in: query, required: false, schema: { type: string, maxLength: 120 }, description: "Reviewer, email, title, text or product name." }
+responses:
+    "200":
+        description: CSV body, a header row then one row per matching review.
+        headers:
+            X-Export-Total:
+                schema: { type: integer }
+                description: Reviews in the file.
+        content:
+            text/csv:
+                schema: { type: string }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }

@@ -120,6 +120,7 @@ router
 
         router.get("/reviews", [AdminReviewsController, "index"]).as("admin.reviews.index");
         router.get("/reviews/counts", [AdminReviewsController, "counts"]).as("admin.reviews.counts");
+        router.get("/reviews/export", [AdminReviewsController, "export"]).as("admin.reviews.export");
         router.patch("/reviews/:id", [AdminReviewsController, "update"]).as("admin.reviews.update");
         router.delete("/reviews/:id", [AdminReviewsController, "destroy"]).as("admin.reviews.destroy");
     })

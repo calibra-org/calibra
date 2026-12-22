@@ -25,6 +25,7 @@ parameters:
     - $ref: "../../../common/components/parameters/table-view/Filter.yaml"
     - $ref: "../../../common/components/parameters/table-view/FilterOr.yaml"
     - $ref: "../../../common/components/parameters/table-view/Sort.yaml"
+    - { name: q, in: query, required: false, schema: { type: string, maxLength: 120 }, description: "Reviewer, email, title, text or product name." }
 
 responses:
     "200":

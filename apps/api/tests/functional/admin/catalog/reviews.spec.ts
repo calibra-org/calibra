@@ -2,6 +2,7 @@ import cache from "@adonisjs/cache/services/main";
 import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 
+import { reviewExportSettings } from "#controllers/admin/catalog/reviews_controller";
 import Customer from "#models/customer";
 import Product from "#models/product";
 import ProductReview from "#models/product_review";
@@ -270,5 +271,116 @@ test.group("GET /api/v1/admin/reviews/counts", (group) => {
         /** Measured at integration: one statement of its own (a grouped count) after the five fixed ones. */
         const request = requestStatements(statements);
         assert.isAtMost(request.length - fixedStatementCount(request), 1);
+    });
+});
+
+/** Splits a CSV body (BOM required) into its header and data lines; fixtures here have no line breaks in cells. */
+function csvLines(text: string): string[] {
+    if (!text.startsWith("\uFEFF")) throw new Error("the CSV must open with a byte-order mark");
+    return text.slice(1).trimEnd().split("\r\n");
+}
+
+test.group("/api/v1/admin/reviews search and export", (group) => {
+    group.each.setup(() => resetState());
+
+    async function seedNamed(fields: Partial<Pick<ProductReview, "reviewerName" | "body" | "status">>, productName?: string) {
+        const review = await seedReview("approved");
+        await review.merge(fields).save();
+        if (productName !== undefined) {
+            await ProductTranslation.create({
+                productId: review.productId,
+                locale: "fa",
+                name: productName,
+                slug: `p-${review.id}`,
+                description: "",
+                shortDescription: "",
+                purchaseNote: null,
+                externalButtonText: null,
+            });
+        }
+        return review;
+    }
+
+    test("q searches the reviewer, the text and the product's name, across Arabic and Persian letters", async ({
+        client,
+        assert,
+    }) => {
+        const admin = await createAdmin();
+        const byName = await seedNamed({ reviewerName: "علی کریمی" });
+        const byBody = await seedNamed({ body: "کیفیت 100% خوب" });
+        const byProduct = await seedNamed({}, "کتانی سفید");
+        const ids = async (q: string) => {
+            const res = await client.get("/api/v1/admin/reviews").qs({ q }).loginAs(admin);
+            res.assertStatus(200);
+            return (res.body() as { data: { id: number }[] }).data.map((row) => Number(row.id));
+        };
+        assert.deepEqual(await ids("علي كريمي"), [Number(byName.id)]);
+        assert.deepEqual(await ids("0% خ"), [Number(byBody.id)]);
+        assert.deepEqual(await ids("کتانی"), [Number(byProduct.id)]);
+        assert.deepEqual(await ids("0_ خ"), []);
+
+        const counts = await client.get("/api/v1/admin/reviews/counts").qs({ q: "کتانی" }).loginAs(admin);
+        assert.equal((counts.body() as { data: { any: number } }).data.any, 1);
+    });
+
+    test("export refuses a visitor and a shopper", async ({ client }) => {
+        (await client.get("/api/v1/admin/reviews/export")).assertStatus(401);
+        const customer = await createCustomerUser();
+        (await client.get("/api/v1/admin/reviews/export").loginAs(customer)).assertStatus(401);
+    });
+
+    test("export holds every page of the filtered list, in Persian, without the trash", async ({ client, assert }) => {
+        const admin = await createAdmin();
+        const { pageSize } = reviewExportSettings;
+        reviewExportSettings.pageSize = 2;
+        try {
+            for (let i = 0; i < 5; i++) await seedNamed({ reviewerName: `نویسنده ${i}` }, `کالا ${i}`);
+            await seedReview("trash");
+            await seedReview("spam");
+
+            const all = await client.get("/api/v1/admin/reviews/export").header("accept-language", "fa").loginAs(admin);
+            all.assertStatus(200);
+            assert.match(all.header("content-type") ?? "", /^text\/csv/);
+            assert.match(all.header("content-disposition") ?? "", /filename="reviews-\d{8}-\d{4}\.csv"/);
+            assert.equal(all.header("x-export-total"), "6");
+            const [header, ...rows] = csvLines(all.text());
+            assert.isTrue(header?.startsWith("محصول,امتیاز,وضعیت,نام نویسنده"));
+            assert.lengthOf(rows, 6);
+            assert.lengthOf(
+                rows.filter((row) => row.includes("تأییدشده")),
+                5,
+            );
+
+            const trash = await client.get("/api/v1/admin/reviews/export").qs({ "filter[]": "status:eq:trash" }).loginAs(admin);
+            assert.lengthOf(csvLines(trash.text()), 2);
+
+            const searched = await client.get("/api/v1/admin/reviews/export").qs({ q: "کالا 3" }).loginAs(admin);
+            assert.lengthOf(csvLines(searched.text()), 2);
+        } finally {
+            reviewExportSettings.pageSize = pageSize;
+        }
+    });
+
+    test("export never hands a spreadsheet a formula a shopper typed", async ({ client, assert }) => {
+        const admin = await createAdmin();
+        await seedNamed({ reviewerName: "=HYPERLINK(1)", body: "+cmd" });
+        const res = await client.get("/api/v1/admin/reviews/export").loginAs(admin);
+        assert.include(res.text(), "'=HYPERLINK(1)");
+        assert.include(res.text(), "'+cmd");
+    });
+
+    test("export refuses a list bigger than one file holds", async ({ client, assert }) => {
+        const admin = await createAdmin();
+        await seedReview("approved");
+        await seedReview("approved");
+        const { maxRows } = reviewExportSettings;
+        reviewExportSettings.maxRows = 1;
+        try {
+            const res = await client.get("/api/v1/admin/reviews/export").loginAs(admin);
+            res.assertStatus(409);
+            assert.containsSubset(res.body(), { errors: [{ code: "E_EXPORT_TOO_LARGE", total: 2, max_rows: 1 }] });
+        } finally {
+            reviewExportSettings.maxRows = maxRows;
+        }
     });
 });

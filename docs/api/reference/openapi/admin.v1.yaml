@@ -1055,6 +1055,11 @@ paths:
             $ref: "./admin/paths/catalog/reviews-counts.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/reviews/export:
+        get:
+            $ref: "./admin/paths/catalog/reviews-export.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/admin/reviews/{id}:
         patch:
             $ref: "./admin/paths/catalog/reviews-id.patch.yaml"

@@ -457,6 +457,36 @@
             "E_PDF_UNAVAILABLE": "The PDF cannot be made right now. Try again in a few minutes."
         }
     },
+    "reviews_export": {
+        "too_large": "This list is too big for one file. Narrow it with a filter or a search and export again.",
+        "yes": "Yes",
+        "no": "No",
+        "status": {
+            "pending": "Pending",
+            "approved": "Approved",
+            "spam": "Spam",
+            "trash": "Trash"
+        },
+        "columns": {
+            "product": "Product",
+            "rating": "Rating",
+            "status": "Status",
+            "reviewer": "Reviewer",
+            "email": "Email",
+            "verified": "Buyer",
+            "recommended": "Recommends",
+            "title": "Title",
+            "body": "Review",
+            "pros": "Pros",
+            "cons": "Cons",
+            "likes": "Helpful",
+            "dislikes": "Not helpful",
+            "reply": "Shop reply",
+            "date": "Date",
+            "created_at": "Created (UTC)",
+            "replied_at": "Replied (UTC)"
+        }
+    },
     "order": {
         "status": {
             "draft": "Draft",
