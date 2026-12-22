@@ -37,4 +37,6 @@ packages/links
 # The landing's own non-build files: browser tests and their output, developer-run scripts
 apps/marketing/tests
 apps/marketing/scripts
+# The logo drawings: a unit test imports them, so the build's type check needs the file
+!apps/marketing/scripts/brand-shapes.mjs
 apps/marketing/docs
