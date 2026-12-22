@@ -76,6 +76,9 @@ export function ThemePanel({ onClose }: { onClose: () => void }) {
                     <Group title={t("sections.fonts")}>
                         <FontsGroup disabled={disabled} update={update} />
                     </Group>
+                    <Group title={t("sections.login")} help={t("login.help")}>
+                        <LoginGroup disabled={disabled} update={update} />
+                    </Group>
                 </div>
             </ScrollArea>
         </section>
@@ -249,6 +252,59 @@ const FontsGroup = memo(function FontsGroup({ disabled, update }: { disabled: bo
         />
     );
 });
+
+const LoginGroup = memo(function LoginGroup({ disabled, update }: { disabled: boolean; update: Update }) {
+    const t = useTranslations("composer.theme");
+    const layout = useEditor((s) => s.doc.theme.login_layout);
+    const preset = useEditor((s) => s.doc.theme.preset);
+    const layouts = useEditor((s) => s.manifest.theme.loginLayouts);
+    return (
+        <ChoiceGrid
+            label={t("sections.login")}
+            look="card"
+            className="grid grid-cols-2 gap-2"
+            testId="composer-theme-login"
+            value={layout}
+            disabled={disabled}
+            /** The layout is not part of a preset, so choosing one keeps the preset. */
+            onChange={(next) => update({ preset, login_layout: next as ThemeSettings["login_layout"] }, t("sections.login"))}
+            choices={layouts.map((item) => ({
+                value: item,
+                label: t(`login.${item}`),
+                content: (
+                    <>
+                        <LoginPreview layout={item} />
+                        <span className="text-center text-body-sm font-medium">{t(`login.${item}`)}</span>
+                    </>
+                ),
+            }))}
+        />
+    );
+});
+
+/** A sign-in layout's miniature: the form's lines and button, beside a panel or on a card. */
+function LoginPreview({ layout }: { layout: ThemeSettings["login_layout"] }) {
+    const form = (
+        <>
+            <span className="h-1.5 w-2/3 rounded-full bg-foreground/60" />
+            <span className="h-2.5 rounded-sm border border-border-strong" />
+            <span className="h-2.5 rounded-sm bg-accent" />
+        </>
+    );
+    if (layout === "centered") {
+        return (
+            <span aria-hidden="true" className="grid h-20 place-items-center rounded-control bg-accent-soft">
+                <span className="flex w-16 flex-col gap-1.5 rounded-sm bg-surface p-2 shadow-xs">{form}</span>
+            </span>
+        );
+    }
+    return (
+        <span aria-hidden="true" className="grid h-20 grid-cols-2 gap-2 rounded-control border border-border bg-surface p-1.5">
+            <span className="flex flex-col justify-center gap-1.5 px-1">{form}</span>
+            <span className="rounded-sm bg-accent" />
+        </span>
+    );
+}
 
 function Group({ title, help, children }: { title: string; help?: string; children: ReactNode }) {
     return (

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
+import { getShopProfile } from "#/lib/data";
 import { devSmsInboxUrl } from "#/lib/dev";
 import { SignedInRedirect } from "#/lib/live-hole";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
@@ -16,10 +17,10 @@ export async function generateMetadata(): Promise<Metadata> {
  * `?next=` when the code is verified). Already signed in → straight to `next`, from a live hole.
  */
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
-    const { brand } = await getBazaarShell();
+    const [{ brand }, tenant] = await Promise.all([getBazaarShell(), getShopProfile()]);
     return (
         <>
-            <LoginView brand={brand} devInboxUrl={devSmsInboxUrl()} />
+            <LoginView brand={brand} layout={tenant.branding?.loginLayout ?? "split"} devInboxUrl={devSmsInboxUrl()} />
             <SignedInRedirect searchParams={searchParams} />
         </>
     );

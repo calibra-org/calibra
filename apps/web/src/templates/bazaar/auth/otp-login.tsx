@@ -1,8 +1,8 @@
 "use client";
 
-import { MessageSquareText, PencilLine, Smartphone } from "lucide-react";
+import { Check, MessageSquareText, PencilLine, Smartphone } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 
 import { requestOtp, verifyOtp } from "#/actions/auth";
 import { mergeRecentlyViewed } from "#/actions/recently-viewed";
@@ -10,16 +10,18 @@ import { formatNumber, localDigits } from "#/lib/format";
 import { useRouter } from "#/lib/i18n/navigation";
 import { normalizeIranMobile } from "#/lib/phone";
 import { clearRecent, readRecent, toMergeItems } from "#/lib/recently-viewed";
+import { routes } from "#/lib/routes";
 import { nextFromSearch } from "#/lib/safe-next";
 import { useActionRunner } from "#/lib/use-action";
 import { cn } from "#/templates/bazaar/lib/cn";
 
-import { Button } from "../ui/button";
+import { Button, ButtonLink } from "../ui/button";
 import { Input } from "../ui/field";
 import { Notice } from "../ui/notice";
 import { FOCUS_RING } from "../ui/styles";
 import { useToast } from "../ui/toast";
 
+import { useLoginIntent } from "./login-intent";
 import { OTP_LENGTH, OtpCodeField } from "./otp-code-field";
 
 /** Seconds before "send again" unlocks. */
@@ -56,6 +58,13 @@ export function OtpLogin({ next, devInboxUrl }: { next?: string; devInboxUrl?: s
     const [sending, startSending] = useTransition();
     const [verifying, startVerifying] = useTransition();
     const firstSlot = useRef<HTMLInputElement>(null);
+    const phoneField = useRef<HTMLInputElement>(null);
+    const intent = useLoginIntent();
+
+    /** With a mouse the only field is ready to type in; a phone's keyboard waits for a tap. */
+    useEffect(() => {
+        if (window.matchMedia("(pointer: fine)").matches) phoneField.current?.focus({ preventScroll: true });
+    }, []);
 
     useEffect(() => {
         if (cooldown <= 0) return;
@@ -121,32 +130,42 @@ export function OtpLogin({ next, devInboxUrl }: { next?: string; devInboxUrl?: s
 
     if (sentTo === null) {
         return (
-            <form onSubmit={onPhone} noValidate className="flex flex-col gap-4">
-                <div className="flex flex-col gap-1.5">
-                    <label htmlFor="otp-phone" className="text-body-sm font-bold text-foreground">
+            <form onSubmit={onPhone} noValidate className="flex flex-col gap-5">
+                <LoginHeading title={t("title")}>{tb(`intro.${intent}`)}</LoginHeading>
+                <div className="flex flex-col gap-2">
+                    <label htmlFor="otp-phone" className="text-body font-bold text-foreground">
                         {tb("phoneLabel")}
                     </label>
-                    <div className="relative">
+                    <div dir="ltr" className="relative">
                         <Smartphone
                             aria-hidden="true"
-                            className="pointer-events-none absolute start-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
+                            className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
                         />
                         <Input
+                            ref={phoneField}
                             id="otp-phone"
                             name="phone"
                             type="tel"
                             inputMode="tel"
                             autoComplete="tel"
                             enterKeyHint="go"
-                            dir="ltr"
                             required
                             value={phone}
-                            onChange={(event) => setPhone(event.target.value)}
+                            onChange={(event) => {
+                                setPhone(event.target.value);
+                                if (error) setError(null);
+                            }}
                             placeholder={t("phonePlaceholder")}
-                            className="h-12 ps-11 text-start text-title-sm tracking-wide tabular-nums"
+                            className="h-14 px-12 text-start text-title font-bold tabular-nums placeholder:font-normal"
                             invalid={Boolean(error)}
                             aria-describedby={error ? "otp-phone-message" : undefined}
                         />
+                        {normalizeIranMobile(phone) ? (
+                            <Check
+                                aria-hidden="true"
+                                className="pointer-events-none absolute end-4 top-1/2 size-5 -translate-y-1/2 text-success-ink"
+                            />
+                        ) : null}
                     </div>
                     {error ? (
                         <p id="otp-phone-message" role="alert" className="text-body-sm text-danger-ink">
@@ -154,9 +173,16 @@ export function OtpLogin({ next, devInboxUrl }: { next?: string; devInboxUrl?: s
                         </p>
                     ) : null}
                 </div>
-                <Button type="submit" size="lg" block loading={sending}>
-                    {sending ? t("sending") : tb("continue")}
-                </Button>
+                <div className="flex flex-col gap-2">
+                    <Button type="submit" size="lg" block loading={sending}>
+                        {sending ? t("sending") : tb("continue")}
+                    </Button>
+                    {intent === "checkout" ? (
+                        <ButtonLink href={routes.checkout.start.generate()} variant="ghost" size="lg" block>
+                            {tb("asGuest")}
+                        </ButtonLink>
+                    ) : null}
+                </div>
                 {devInboxUrl ? <DevInbox url={devInboxUrl} /> : null}
             </form>
         );
@@ -164,14 +190,12 @@ export function OtpLogin({ next, devInboxUrl }: { next?: string; devInboxUrl?: s
 
     const describedBy = error ? "otp-code-error otp-code-hint" : "otp-code-hint";
     return (
-        <form onSubmit={onCode} noValidate className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted-foreground">
-                <span>
-                    {tb("codeSentTo")}{" "}
-                    <bdi dir="ltr" className="font-bold text-foreground tabular-nums">
-                        {localDigits(sentTo, locale)}
-                    </bdi>
-                </span>
+        <form onSubmit={onCode} noValidate className="flex flex-col gap-5">
+            <LoginHeading title={tb("codeTitle")}>
+                {tb("codeSentTo")}{" "}
+                <bdi dir="ltr" className="font-bold text-foreground tabular-nums">
+                    {localDigits(sentTo, locale)}
+                </bdi>{" "}
                 <button
                     type="button"
                     onClick={() => {
@@ -180,16 +204,16 @@ export function OtpLogin({ next, devInboxUrl }: { next?: string; devInboxUrl?: s
                         setError(null);
                     }}
                     className={cn(
-                        "inline-flex items-center gap-1 rounded-control px-1 font-bold text-accent-ink hover:underline",
+                        "inline-flex items-center gap-1 rounded-control px-1 align-middle font-bold text-accent-ink hover:underline",
                         FOCUS_RING,
                     )}
                 >
                     <PencilLine aria-hidden="true" className="size-4" />
                     {t("changePhone")}
                 </button>
-            </div>
+            </LoginHeading>
             <div className="flex flex-col gap-2">
-                <label htmlFor="otp-code" className="text-body-sm font-bold text-foreground">
+                <label htmlFor="otp-code" className="sr-only">
                     {t("code")}
                 </label>
                 <OtpCodeField
@@ -237,6 +261,16 @@ export function OtpLogin({ next, devInboxUrl }: { next?: string; devInboxUrl?: s
             </Button>
             {devInboxUrl ? <DevInbox url={devInboxUrl} /> : null}
         </form>
+    );
+}
+
+/** The step's own title and one line about it: the page always says what it wants right now. */
+function LoginHeading({ title, children }: { title: string; children: ReactNode }) {
+    return (
+        <div className="flex flex-col gap-2">
+            <h1 className="font-heading text-display font-bold text-foreground">{title}</h1>
+            <p className="min-h-[3.375rem] text-body text-pretty text-muted-foreground">{children}</p>
+        </div>
     );
 }
 

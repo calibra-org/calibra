@@ -1,22 +1,24 @@
-import { BellOff, MailCheck, ShieldCheck, type LucideIcon } from "lucide-react";
+import { BellOff, MailCheck, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { LiveHole } from "#/lib/live-hole";
 import { routes } from "#/lib/routes";
-import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { UnsubscribeAction, VerifyEmailAction } from "../auth/confirm-actions";
+import { LoginAside } from "../auth/login-aside";
+import { LoginPattern } from "../auth/login-pattern";
 import { OtpLogin } from "../auth/otp-login";
-import { BrandMark, type ShopBrand } from "../shell/brand";
+import type { ShopBrand } from "../shell/brand";
 import { ButtonLink } from "../ui/button";
 import { Skeleton } from "../ui/feedback";
+import { Container } from "../ui/layout";
 import { Notice } from "../ui/notice";
 
 /**
  * The centred auth column (max 400px): on phones a flat white page under the focus header, from
- * `sm` a bordered card on the muted canvas. `mark` is the shop's logo/monogram or an icon tile.
+ * `sm` a bordered card on the muted canvas. `mark` is an icon tile.
  */
 function AuthCard({ mark, title, body, children }: { mark: ReactNode; title: string; body?: ReactNode; children: ReactNode }) {
     return (
@@ -41,29 +43,54 @@ function IconMark({ icon: Icon }: { icon: LucideIcon }) {
     );
 }
 
+export type LoginLayout = "split" | "centered";
+
 /**
- * `/login`: the shop's mark (from `sm`; phones already see it in the focus header), "sign in or sign up", the phone → code flow, and the terms line. One
- * form for both: a new number gets an account on its first code.
+ * `/login`: the phone → code flow, one form for signing in and signing up (a new number gets an
+ * account on its first code). The merchant picks the wide-screen layout in the Composer's theme
+ * panel: `split` (the form beside a patterned panel in the shop's colour) or `centered` (one card on
+ * a patterned ground). Phones get the same flat page either way: the form, then what waits behind it.
  */
-export function LoginView({ brand, devInboxUrl }: { brand: ShopBrand; devInboxUrl: string | null }) {
-    const t = useTranslations("auth");
+export function LoginView({ brand, layout, devInboxUrl }: { brand: ShopBrand; layout: LoginLayout; devInboxUrl: string | null }) {
     const tb = useTranslations("bazaar.auth");
-    return (
-        <AuthCard
-            mark={
-                <div className="max-sm:hidden">
-                    <BrandMark brand={brand} />
-                </div>
-            }
-            title={t("title")}
-            body={tb("intro")}
-        >
+    const form = (
+        <>
             <OtpLogin devInboxUrl={devInboxUrl} />
-            <p className={cn("flex items-start gap-2 border-t border-divider pt-4 text-body-sm leading-6 text-muted-foreground")}>
-                <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
-                <span>{tb("terms", { shop: brand.name })}</span>
-            </p>
-        </AuthCard>
+            <p className="text-body-sm text-pretty text-muted-foreground">{tb("terms", { shop: brand.name })}</p>
+        </>
+    );
+    if (layout === "centered") {
+        return (
+            <div
+                data-login-layout="centered"
+                className="relative isolate bg-surface sm:grid sm:min-h-[calc(100dvh-3.5rem)] sm:place-items-center sm:bg-accent-soft sm:px-4 sm:py-12 md:min-h-[calc(100dvh-4rem)]"
+            >
+                <LoginPattern className="-z-10 hidden text-accent opacity-60 sm:block" />
+                <div className="flex w-full flex-col gap-6 px-4 pt-8 pb-10 sm:max-w-[28rem] sm:rounded-banner sm:bg-surface sm:p-10 sm:shadow-popover">
+                    {form}
+                    <div className="border-t border-divider pt-6">
+                        <LoginAside tone="plain" shop={brand.name} />
+                    </div>
+                </div>
+            </div>
+        );
+    }
+    return (
+        <div data-login-layout="split" className="bg-surface">
+            <Container className="grid lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-2 lg:gap-8 lg:py-6">
+                <div className="mx-auto flex w-full max-w-[25rem] flex-col gap-6 pt-8 pb-10 lg:justify-center lg:py-6">
+                    {form}
+                    <div className="border-t border-divider pt-6 lg:hidden">
+                        <LoginAside tone="plain" shop={brand.name} />
+                    </div>
+                </div>
+                <aside className="relative isolate hidden overflow-hidden rounded-banner bg-accent p-10 text-accent-foreground lg:flex lg:flex-col lg:justify-end">
+                    {/* Fades out behind the text, which stays on the plain colour. */}
+                    <LoginPattern className="-z-10 mask-b-from-45% mask-b-to-75%" />
+                    <LoginAside tone="panel" shop={brand.name} />
+                </aside>
+            </Container>
+        </div>
     );
 }
 

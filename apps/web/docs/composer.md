@@ -736,6 +736,7 @@ The admin **Branding** settings page (name, tagline, font, logo, favicon, 7-toke
 | Brand colour | 16 vetted swatches + "custom" (hex/OKLCH input) | `brand_color` (OKLCH string) |
 | Neutrals | segmented `tinted` (today: ramp tinted with the brand hue) / `pure` / `warm` | `neutral` |
 | Corners | segmented `sharp` / `soft` (today) / `round` with a live mini preview | `corners` |
+| Sign-in page | `split` (form beside a patterned panel, default) / `centered` (one card on a patterned ground), with miniatures; not part of a preset | `login_layout` |
 | Fonts | 5 vetted pairings shown in their own type | `fonts` |
 
 No other colour input exists anywhere. Sections only pick a `tone`.
@@ -771,7 +772,7 @@ Latin runs keep Inter as the fallback in every pairing. `font-heading` is applie
 
 ### 9.3 Publishing the theme (projection)
 
-On publish, the API writes the `branding` settings group from the theme (`name`, `tagline`, `logo_media_id`, `favicon_media_id`, `font` = fonts key, `palette_accent` = brand colour, new keys `corners`, `neutral`; other palette keys untouched) **in the publish transaction**, then busts `CacheTags.storefrontTenant`. `StorefrontTenant.branding` gains optional `corners` and `neutral` (defaults `soft` / `tinted`) and the `font` enum grows to the pairing keys (the default template maps any non-`inter` key to Vazirmatn, so it renders as before). Result: the proxy's existing tenant fetch carries the published theme before first paint; the default template keeps working untouched.
+On publish, the API writes the `branding` settings group from the theme (`name`, `tagline`, `logo_media_id`, `favicon_media_id`, `font` = fonts key, `palette_accent` = brand colour, new keys `corners`, `neutral`, `login_layout`; other palette keys untouched) **in the publish transaction**, then busts `CacheTags.storefrontTenant`. `StorefrontTenant.branding` gains optional `corners`, `neutral` and `loginLayout` (defaults `soft` / `tinted` / `split`) and the `font` enum grows to the pairing keys (the default template maps any non-`inter` key to Vazirmatn, so it renders as before). Result: the proxy's existing tenant fetch carries the published theme before first paint; the default template keeps working untouched.
 
 The admin has no branding write (only `GET /admin/settings/branding`, read by the order print views), so nothing bypasses draft/publish. The first materialized draft copies today's branding settings into `theme`, so nothing changes until the merchant edits.
 

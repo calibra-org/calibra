@@ -1,8 +1,8 @@
 "use client";
 
-import { Briefcase, ChevronDown, House, MapPin, UserRound } from "lucide-react";
+import { Briefcase, House, MapPin, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { type ComponentProps, type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 
 import {
     type AddressDraft,
@@ -21,7 +21,8 @@ import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { Checkbox } from "../ui/controls";
 import { Field, Input, Textarea } from "../ui/field";
-import { chipClasses, fieldClasses } from "../ui/styles";
+import { SearchSelect } from "../ui/search-select";
+import { chipClasses } from "../ui/styles";
 
 const LABEL_ICONS: Record<AddressLabelKind, typeof House> = { home: House, work: Briefcase, other: MapPin };
 
@@ -31,25 +32,6 @@ const LABEL_ICONS: Record<AddressLabelKind, typeof House> = { home: House, work:
  */
 const SUBHEAD_CLASS = "float-start mb-3 flex w-full items-center gap-2 text-body font-bold text-foreground";
 const SUBHEAD_ICON_CLASS = "size-4.5 shrink-0 text-muted-foreground";
-
-/** A native select styled as a bazaar field: the platform picker is the best long-list UI on phones. */
-function NativeSelect({ invalid, className, children, ...rest }: { invalid?: boolean } & ComponentProps<"select">) {
-    return (
-        <span className="relative block">
-            <select
-                aria-invalid={invalid || undefined}
-                className={fieldClasses({ invalid, className: cn("h-11 appearance-none pe-9", className) })}
-                {...rest}
-            >
-                {children}
-            </select>
-            <ChevronDown
-                aria-hidden="true"
-                className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-        </span>
-    );
-}
 
 /**
  * The bazaar smart address form's fields, controlled by the parent. Same rules as the default
@@ -121,6 +103,13 @@ export function AddressFields({
         "aria-describedby": error(field) ? `${id(field)}-message` : undefined,
         onBlur: () => onBlurField?.(field),
     });
+    /** A picker is checked once its list has closed: opening it moves the focus, which is not leaving the field. */
+    const picker = (field: AddressField) => ({
+        invalid: error(field) !== null,
+        describedBy: error(field) ? `${id(field)}-message` : undefined,
+        onClosed: () => onBlurField?.(field),
+    });
+    const cityPrompt = value.regionId === null ? t("provinceFirst") : cities.length === 0 ? tc("loading") : t("chooseCity");
     const optional = tc("optional");
 
     const addressFields = (
@@ -173,55 +162,38 @@ export function AddressFields({
 
             <div className={cn("grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4 sm:gap-x-4", showLabel && "mt-5")}>
                 <Field label={t("province")} htmlFor={id("regionId")} error={error("regionId")} className="col-span-2">
-                    <NativeSelect
+                    <SearchSelect
                         id={id("regionId")}
-                        value={value.regionId ?? ""}
-                        autoComplete="address-level1"
-                        aria-required
-                        onChange={(event) => {
-                            const regionId = Number(event.target.value) || null;
-                            onChange({ ...value, regionId, cityId: null, city: "" });
+                        value={value.regionId === null ? null : String(value.regionId)}
+                        placeholder={t("chooseProvince")}
+                        options={regions.map((region) => ({ value: String(region.id), label: region.name ?? "" }))}
+                        onValueChange={(next) => {
+                            const regionId = Number(next) || null;
+                            if (regionId !== value.regionId) onChange({ ...value, regionId, cityId: null, city: "" });
                         }}
-                        {...aria("regionId")}
-                    >
-                        <option value="">{t("chooseProvince")}</option>
-                        {regions.map((region) => (
-                            <option key={region.id} value={region.id}>
-                                {region.name}
-                            </option>
-                        ))}
-                    </NativeSelect>
+                        {...picker("regionId")}
+                    />
                 </Field>
                 <Field label={t("city")} htmlFor={id("city")} error={error("city")} className="col-span-2">
-                    {value.regionId && (cities.length > 0 || loading) ? (
-                        <NativeSelect
+                    {value.regionId === null || cities.length > 0 || loading ? (
+                        <SearchSelect
                             id={id("city")}
-                            value={value.cityId ?? ""}
-                            disabled={loading && cities.length === 0}
-                            autoComplete="address-level2"
-                            aria-required
-                            onChange={(event) => {
-                                const cityId = Number(event.target.value) || null;
-                                const name = cities.find((city) => city.id === cityId)?.name ?? "";
-                                onChange({ ...value, cityId, city: name });
+                            value={value.cityId === null ? null : String(value.cityId)}
+                            disabled={cities.length === 0}
+                            placeholder={cityPrompt}
+                            options={cities.map((city) => ({ value: String(city.id), label: city.name ?? "" }))}
+                            onValueChange={(next) => {
+                                const city = cities.find((entry) => String(entry.id) === next);
+                                onChange({ ...value, cityId: city?.id ?? null, city: city?.name ?? "" });
                             }}
-                            {...aria("city")}
-                        >
-                            <option value="">{loading && cities.length === 0 ? tc("loading") : t("chooseCity")}</option>
-                            {cities.map((city) => (
-                                <option key={city.id} value={city.id}>
-                                    {city.name}
-                                </option>
-                            ))}
-                        </NativeSelect>
+                            {...picker("city")}
+                        />
                     ) : (
                         <Input
                             id={id("city")}
                             enterKeyHint="next"
                             maxLength={120}
                             autoComplete="address-level2"
-                            disabled={!value.regionId}
-                            placeholder={value.regionId ? undefined : t("provinceFirst")}
                             value={value.city}
                             onChange={(event) => onChange({ ...value, city: event.target.value, cityId: null })}
                             {...aria("city")}

@@ -5,7 +5,11 @@ import { Check, ChevronDown } from "lucide-react";
 
 import { cn } from "#/templates/bazaar/lib/cn";
 
+import { SearchSelect } from "./search-select";
 import { fieldClasses } from "./styles";
+
+/** From this many options a select gets a search box: more than a phone shows without scrolling. */
+const SEARCHABLE_FROM = 9;
 
 export interface SelectOption {
     value: string;
@@ -13,12 +17,36 @@ export interface SelectOption {
     disabled?: boolean;
 }
 
+export interface SelectProps {
+    id?: string;
+    name?: string;
+    value: string | null;
+    onValueChange: (value: string | null) => void;
+    options: SelectOption[];
+    /** Shown while nothing is picked; also the title of the phone sheet. */
+    placeholder?: string;
+    disabled?: boolean;
+    invalid?: boolean;
+    /** The id of the field's error or hint. */
+    describedBy?: string;
+    /** The list has closed, with a pick or without one: where a form validates the field. */
+    onClosed?: () => void;
+    /** Overrides the automatic search box (on from nine options). */
+    searchable?: boolean;
+    className?: string;
+}
+
 /**
- * A single-choice select on Base UI Select (listbox semantics, typeahead, keyboard). Styled like the
- * other fields (44px). `null` value shows `placeholder`. Pair it with `<Field>` for a label; pass the
- * field's id as `id` so the label points at the trigger.
+ * The one single-choice select of the template (44px, styled like the other fields); never a native
+ * `<select>`. A short list opens as a listbox; a long one (nine options and up) gets a search box,
+ * in a popover under the field on desktop and in a tall bottom sheet on phones. Pair it with
+ * `<Field>` and pass the field's id as `id`. `null` shows `placeholder`.
  */
-export function Select({
+export function Select({ searchable, ...props }: SelectProps) {
+    return (searchable ?? props.options.length >= SEARCHABLE_FROM) ? <SearchSelect {...props} /> : <ListSelect {...props} />;
+}
+
+function ListSelect({
     id,
     name,
     value,
@@ -27,18 +55,10 @@ export function Select({
     placeholder,
     disabled,
     invalid,
+    describedBy,
+    onClosed,
     className,
-}: {
-    id?: string;
-    name?: string;
-    value: string | null;
-    onValueChange: (value: string | null) => void;
-    options: SelectOption[];
-    placeholder?: string;
-    disabled?: boolean;
-    invalid?: boolean;
-    className?: string;
-}) {
+}: Omit<SelectProps, "searchable">) {
     const selected = options.find((option) => option.value === value);
     return (
         <BaseSelect.Root
@@ -46,9 +66,13 @@ export function Select({
             value={value}
             onValueChange={(next) => onValueChange((next as string | null) ?? null)}
             disabled={disabled}
+            onOpenChangeComplete={(open) => {
+                if (!open) onClosed?.();
+            }}
         >
             <BaseSelect.Trigger
                 id={id}
+                aria-describedby={describedBy}
                 aria-invalid={invalid || undefined}
                 className={fieldClasses({
                     invalid,
