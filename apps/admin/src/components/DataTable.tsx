@@ -17,6 +17,7 @@ import {
 import { Spinner } from "#/components/ui/spinner";
 import { TableHead, tableSortGlyphClass } from "#/components/ui/table";
 import { ArrowDown, ArrowUp } from "#/icons";
+import { isRowControlClick } from "#/lib/row-click";
 import { cn } from "#/lib/utils";
 
 interface Column<T> {
@@ -98,18 +99,6 @@ interface DataTableProps<T> {
      * header stays plain text: it says how the list is ordered, it is not a button.
      */
     sort?: { column: string; direction: "asc" | "desc" } | undefined;
-}
-
-/**
- * Clicks on these never open the row: they are controls of their own. A list cell's hover-card
- * trigger (`data-slot="chip-list"`) is a keyboard button, but a mouse click on it still opens the row.
- */
-const ROW_CONTROL =
-    'a, button, input, select, textarea, label, [role="switch"], [role="checkbox"], [role="button"]:not([data-slot="chip-list"]), [role="menuitem"], [data-sortable-handle], [data-no-row-open]';
-
-/** A click that landed on a control inside the row, which must do its own thing instead of opening the row. */
-export function isRowControlClick(target: EventTarget | null): boolean {
-    return target instanceof Element && target.closest(ROW_CONTROL) !== null;
 }
 
 /** Height of the header band (`h-10`; its rule is painted inside it): the page floor's estimate until a full page is measured. */

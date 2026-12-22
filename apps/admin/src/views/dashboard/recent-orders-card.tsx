@@ -3,7 +3,6 @@
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 
-import { isRowControlClick } from "#/components/DataTable";
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
@@ -12,6 +11,7 @@ import { formatDate, formatMoney, formatOrderNumber } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { useRecentOrders } from "#/lib/queries/dashboard";
 import { routes } from "#/lib/routes";
+import { isRowControlClick } from "#/lib/row-click";
 import type { AdminOrder } from "#/lib/types";
 
 import { DashboardCard, WidgetEmpty, WidgetError } from "./dashboard-card";
