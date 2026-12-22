@@ -630,6 +630,14 @@ export class PaymentService {
                 transactionId: attempt.gatewayTransactionId ?? "",
             });
         }
+        if (attempt.status === PaymentAttemptStatus.Failed || attempt.status === PaymentAttemptStatus.Cancelled) {
+            await emitter.emit("payment:failed", {
+                order,
+                attemptId: Number(attempt.id),
+                gatewayCode,
+                reason: attempt.errorCode,
+            });
+        }
     }
 
     /**
@@ -738,5 +746,7 @@ export const paymentService = new PaymentService();
 declare module "@adonisjs/core/types" {
     interface EventsList {
         "payment:verified": { orderId: number; attemptId: number; transactionId: string };
+        /** A started payment ended without money. May repeat for one attempt; never sent for an `init` failure. */
+        "payment:failed": { order: Order; attemptId: number; gatewayCode: string; reason: string | null };
     }
 }

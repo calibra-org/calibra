@@ -65,7 +65,7 @@ export async function markSalesInvoicePaid(orderId: number): Promise<boolean> {
         const payload =
             type === "converted"
                 ? { proforma_number: Number(invoice.proformaNumber), invoice_number: Number(invoice.invoiceNumber) }
-                : { order_id: orderId, amount: Number(order.grandTotal), gateway: order.paymentMethodCodeSnapshot };
+                : { order_id: orderId, amount: Number(order.grandTotal), gateway_code: order.paymentMethodCodeSnapshot };
         await writeEvent(invoice, type, SYSTEM_WRITER, payload, trx);
     }
     await recordAudit({

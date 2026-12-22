@@ -4,7 +4,9 @@ description: >
     `has_snapshot` says it exists and `GET …/versions/{version}` reads it. `sent`, `resent` and
     `renewed` carry `sms`, what really happened to the link SMS (`queued`, `suppressed`, `unavailable`,
     `not_requested`, `no_recipient`), and `recipient`, the masked number it went to (`null` when none
-    did). An AI app reads neither `recipient` nor a cancel `reason`.
+    did). `pay_started` and `pay_failed` carry `attempt_id` and `gateway_code`, and `pay_failed` the
+    `reason` code, once per attempt whether it could not start or ended unpaid at the bank. An AI app
+    reads neither `recipient` nor a cancel `reason`.
 type: object
 required: [id, type, version, actor, payload, has_snapshot, occurred_at]
 properties:

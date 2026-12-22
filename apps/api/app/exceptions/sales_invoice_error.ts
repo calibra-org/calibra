@@ -30,6 +30,8 @@ export const SALES_INVOICE_ERROR_STATUS = {
     E_SALES_INVOICE_VARIATION_REQUIRED: 422,
     /** `customer_id` names no live customer of this shop. */
     E_SALES_INVOICE_CUSTOMER_NOT_FOUND: 422,
+    /** `address.region_id` names no region of the address's country. */
+    E_SALES_INVOICE_REGION_NOT_FOUND: 422,
     /** The stored link no longer decrypts (a rotated `APP_KEY`): make a new link. */
     E_SALES_INVOICE_LINK_UNAVAILABLE: 409,
     /** An invoice setting of the wrong shape (`field` names it). */

@@ -7,16 +7,26 @@ interface SentDocument {
     invoiceId: number;
     token: string;
     gatewayId: number;
-    product: { id: number; name: string; stockBefore: number | null };
+    regionId: number | null;
+    products: SimulatedProduct[];
+}
+
+/** A catalog row of the document and its stock before the sale (`null`: not counted). */
+interface SimulatedProduct {
+    id: number;
+    variationId: number | null;
+    name: string;
+    stockBefore: number | null;
 }
 
 /**
  * Dev tool: sell by phone against a RUNNING API, end to end through the mock PSP. It makes a proforma
- * with one catalog row and one custom row, sends it (no SMS), opens its link as the customer, starts
- * the payment with an `Idempotency-Key`, and prints the mock payment page. With `--outcome` it clicks
+ * that uses every part of the money (a simple product at its default price, a variation when the shop
+ * has one, a custom row, row and document discounts, VAT on top, shipping), sends it (no SMS), opens
+ * its link as the customer, types the delivery address there, starts the payment with an `Idempotency-Key`, and prints the mock payment page. With `--outcome` it clicks
  * that page headlessly and follows the callback back to the document (`bank_timeout` and
- * `success_delayed` settle through reconcile). Finally it reports the document, its history, the order,
- * the payment attempts and the stock.
+ * `success_delayed` settle through reconcile). Finally it reports the document, its history, the order
+ * with its address and total beside the document's, the payment attempts and the stock.
  *
  *   node ace sales-invoices:simulate --tenant=aurora                    # prints the page URL, waits for you
  *   node ace sales-invoices:simulate --tenant=aurora --outcome=success
@@ -103,6 +113,17 @@ export default class SalesInvoicesSimulate extends BaseCommand {
         const opened = (await call("GET", path)) as { data: { version: number; state: string } };
         await call("POST", `${path}/view`, { version: opened.data.version });
         this.logger.info(`customer opened the link: state=${opened.data.state} version=${opened.data.version}`);
+        await call("POST", `${path}/address`, {
+            first_name: "شبیه‌ساز",
+            last_name: "فاکتور",
+            phone: "09121234567",
+            region_id: sent.regionId,
+            city: "تهران",
+            address_line_1: "خیابان ولیعصر، کوچهٔ لاله",
+            plaque: "۱۲",
+            postcode: "1234567890",
+        });
+        this.logger.info("customer typed the delivery address");
         const paid = (await call("POST", `${path}/pay`, {
             payment_gateway_id: sent.gatewayId,
             expected_version: opened.data.version,
@@ -117,7 +138,7 @@ export default class SalesInvoicesSimulate extends BaseCommand {
         await this.report(tenantId, sent);
     }
 
-    /** A proforma with a product row and a custom row, sent by the shop's first member. */
+    /** A proforma with every kind of row, discount, VAT and shipping, sent by the shop's first member. */
     private async sendDocument(tenantId: number): Promise<SentDocument | null> {
         const { forEachTenant } = await import("#services/tenant_runner");
         const { currentTrx } = await import("#services/tenant_context");
@@ -140,24 +161,40 @@ export default class SalesInvoicesSimulate extends BaseCommand {
             }
             const member = await User.query().whereIn("role", ["owner", "admin", "staff"]).whereNull("deleted_at").first();
             if (!member) return this.fail("This tenant has no member to send the document.");
-            const product = await currentTrx()
-                .from("products as p")
-                .innerJoin("inventory_items as i", (join) => join.on("i.product_id", "p.id").andOnNull("i.variation_id"))
-                .leftJoin("product_translations as t", (join) => join.on("t.product_id", "p.id").andOnVal("t.locale", "fa"))
-                .where("p.type", "simple")
-                .where("p.status", "publish")
-                .whereNull("p.deleted_at")
-                .where("i.stock_status", "instock")
-                .where((q) => q.where("i.manage_stock", false).orWhere("i.stock_quantity", ">", 3))
-                .whereNotNull("p.regular_price")
-                .orderBy("i.manage_stock", "desc")
-                .orderBy("p.id", "asc")
-                .select("p.id", "p.regular_price", "p.sale_price", "t.name", "i.stock_quantity", "i.manage_stock")
+            /** Published, priced rows on the shelf: of simple products, or of the variations of variable ones. */
+            const onShelf = (variable: boolean) => {
+                const query = currentTrx()
+                    .from("inventory_items as i")
+                    .innerJoin("products as p", "p.id", "i.product_id")
+                    .leftJoin("product_translations as t", (join) => join.on("t.product_id", "p.id").andOnVal("t.locale", "fa"))
+                    .where("p.type", variable ? "variable" : "simple")
+                    .where("p.status", "publish")
+                    .whereNull("p.deleted_at")
+                    .where("i.stock_status", "instock")
+                    .where((q) => q.where("i.manage_stock", false).orWhere("i.stock_quantity", ">", 3))
+                    .orderBy("i.manage_stock", "desc")
+                    .orderBy("i.id", "asc")
+                    .select("p.id", "i.variation_id", "t.name", "i.stock_quantity", "i.manage_stock");
+                if (!variable) return query.whereNull("i.variation_id").where("p.regular_price", ">", 0).first();
+                return query
+                    .innerJoin("product_variations as v", "v.id", "i.variation_id")
+                    .where("v.status", "active")
+                    .whereNull("v.deleted_at")
+                    .where("v.regular_price", ">", 0)
+                    .first();
+            };
+            const simple = await onShelf(false);
+            if (!simple) return this.fail("No in-stock simple products in this tenant. Seed a catalog first.");
+            const variation = await onShelf(true);
+            if (!variation) this.logger.warning("No in-stock variation in this tenant: the document has no variation row.");
+            const region = await currentTrx()
+                .from("regions")
+                .where("country_code", "IR")
+                .whereNull("parent_id")
+                .orderBy("id")
+                .select("id")
                 .first();
-            if (!product) return this.fail("No in-stock simple products in this tenant. Seed a catalog first.");
 
-            /** Seeded catalogs have prices between two Tomans, which a document does not take. */
-            const price = Math.ceil(Number(product.sale_price ?? product.regular_price) / 10) * 10;
             const ctx = {
                 auth: { user: member },
                 i18n: { locale: "fa" },
@@ -169,20 +206,41 @@ export default class SalesInvoicesSimulate extends BaseCommand {
                 kind: "proforma",
                 buyer: { first_name: "شبیه‌ساز", last_name: "فاکتور", phone: "09121234567" },
                 lines: [
-                    { kind: "product", product_id: Number(product.id), quantity_milli: 1000, unit_price: price },
+                    {
+                        kind: "product",
+                        product_id: Number(simple.id),
+                        quantity_milli: 2000,
+                        discount: { kind: "percent", value: 1000 },
+                    },
+                    ...(variation
+                        ? [
+                              {
+                                  kind: "product" as const,
+                                  product_id: Number(variation.id),
+                                  variation_id: Number(variation.variation_id),
+                                  quantity_milli: 1000,
+                              },
+                          ]
+                        : []),
                     { kind: "custom", name: "نصب و راه‌اندازی", unit: "ساعت", quantity_milli: 1500, unit_price: 200_000 },
                 ],
+                discount: { kind: "percent", value: 500 },
+                tax_enabled: true,
+                prices_include_tax: false,
+                shipping: { mode: "amount", title: "پیک", amount: 400_000 },
             });
             const { link } = await sendSalesInvoice(ctx, Number(invoice.id), { sms: false, save_buyer_profile: false });
             sent = {
                 invoiceId: Number(invoice.id),
                 token: link!.url.split("/i/")[1]!,
                 gatewayId: Number(gateway.id),
-                product: {
-                    id: Number(product.id),
-                    name: product.name ?? `#${product.id}`,
-                    stockBefore: product.manage_stock ? Number(product.stock_quantity) : null,
-                },
+                regionId: region ? Number(region.id) : null,
+                products: [simple, variation].filter(Boolean).map((row) => ({
+                    id: Number(row.id),
+                    variationId: row.variation_id === null ? null : Number(row.variation_id),
+                    name: row.name ?? `#${row.id}`,
+                    stockBefore: row.manage_stock ? Number(row.stock_quantity) : null,
+                })),
             };
             this.logger.info(`sent proforma ${invoice.proformaNumber} for ${Number(invoice.grandTotal)} IRR: ${link!.url}`);
         }, tenantId);
@@ -263,6 +321,29 @@ export default class SalesInvoicesSimulate extends BaseCommand {
                     `order #${order.orderNumber}: status=${order.status} grand_total=${order.grandTotal} IRR ` +
                         `transaction_id=${order.transactionId ?? "-"}`,
                 );
+                if (Number(order.grandTotal) !== Number(invoice.grandTotal)) {
+                    this.fail("The order's total is not the document's.");
+                }
+                const address = await currentTrx()
+                    .from("order_addresses as a")
+                    .leftJoin("region_translations as r", (join) =>
+                        join.on("r.region_id", "a.region_id").andOnVal("r.locale", "fa"),
+                    )
+                    .where("a.order_id", Number(order.id))
+                    .where("a.kind", "shipping")
+                    .select(
+                        "a.first_name",
+                        "a.last_name",
+                        "r.name as region",
+                        "a.city",
+                        "a.address_line_1",
+                        "a.plaque",
+                        "a.postcode",
+                    )
+                    .first();
+                const parts = address ? Object.values(address).filter(Boolean).join("، ") : "missing";
+                this.logger.info(`  ships to: ${parts}`);
+                if (!address) this.fail("The order has no delivery address.");
                 for (const attempt of await PaymentAttempt.query().where("order_id", Number(order.id)).orderBy("id", "asc")) {
                     this.logger.info(
                         `  attempt #${attempt.id}: ${attempt.status} gateway=${attempt.gatewayCodeSnapshot} ` +
@@ -270,13 +351,14 @@ export default class SalesInvoicesSimulate extends BaseCommand {
                     );
                 }
             }
-            const stock = await currentTrx()
-                .from("inventory_items")
-                .where("product_id", sent.product.id)
-                .whereNull("variation_id")
-                .first();
-            const now = stock?.manage_stock ? Number(stock.stock_quantity) : null;
-            this.logger.info(`  stock ${sent.product.name}: ${sent.product.stockBefore ?? "∞"} → ${now ?? "∞"}`);
+            for (const product of sent.products) {
+                const query = currentTrx().from("inventory_items").where("product_id", product.id);
+                if (product.variationId === null) query.whereNull("variation_id");
+                else query.where("variation_id", product.variationId);
+                const stock = await query.first();
+                const now = stock?.manage_stock ? Number(stock.stock_quantity) : null;
+                this.logger.info(`  stock ${product.name}: ${product.stockBefore ?? "∞"} → ${now ?? "∞"}`);
+            }
         }, tenantId);
     }
 }

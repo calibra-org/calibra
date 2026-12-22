@@ -300,8 +300,8 @@ async function writeAddresses(
     trx: TransactionClientContract,
 ): Promise<void> {
     const place = (source: SalesInvoiceAddress | null) => ({
-        addressLine1: source?.address_line_1 ?? "",
-        addressLine2: source?.address_line_2 ?? null,
+        addressLine1: clip(source?.address_line_1 ?? "", 255),
+        addressLine2: source?.address_line_2 ? clip(source.address_line_2, 255) : null,
         city: clip(source?.city ?? "", 120),
         regionId: source?.region_id ?? null,
         regionText: source?.region_text ?? null,

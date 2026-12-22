@@ -105,7 +105,7 @@ export default class AdminSettingsGeneralController {
         return regions.map((region) => {
             const fa = region.translations.find((t) => t.locale === "fa")?.name ?? region.code;
             const en = region.translations.find((t) => t.locale === "en")?.name ?? region.code;
-            return { code: region.code, nameFa: fa, nameEn: en };
+            return { id: Number(region.id), code: region.code, nameFa: fa, nameEn: en };
         });
     }
 

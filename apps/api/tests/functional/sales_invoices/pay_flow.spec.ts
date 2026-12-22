@@ -6,9 +6,12 @@ import { test } from "@japa/runner";
 import Order from "#models/order";
 import PaymentGateway from "#models/payment_gateway";
 import type User from "#models/user";
+import { recordFailedSalesInvoicePayment } from "#services/sales_invoices/failed_payment";
+import { forEachTenant } from "#services/tenant_runner";
 import { deliveries, resetMessaging, restoreMessagingDefaults, setTenantSetting } from "#tests/helpers/messaging";
 import { clickOutcome, configureMockGateway, followCallback, mockPayment, resetWithMockGateway } from "#tests/helpers/mock_psp";
 import {
+    createDraft,
     dataOf,
     errorOf,
     eventTypes,
@@ -22,6 +25,7 @@ import {
     stockOf,
     storedInvoice,
 } from "#tests/helpers/sales_invoices";
+import { TEST_TENANT_ID } from "#tests/helpers/tenant";
 
 /** The pay click to the settled sale, through the mock PSP (`docs/invoices.md` §4.4–4.7). */
 
@@ -31,6 +35,20 @@ async function setStock(productId: number, quantity: number): Promise<void> {
 
 async function orderOf(id: number): Promise<Order> {
     return Order.findOrFail(Number((await storedInvoice(id)).order_id));
+}
+
+/** The gateway reports the same failed attempt once more. */
+async function reportFailure(order: Order, attemptId: number): Promise<void> {
+    await forEachTenant(
+        () => recordFailedSalesInvoicePayment({ order, attemptId, gatewayCode: "mock", reason: "psp_failed" }),
+        TEST_TENANT_ID,
+    );
+}
+
+/** The payloads of the document's `type` events, oldest first. */
+async function payloadsOf(id: number, type: string): Promise<Array<Record<string, unknown>>> {
+    const rows = await db.from("sales_invoice_events").where({ invoice_id: id, type }).orderBy("id").select("payload");
+    return rows.map((row) => row.payload);
 }
 
 const attemptsOf = (orderId: number | bigint) => db.from("payment_attempts").where("order_id", Number(orderId)).orderBy("id");
@@ -110,6 +128,15 @@ test.group("Sales invoice payment", (group) => {
         const admin = dataOf<Record<string, any>>(detail.body());
         assert.equal(admin.source, "sales_invoice");
         assert.deepEqual(admin.sales_invoice, { id: doc.id, kind: "invoice", number: Number(row.invoice_number) });
+
+        const refunded = async () => {
+            const list = await client.get(SALES_INVOICES).loginAs(owner);
+            list.assertAgainstApiSpec();
+            return dataOf<Array<{ state: string; refunded: boolean }>>(list.body()).map((entry) => [entry.state, entry.refunded]);
+        };
+        assert.deepEqual(await refunded(), [["paid", false]]);
+        await db.from("orders").where("id", Number(order.id)).update({ status: "refunded" });
+        assert.deepEqual(await refunded(), [["paid", true]]);
         assert.isNotNull(await db.from("admin_audit_log").where("action", "sales_invoice.paid").first());
         for (const table of ["sales_invoice_events", "admin_audit_log", "admin_notifications"]) {
             assert.notInclude(JSON.stringify(await db.from(table)), token);
@@ -128,6 +155,15 @@ test.group("Sales invoice payment", (group) => {
         const seen = dataOf<Record<string, any>>((await client.get(publicPath(token))).body());
         assert.equal(seen.state, "open");
         assert.deepEqual(seen.last_payment, { status: "failed", reason: "psp_failed" });
+        const [attempt] = await attemptsOf(order.id);
+        const failure = { attempt_id: Number(attempt.id), gateway_code: "mock", reason: "psp_failed" };
+        assert.deepEqual(await payloadsOf(doc.id, "pay_failed"), [failure]);
+        assert.containsSubset((await payloadsOf(doc.id, "pay_started"))[0], {
+            attempt_id: Number(attempt.id),
+            gateway_code: "mock",
+        });
+        await reportFailure(order, Number(attempt.id));
+        assert.lengthOf(await payloadsOf(doc.id, "pay_failed"), 1, "once per attempt");
 
         const second = redirectOf((await pay(client, token, Number(gateway.id), { key: "tab-1" })).body());
         assert.notEqual(second, first);
@@ -135,6 +171,60 @@ test.group("Sales invoice payment", (group) => {
         assert.equal((await storedInvoice(doc.id)).status, "paid");
         assert.equal(Number((await storedInvoice(doc.id)).order_id), Number(order.id), "one order per document");
         assert.equal(await stockOf(productId), before - 2);
+        assert.deepEqual(await eventTypes(doc.id), [
+            "created",
+            "sent",
+            "pay_started",
+            "pay_failed",
+            "pay_started",
+            "paid",
+            "converted",
+        ]);
+    });
+
+    test("another customer picked between tries: the retried order is theirs", async ({ client, assert }) => {
+        const { owner, gateway, productId, doc, token } = await offer(client);
+        const before = await stockOf(productId);
+        const first = redirectOf((await pay(client, token, Number(gateway.id))).body());
+        await followCallback(client, (await clickOutcome(client, first, "cancel")).location!);
+        const order = await orderOf(doc.id);
+        assert.equal(Number(order.customerId), doc.customer_id);
+
+        const other = await createDraft(client, owner, { buyer: { phone: "09351112233" } });
+        const moved = await client
+            .put(`${SALES_INVOICES}/${doc.id}`)
+            .loginAs(owner)
+            .json({ expected_version: 1, customer_id: other.customer_id });
+        moved.assertStatus(200);
+        assert.equal(dataOf<InvoiceBody>(moved.body()).version, 1, "the content did not change");
+
+        const second = redirectOf((await pay(client, token, Number(gateway.id))).body());
+        await order.refresh();
+        assert.equal(Number(order.customerId), other.customer_id);
+        await followCallback(client, (await clickOutcome(client, second, "success")).location!);
+        assert.equal((await storedInvoice(doc.id)).status, "paid");
+        assert.equal(await stockOf(productId), before - 2);
+    });
+
+    test("an address stored longer than the order's column is cut, never a failed pay click", async ({ client, assert }) => {
+        const { gateway, doc, token } = await offer(client, {
+            shipping: { mode: "amount", amount: 100_000 },
+            address: { recipient_name: "علی رضایی", address_line_1: "خیابان بهار", city: "تهران" },
+        });
+        const { address } = await storedInvoice(doc.id);
+        const long = { ...address, address_line_1: "خ".repeat(400), address_line_2: "ک".repeat(400) };
+        await db
+            .from("sales_invoices")
+            .where("id", doc.id)
+            .update({ address: JSON.stringify(long) });
+        redirectOf((await pay(client, token, Number(gateway.id))).body());
+        const { id } = await orderOf(doc.id);
+        const stored = await db
+            .from("order_addresses")
+            .where({ order_id: Number(id), kind: "shipping" })
+            .firstOrFail();
+        assert.equal(stored.address_line_1, "خ".repeat(255));
+        assert.equal(stored.address_line_2, "ک".repeat(255));
     });
 
     test("a member cancelled or deleted the order: the same page pays through a new one", async ({ client, assert }) => {

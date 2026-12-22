@@ -94,6 +94,16 @@ async function nextAttemptKey(orderId: number, base: string): Promise<string> {
     return `${base}-${orderId}-${Number(used?.total ?? 0) + 1}`;
 }
 
+/** The attempt the engine stored under `key`; `null` when the gateway refused before there was one. */
+async function attemptId(orderId: number, key: string): Promise<number | null> {
+    const row = await currentTrx()
+        .from("payment_attempts")
+        .where({ order_id: orderId, idempotency_key: key })
+        .select("id")
+        .first();
+    return row ? Number(row.id) : null;
+}
+
 /** `POST /storefront/sales-invoices/{token}/pay`. */
 export async function paySalesInvoice(input: SalesInvoicePayInput): Promise<SalesInvoicePayOutcome> {
     const trx = currentTrx();
@@ -151,21 +161,24 @@ export async function paySalesInvoice(input: SalesInvoicePayInput): Promise<Sale
     invoice.orderVersion = invoice.version;
     invoice.payLockUntil = now.plus({ minutes: PAY_LOCK_MINUTES });
     await invoice.save();
+
+    const orderId = Number(order.id);
+    const key = await nextAttemptKey(orderId, keyBase);
+    const started = await startPayment(order, gateway, key);
+    const attempt = { attempt_id: await attemptId(orderId, key), gateway_code: gateway.code };
     await writeEvent(
         invoice,
         "pay_started",
         CUSTOMER_WRITER,
-        { gateway: gateway.code, amount: Number(invoice.grandTotal), order_id: Number(order.id) },
+        { ...attempt, amount: Number(invoice.grandTotal), order_id: orderId },
         trx,
     );
-
-    const started = await startPayment(order, gateway, await nextAttemptKey(Number(order.id), keyBase));
     if ("redirectUrl" in started) return { outcome: "redirect", redirect_url: started.redirectUrl };
 
     await orderStateMachine.transition(order, OrderStatus.Failed, { reason: "sales_invoice.init_failed", trx });
     invoice.payLockUntil = null;
     await invoice.save();
-    await writeEvent(invoice, "pay_failed", CUSTOMER_WRITER, { gateway: gateway.code, reason: started.reason }, trx);
+    await writeEvent(invoice, "pay_failed", CUSTOMER_WRITER, { ...attempt, reason: started.reason }, trx);
     return { outcome: "init_failed", reason: started.reason };
 }
 
@@ -190,7 +203,8 @@ async function linkedOrder(invoice: SalesInvoice): Promise<Order | null> {
 
 /**
  * The document's order, holding stock and ready to pay (§4.4 step 5). A first click builds it. A later
- * one reopens it, rebuilt first when the document has changed since (its old reservation is released
+ * one reopens it, rebuilt first when the document has changed since, or was moved to another customer,
+ * which makes no new version (its old reservation is released
  * through `failed`, because stock is released by the rows it was reserved for). An order a member
  * cancelled or deleted cannot be reopened, so the document gets a new one.
  */
@@ -215,7 +229,10 @@ async function prepareOrder(
         throw salesInvoiceError("E_SALES_INVOICE_NOT_PAYABLE");
     }
 
-    const stale = invoice.orderVersion !== invoice.version || Number(existing.grandTotal) !== Number(invoice.grandTotal);
+    const stale =
+        invoice.orderVersion !== invoice.version ||
+        Number(existing.grandTotal) !== Number(invoice.grandTotal) ||
+        Number(existing.customerId) !== Number(invoice.customerId);
     if (stale) {
         if (existing.status === OrderStatus.Pending) await move(existing, OrderStatus.Failed, "sales_invoice.rebuild");
         await buildSalesInvoiceOrder(invoice, lines, gateway, trx, existing);

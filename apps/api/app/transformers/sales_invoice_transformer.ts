@@ -1,5 +1,6 @@
 import { BaseTransformer } from "@adonisjs/core/transformers";
 
+import { OrderStatus } from "#enums/order_status";
 import type SalesInvoice from "#models/sales_invoice";
 import type SalesInvoiceEvent from "#models/sales_invoice_event";
 import type SalesInvoiceLine from "#models/sales_invoice_line";
@@ -113,6 +114,7 @@ export default class SalesInvoiceTransformer extends BaseTransformer<SalesInvoic
                 extras.payment.settled,
             ),
             paying: extras.payment.paying,
+            refunded: invoice.status === "paid" && extras.payment.order?.status === OrderStatus.Refunded,
             proforma_number: idOrNull(invoice.proformaNumber),
             invoice_number: idOrNull(invoice.invoiceNumber),
             version: invoice.version,

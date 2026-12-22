@@ -88,8 +88,9 @@ properties:
                 type: array
                 items:
                     type: object
-                    required: [code, name]
+                    required: [id, code, name]
                     properties:
+                        id: { type: integer, description: The region an address points at (`region_id`). }
                         code: { type: string, examples: ["IR-24"] }
                         name:
                             $ref: "../../../common/components/schemas/LocalizedName.yaml"

@@ -8,6 +8,7 @@ import { CacheInvalidation } from "#services/cache_invalidation";
 import { orderNotifications } from "#services/messaging/order_notifications";
 import { notifyAdmins } from "#services/notifications/admin_notifier";
 import { orderCustomerLabels } from "#services/notifications/order_customer_label";
+import { recordFailedSalesInvoicePayment } from "#services/sales_invoices/failed_payment";
 import { SALES_INVOICE_ORDER_SOURCE } from "#services/sales_invoices/invoice_rules";
 import { settleSalesInvoice } from "#services/sales_invoices/mark_paid";
 
@@ -97,6 +98,8 @@ emitter.on("order:status_changed", async ({ order, from, to }) => {
     await orderNotifications.statusChanged(order, from, to);
     if (to === OrderStatus.Processing) await settleSalesInvoice(order);
 });
+/** A payment refused or cancelled at the bank goes into the history of its sales invoice (`docs/invoices.md` §2.1). */
+emitter.on("payment:failed", recordFailedSalesInvoicePayment);
 emitter.on("order:shipped", async ({ order, shipment }) => {
     await orderNotifications.shipped(order, shipment);
 });

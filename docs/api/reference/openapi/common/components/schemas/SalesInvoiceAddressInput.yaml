@@ -7,11 +7,11 @@ properties:
     recipient_name: { type: string, minLength: 1, maxLength: 120 }
     recipient_phone: { type: [string, "null"], maxLength: 32 }
     country: { type: string, minLength: 2, maxLength: 2 }
-    region_id: { type: [integer, "null"], minimum: 1 }
+    region_id: { type: [integer, "null"], minimum: 1, description: "A region of `country` (422 `E_SALES_INVOICE_REGION_NOT_FOUND` otherwise)." }
     region_text: { type: [string, "null"], maxLength: 120 }
     city: { type: [string, "null"], maxLength: 120 }
-    address_line_1: { type: string, minLength: 1, maxLength: 500 }
-    address_line_2: { type: [string, "null"], maxLength: 500 }
+    address_line_1: { type: string, minLength: 1, maxLength: 255 }
+    address_line_2: { type: [string, "null"], maxLength: 255 }
     postcode: { type: [string, "null"], maxLength: 20 }
     plaque: { type: [string, "null"], maxLength: 20 }
     unit: { type: [string, "null"], maxLength: 20 }

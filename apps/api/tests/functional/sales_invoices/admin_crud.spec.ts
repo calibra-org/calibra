@@ -2,9 +2,11 @@ import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 import { randomUUID } from "node:crypto";
 
+import ProductVariationAttribute from "#models/product_variation_attribute";
 import { createShopper } from "#tests/helpers/account";
 import { createTaxableProduct, createVariation } from "#tests/helpers/cart";
 import { createMember } from "#tests/helpers/members";
+import { iranRegionId } from "#tests/helpers/orders";
 import {
     createDraft,
     dataOf,
@@ -13,7 +15,11 @@ import {
     markOpen,
     resetSalesInvoices,
     SALES_INVOICES,
+    sendDocument,
+    storedInvoice,
 } from "#tests/helpers/sales_invoices";
+
+import { createAttributeWithTerm } from "../catalog/helpers.js";
 
 /**
  * The admin sales-invoice writes (`docs/invoices.md` §2.2, §2.4, §5.1): create with catalog defaults
@@ -129,6 +135,92 @@ test.group("Admin sales invoices / writes", (group) => {
 
         const fraction = await send([{ kind: "custom", name: "پارچه", quantity_milli: 1500, unit_price: 100_000 }]);
         fraction.assertStatus(201);
+    });
+
+    test("a variation row is named by its product alone, and its terms sit beside the name", async ({ client, assert }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const product = await createTaxableProduct({ regularPrice: 1_000_000, type: "variable" });
+        const variation = await createVariation(product, 3_000_000);
+        const { attribute, term } = await createAttributeWithTerm({
+            code: `color_${Date.now()}`,
+            attrFa: "رنگ",
+            attrEn: "Color",
+            term: { fa: "مشکی", en: "Black", slug: "black" },
+        });
+        await ProductVariationAttribute.create({ variationId: variation.id, attributeId: attribute.id, termId: term.id });
+        const { name } = await db
+            .from("product_translations")
+            .where({ product_id: Number(product.id), locale: "fa" })
+            .firstOrFail();
+
+        const doc = await createDraft(client, owner, {
+            lines: [
+                { kind: "product", product_id: Number(product.id), variation_id: Number(variation.id), quantity_milli: 1000 },
+            ],
+        });
+        const [line] = doc.lines;
+        assert.equal(line!.name, name);
+        assert.deepEqual(line!.variant_terms, [{ attribute: "رنگ", term: "مشکی" }]);
+    });
+
+    test("a catalog price between two Tomans starts the row at the nearest one, without a price warning", async ({
+        client,
+        assert,
+    }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const product = await createTaxableProduct({ regularPrice: 1_234_567 });
+        const lines = [{ kind: "product", product_id: Number(product.id), quantity_milli: 1000 }];
+        const doc = await createDraft(client, owner, { lines });
+        assert.equal(doc.lines[0]!.unit_price, 1_234_570);
+        assert.equal(doc.lines[0]!.catalog_price, 1_234_567);
+
+        const codes = async (price: number) => {
+            await db.from("products").where("id", Number(product.id)).update({ regular_price: price });
+            const show = await client.get(`${SALES_INVOICES}/${doc.id}`).loginAs(owner);
+            return dataOf<InvoiceBody>(show.body()).warnings.map((warning) => warning.code);
+        };
+        assert.notInclude(await codes(1_234_567), "price_changed");
+        assert.notInclude(await codes(1_234_570), "price_changed");
+        assert.include(await codes(1_300_000), "price_changed");
+
+        const typed = await client
+            .post(SALES_INVOICES)
+            .loginAs(owner)
+            .json({ client_ref: randomUUID(), kind: "proforma", lines: [{ ...lines[0], unit_price: 1_234_567 }] });
+        typed.assertStatus(422);
+        assert.equal(errorOf(typed.body()).code, "E_SALES_INVOICE_AMOUNT_STEP", "a typed price is never rounded");
+    });
+
+    test("refuses an address its order could not hold: a line above 255 characters, an unknown region", async ({
+        client,
+        assert,
+    }) => {
+        const owner = await createMember({ email: "owner@invoices.test" });
+        const send = (address: Record<string, unknown>) =>
+            client
+                .post(SALES_INVOICES)
+                .loginAs(owner)
+                .json({
+                    client_ref: randomUUID(),
+                    kind: "proforma",
+                    lines: [],
+                    shipping: { mode: "amount", amount: 100_000 },
+                    address: { recipient_name: "علی", address_line_1: "خیابان بهار", ...address },
+                });
+        for (const field of ["address_line_1", "address_line_2"]) {
+            (await send({ [field]: "خ".repeat(256) })).assertStatus(422);
+            (await send({ [field]: "خ".repeat(255) })).assertStatus(201);
+        }
+        const region_id = await iranRegionId();
+        (await send({ region_id })).assertStatus(201);
+        for (const wrong of [{ region_id: 999_999 }, { region_id, country: "TR" }]) {
+            const res = await send(wrong);
+            res.assertStatus(422);
+            assert.deepInclude(errorOf(res.body()), {
+                code: "E_SALES_INVOICE_REGION_NOT_FOUND",
+                field: "address.region_id",
+            });
+        }
     });
 
     test("draft saves overwrite in place; a same-content save is a no-op; a kind switch numbers the proforma", async ({
@@ -274,6 +366,15 @@ test.group("Admin sales invoices / writes", (group) => {
         assert.notEqual(body.proforma_number, sent.proforma_number);
         const event = await db.from("sales_invoice_events").where({ invoice_id: body.id, type: "duplicated_from" }).first();
         assert.equal(event.payload.source_id, sent.id);
+
+        await db.from("customers").where("id", sent.customer_id!).update({ deleted_at: new Date() });
+        const orphan = await client.post(`${SALES_INVOICES}/${sent.id}/duplicate`).loginAs(owner);
+        orphan.assertStatus(201);
+        assert.isNull(dataOf<InvoiceBody>(orphan.body()).customer_id, "a deleted customer is not carried over");
+        await sendDocument(client, owner, dataOf<InvoiceBody>(orphan.body()).id);
+        const resolved = await storedInvoice(dataOf<InvoiceBody>(orphan.body()).id);
+        assert.isNotNull(resolved.customer_id);
+        assert.notEqual(Number(resolved.customer_id), sent.customer_id);
     });
 
     test("show answers warnings and the link state; events hide the snapshot and name the actor", async ({ client, assert }) => {

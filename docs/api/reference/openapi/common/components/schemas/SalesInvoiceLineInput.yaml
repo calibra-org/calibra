@@ -1,8 +1,9 @@
 title: SalesInvoiceLineInput
 description: >
     One row a write sets. A new `product` row names `product_id` (and `variation_id` for a variable
-    product, else 422 `E_SALES_INVOICE_VARIATION_REQUIRED`); its name, SKU and unit price default from
-    the catalog. A row that sends the `id` of a stored product row of the same product keeps that row's
+    product, else 422 `E_SALES_INVOICE_VARIATION_REQUIRED`); its name (the product's, without the
+    variation terms, which show beside it), SKU and unit price (in whole Toman) default from the
+    catalog. A row that sends the `id` of a stored product row of the same product keeps that row's
     catalog snapshot, so a row whose product was deleted can still be saved. A `custom` row needs a
     `name`. Ranges and the 10-Rial step are checked by `@raayti/invoicing` (422 `E_SALES_INVOICE_*` with
     `field`, `line`, `min`, `max`).

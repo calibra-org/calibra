@@ -1,6 +1,6 @@
 import type { HttpContext } from "@adonisjs/core/http";
 import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
-import { type InvoiceComputation, computeInvoice, validateInvoiceInput } from "@raayti/invoicing";
+import { type InvoiceComputation, computeInvoice, validateInvoiceInput, wholeTomanPrice } from "@raayti/invoicing";
 import { DateTime } from "luxon";
 import { randomUUID } from "node:crypto";
 
@@ -9,6 +9,7 @@ import { invoiceIssuesError, salesInvoiceError } from "#exceptions/sales_invoice
 import Customer from "#models/customer";
 import Product from "#models/product";
 import ProductVariation from "#models/product_variation";
+import Region from "#models/region";
 import SalesInvoice, { type SalesInvoiceAddress, type SalesInvoiceBuyer } from "#models/sales_invoice";
 import SalesInvoiceEvent from "#models/sales_invoice_event";
 import SalesInvoiceLine from "#models/sales_invoice_line";
@@ -18,7 +19,7 @@ import { grantOf, refuseChangeForGrant } from "#services/ai/field_refusals";
 import type { McpRequestContext } from "#services/ai/grant_types";
 import { preloadDeals } from "#services/merchandising/deal_rules";
 import { toLatinDigits } from "#services/messaging/phone";
-import { resolveVariantTerms, variantLabel, withVariantTerms } from "#services/order_variant_terms";
+import { resolveVariantTerms, withVariantTerms } from "#services/order_variant_terms";
 import { resolvePrice } from "#services/price_resolver";
 import { customerPhone, resolveSalesInvoiceCustomer } from "#services/sales_invoices/customers";
 import {
@@ -126,18 +127,27 @@ function prepareBuyer(input: SalesInvoiceWritePayload["buyer"], base: SalesInvoi
     };
 }
 
-/** The member-entered delivery address of a write (`source: member`), else the stored one. */
-function prepareAddress(
+/**
+ * The member-entered delivery address of a write (`source: member`), else the stored one. Its region
+ * must exist in its country: the order written at the pay click references it, so an unknown one would
+ * only fail there, in front of the customer.
+ */
+async function prepareAddress(
     input: SalesInvoiceWritePayload["address"],
     base: SalesInvoiceAddress | null,
-): SalesInvoiceAddress | null {
+): Promise<SalesInvoiceAddress | null> {
     if (input === undefined) return base;
     if (input === null) return null;
+    const country = (input.country ?? "IR").toUpperCase();
+    const regionId = input.region_id ?? null;
+    if (regionId !== null && !(await Region.query().where("id", regionId).where("country_code", country).first())) {
+        throw salesInvoiceError("E_SALES_INVOICE_REGION_NOT_FOUND", { field: "address.region_id" });
+    }
     return {
         recipient_name: input.recipient_name,
         recipient_phone: clean(input.recipient_phone),
-        country: (input.country ?? "IR").toUpperCase(),
-        region_id: input.region_id ?? null,
+        country,
+        region_id: regionId,
         region_text: clean(input.region_text),
         city: clean(input.city),
         address_line_1: input.address_line_1,
@@ -190,7 +200,9 @@ function productName(product: Product, locale: string): string {
  * stays the price when it was added). A new product row is read from the catalog: an unknown or
  * trashed product, or a variation of another product, is 422 `E_SALES_INVOICE_PRODUCT_NOT_FOUND`;
  * a variable product needs its variation (`E_SALES_INVOICE_VARIATION_REQUIRED`). The name, SKU,
- * unit price and variation terms default from the catalog; every one of them stays editable.
+ * unit price and variation terms default from the catalog. The name is the product's alone, because
+ * every surface prints the variation terms beside it; the price is the catalog's in whole Toman, the
+ * step a document takes, while `catalogPrice` keeps the real one.
  */
 async function prepareLines(
     inputs: readonly SalesInvoiceLinePayload[],
@@ -275,19 +287,17 @@ async function prepareLines(
             throw salesInvoiceError("E_SALES_INVOICE_VARIATION_REQUIRED", { field: `lines.${index}.variation_id`, line: index });
         }
         const variantTerms = variation === null ? undefined : terms.get(Number(variation.id));
-        const label = variantLabel(variantTerms);
         const price = resolvePrice(product, variation).effectivePrice;
         const catalogPrice = price === null || price === undefined ? null : Number(price);
-        const baseName = productName(product, locale);
         return {
             ...common,
             kind: "product",
             productId: Number(product.id),
             variationId: variation === null ? null : Number(variation.id),
             variationIdSnapshot: variation === null ? null : Number(variation.id),
-            name: input.name ?? (label === null ? baseName : `${baseName} (${label})`),
+            name: input.name ?? productName(product, locale),
             sku: input.sku === undefined ? (variation?.sku ?? product.sku ?? null) : clean(input.sku),
-            unitPrice: input.unit_price ?? catalogPrice ?? 0,
+            unitPrice: input.unit_price ?? wholeTomanPrice(catalogPrice ?? 0),
             catalogPrice,
             attributesSnapshot: withVariantTerms({}, variantTerms),
         } satisfies LineContent;
@@ -325,7 +335,7 @@ async function prepareContent(
     mergeBuyer: boolean,
 ): Promise<DocumentContent> {
     const shipping = prepareShipping(payload.shipping, base);
-    const address = prepareAddress(payload.address, base.address);
+    const address = await prepareAddress(payload.address, base.address);
     return {
         kind: payload.kind ?? base.kind,
         buyer: prepareBuyer(payload.buyer, base.buyer, mergeBuyer),
@@ -388,6 +398,13 @@ async function liveCustomer(id: number): Promise<Customer> {
     const customer = await Customer.query().where("id", id).whereNull("deleted_at").first();
     if (!customer) throw salesInvoiceError("E_SALES_INVOICE_CUSTOMER_NOT_FOUND", { field: "customer_id" });
     return customer;
+}
+
+/** `id` while it is still a live customer, else `null`: a deleted one is only marked, so no key refuses it. */
+async function liveCustomerId(id: bigint | number | null): Promise<number | null> {
+    if (id === null) return null;
+    const customer = await Customer.query().where("id", Number(id)).whereNull("deleted_at").first();
+    return customer === null ? null : Number(customer.id);
 }
 
 /**
@@ -848,7 +865,8 @@ export async function deleteSalesInvoice(ctx: HttpContext, id: number): Promise<
 /**
  * `POST /admin/sales-invoices/{id}/duplicate`: a new draft with the source's content, buyer and
  * customer (prices kept, not re-read from the catalog), its own proforma number when it is one, and a
- * `duplicated_from` event. Any document can be copied, a paid or cancelled one included.
+ * `duplicated_from` event. Any document can be copied, a paid or cancelled one included. A customer
+ * deleted since is left out; the copy's next save or its send finds or creates one by the buyer's phone.
  */
 export async function duplicateSalesInvoice(ctx: HttpContext, id: number): Promise<SalesInvoice> {
     const trx = currentTrx();
@@ -867,7 +885,7 @@ export async function duplicateSalesInvoice(ctx: HttpContext, id: number): Promi
     copy.version = 1;
     copy.currencyDisplay = source.currencyDisplay;
     applyContent(copy, content, computation);
-    copy.customerId = source.customerId;
+    copy.customerId = await liveCustomerId(source.customerId);
     copy.customerCreatedHere = false;
     copy.validityHours = source.validityHours;
     copy.reminderEnabled = source.reminderEnabled;

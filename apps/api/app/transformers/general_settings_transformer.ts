@@ -2,6 +2,8 @@ import type Currency from "#models/currency";
 import type { CountryOption } from "#services/currency_config_service";
 
 export interface ProvinceOption {
+    /** The region an address points at (`region_id`). */
+    id: number;
     code: string;
     nameFa: string;
     nameEn: string;
@@ -69,7 +71,7 @@ export function toGeneralSettings(input: GeneralSettingsInput) {
                 base_ratio: c.baseRatio,
                 enabled: c.enabled,
             })),
-            provinces: provinces.map((p) => ({ code: p.code, name: { fa: p.nameFa, en: p.nameEn } })),
+            provinces: provinces.map((p) => ({ id: p.id, code: p.code, name: { fa: p.nameFa, en: p.nameEn } })),
             countries: countries.map((c) => ({ code: c.code, name: { fa: c.nameFa, en: c.nameEn }, enabled: c.enabled })),
         },
     };

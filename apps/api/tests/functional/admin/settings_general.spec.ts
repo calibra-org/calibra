@@ -59,12 +59,13 @@ test.group("/api/v1/admin/settings/general + /api/v1/currency", (group) => {
         const body = res.body() as {
             data: {
                 currency: { base: string; display: string; position: string };
-                options: { provinces: unknown[]; currencies: Array<{ code: string; enabled: boolean }> };
+                options: { provinces: Array<{ id: number }>; currencies: Array<{ code: string; enabled: boolean }> };
             };
         };
         assert.equal(body.data.currency.base, "IRR");
         assert.equal(body.data.currency.display, "IRT");
         assert.equal(body.data.options.provinces.length, 31);
+        assert.isTrue(body.data.options.provinces.every((province) => Number.isInteger(province.id)));
         assert.isTrue(body.data.options.currencies.some((c) => c.code === "IRT" && c.enabled));
         assert.isTrue(body.data.options.currencies.some((c) => c.code === "USD" && !c.enabled));
     });

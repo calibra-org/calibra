@@ -1,3 +1,5 @@
+import { wholeTomanPrice } from "@raayti/invoicing";
+
 import PaymentGateway from "#models/payment_gateway";
 import Product from "#models/product";
 import ProductVariation from "#models/product_variation";
@@ -113,7 +115,12 @@ export async function lineWarnings(lines: readonly LineContent[]): Promise<Sales
         else if (maxQuantity !== null && quantity > maxQuantity) out.push({ code: "insufficient_stock", line: position });
         const price = resolvePrice(product, variation).effectivePrice;
         const currentPrice = price === null || price === undefined ? null : Number(price);
-        if (line.catalogPrice !== null && currentPrice !== null && currentPrice !== line.catalogPrice) {
+        /** In whole Toman, as a document holds prices: a change below that is none the shop could type. */
+        if (
+            line.catalogPrice !== null &&
+            currentPrice !== null &&
+            wholeTomanPrice(currentPrice) !== wholeTomanPrice(line.catalogPrice)
+        ) {
             out.push({ code: "price_changed", line: position, current_price: currentPrice });
         }
     });

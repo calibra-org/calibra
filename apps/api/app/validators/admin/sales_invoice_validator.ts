@@ -74,8 +74,9 @@ const address = () =>
         region_id: id().nullable().optional(),
         region_text: text(120).nullable().optional(),
         city: text(120).nullable().optional(),
-        address_line_1: text(500).minLength(1),
-        address_line_2: text(500).nullable().optional(),
+        /** The width of the order address the document becomes at the pay click. */
+        address_line_1: text(255).minLength(1),
+        address_line_2: text(255).nullable().optional(),
         postcode: text(20).nullable().optional(),
         plaque: text(20).nullable().optional(),
         unit: text(20).nullable().optional(),
