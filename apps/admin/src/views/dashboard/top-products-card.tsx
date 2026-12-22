@@ -83,7 +83,7 @@ export function TopProductsCard({
 function ProductRow({ product, share, locale }: { product: DashboardTopProduct; share: number; locale: Locale }) {
     const t = useTranslations("Dashboard.topProducts");
     return (
-        <div className="flex items-center gap-3">
+        <div className="group/product relative flex items-center gap-3">
             <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-md bg-inset">
                 {product.image_url ? (
                     // oxlint-disable-next-line nextjs/no-img-element -- a 36px media-bucket thumbnail; next/image's optimizer adds nothing here
@@ -97,7 +97,7 @@ function ProductRow({ product, share, locale }: { product: DashboardTopProduct; 
                     <Link
                         href={routes.products.detail.generate({ id: product.product_id }) as never}
                         title={product.name}
-                        className="truncate font-medium text-foreground hover:underline"
+                        className="truncate font-medium text-foreground after:absolute after:inset-0 group-hover/product:underline"
                     >
                         {product.name}
                     </Link>

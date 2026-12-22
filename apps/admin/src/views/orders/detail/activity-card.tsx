@@ -225,7 +225,6 @@ export function ActivityCard({ order }: { order: AdminOrder }) {
                         { value: "internal", label: t("internal") },
                         { value: "customer", label: t("customer") },
                     ],
-                    focusKey: "n",
                     onSubmit: (text, segment) =>
                         addNote.mutateAsync({
                             order_id: order.id,

@@ -12,13 +12,12 @@ interface DetailKeyboardHelpProps {
 
 /**
  * The order page's shortcuts (`docs/detail-pages.md` §1.11). The bindings live in `OrderRecord` (print,
- * save items, help) and the activity composer («n»); keep this list in step with them. Single keys never
+ * save items, help) and the activity composer (submit); keep this list in step with them. Single keys never
  * fire while typing in a field.
  */
 export function DetailKeyboardHelp({ open, onOpenChange }: DetailKeyboardHelpProps) {
     const t = useTranslations("Orders.record.keyboard");
     const rows: { keys: string[]; label: string }[] = [
-        { keys: ["N"], label: t("focusNote") },
         { keys: ["Mod+P"], label: t("printInvoice") },
         { keys: ["Mod+Shift+P"], label: t("printPacking") },
         { keys: ["Mod+S"], label: t("saveItems") },

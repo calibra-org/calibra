@@ -57,7 +57,6 @@ export function CustomerActivityCard({ customer, locale }: { customer: AdminCust
                     label: t("composerLabel"),
                     placeholder: t("composerPlaceholder"),
                     onSubmit: (text) => add.mutateAsync(text),
-                    focusKey: "n",
                 }}
                 filters={[
                     { value: "all", label: t("filters.all"), match: () => true },

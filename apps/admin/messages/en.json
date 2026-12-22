@@ -4789,7 +4789,7 @@
                 },
                 "empty": "No activity yet",
                 "composerLabel": "Order note",
-                "composerPlaceholder": "Write a note… (N)",
+                "composerPlaceholder": "Write a note…",
                 "internal": "Internal note",
                 "customer": "Message to customer"
             },
@@ -4813,7 +4813,6 @@
             },
             "keyboard": {
                 "title": "Order page shortcuts",
-                "focusNote": "Write a note",
                 "printInvoice": "Invoice PDF",
                 "printPacking": "Packing slip PDF",
                 "saveItems": "Save items (while editing)",

@@ -4789,7 +4789,7 @@
                 },
                 "empty": "هنوز فعالیتی ثبت نشده",
                 "composerLabel": "یادداشت سفارش",
-                "composerPlaceholder": "یادداشتی بنویسید… (N)",
+                "composerPlaceholder": "یادداشتی بنویسید…",
                 "internal": "یادداشت داخلی",
                 "customer": "پیام به مشتری"
             },
@@ -4813,7 +4813,6 @@
             },
             "keyboard": {
                 "title": "میان‌برهای صفحهٔ سفارش",
-                "focusNote": "نوشتن یادداشت",
                 "printInvoice": "فاکتور PDF",
                 "printPacking": "برگهٔ بسته‌بندی PDF",
                 "saveItems": "ذخیرهٔ اقلام (در حالت ویرایش)",

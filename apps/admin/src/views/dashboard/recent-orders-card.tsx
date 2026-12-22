@@ -3,12 +3,13 @@
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 
+import { isRowControlClick } from "#/components/DataTable";
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { ArrowEnd } from "#/icons";
 import { formatDate, formatMoney, formatOrderNumber } from "#/lib/format";
-import { Link } from "#/lib/i18n/navigation";
+import { Link, useRouter } from "#/lib/i18n/navigation";
 import { useRecentOrders } from "#/lib/queries/dashboard";
 import { routes } from "#/lib/routes";
 import type { AdminOrder } from "#/lib/types";
@@ -21,7 +22,8 @@ const LIMIT = 5;
 /**
  * «سفارش‌های اخیر»: the shop's last five orders as a compact table — number, customer with an
  * initial avatar, when (today / yesterday / a date, in shop time), the soft status pill and the
- * amount at the inline end — with «مشاهدهٔ همه» to the orders list. Five skeleton rows while it
+ * amount at the inline end — with «مشاهدهٔ همه» to the orders list. A click anywhere on a row opens
+ * the order, as in the orders list; the number is the link for the keyboard and new tabs. Five skeleton rows while it
  * loads, so the card is the same height loading and loaded.
  */
 export function RecentOrdersCard({ now }: { now: Date }) {
@@ -76,6 +78,8 @@ export function RecentOrdersCard({ now }: { now: Date }) {
 
 function OrderRow({ order, locale, now }: { order: AdminOrder; locale: Locale; now: Date }) {
     const t = useTranslations("Dashboard.recentOrders");
+    const router = useRouter();
+    const href = routes.orders.detail.generate({ id: order.id }) as never;
     const name = order.customerName || t("guest");
     const created = new Date(order.createdAt);
     const day = relativeShopDay(created, now);
@@ -88,12 +92,14 @@ function OrderRow({ order, locale, now }: { order: AdminOrder; locale: Locale; n
               })
             : t(day, { time });
     return (
-        <TableRow>
+        <TableRow
+            className="cursor-pointer"
+            onClick={(event) => {
+                if (!isRowControlClick(event.target)) router.push(href);
+            }}
+        >
             <TableCell className="font-medium text-muted-foreground tabular-nums">
-                <Link
-                    href={routes.orders.detail.generate({ id: order.id }) as never}
-                    className="hover:text-foreground hover:underline"
-                >
+                <Link href={href} className="hover:text-foreground hover:underline">
                     #{formatOrderNumber(order.orderNumber, locale)}
                 </Link>
             </TableCell>

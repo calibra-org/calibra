@@ -240,7 +240,6 @@ Records with performance numbers (product, coupon, customer, collection) open th
 | Esc | overlays | close (never discards a page form) |
 | J / K | record sheets opened from a list (reviews, deals, media) | previous / next row |
 | ⌘P, ⌘⇧P | order | invoice, packing slip |
-| N | order, customer, return | focus the activity composer |
 
 Single-letter shortcuts never fire while focus is in a field, and they are inert when their action is not valid in the current state.
 
@@ -558,7 +557,7 @@ The admin derives what it offers from one pure function, `orderActions(order)` (
 - The header status select: deleted (§3.1).
 - `DraggableSectionGrid` on the order: deleted.
 - The locked amber strip with disabled inputs: replaced by read views plus a one-line banner.
-- Keyboard: «a», «r» and «s» are removed. «n», «?», ⌘P and ⌘⇧P stay.
+- Keyboard: «a», «r», «s» and «n» are removed. «?», ⌘P and ⌘⇧P stay.
 - Copy:
   - «ویرایش سفارش» becomes «سفارش»;
   - «زمان‌بندی» (timeline) becomes «فعالیت»;

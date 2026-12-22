@@ -3,7 +3,7 @@
 import { OverlayTarget } from "@raayti/panel-kit/motion";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type ReactNode, useId, useMemo, useState } from "react";
 
 import { EmptyState } from "#/components/empty-state";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
@@ -34,8 +34,6 @@ export interface ActivityComposerProps {
     placeholder?: string;
     /** Commit the note. Rejecting keeps the text and toasts «ثبت یادداشت انجام نشد». */
     onSubmit: (text: string, segment: string | undefined) => Promise<unknown>;
-    /** A single key («n») that focuses the composer from anywhere outside a field. */
-    focusKey?: string;
 }
 
 export interface ActivityFilter {
@@ -66,32 +64,13 @@ const TONE_DOT: Record<NonNullable<ActivityItem["tone"]>, string> = {
     danger: "bg-danger-dot",
 };
 
-/** Typing in a field (or a contenteditable) must never trigger a single-letter shortcut. */
-function isTypingTarget(target: EventTarget | null): boolean {
-    if (!(target instanceof HTMLElement)) return false;
-    return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
-}
-
 /** The note composer at the top of the feed: a textarea, the optional segments and a secondary «ثبت» (⌘Enter). */
-export function ActivityComposer({ segments, label, placeholder, onSubmit, focusKey }: ActivityComposerProps) {
+export function ActivityComposer({ segments, label, placeholder, onSubmit }: ActivityComposerProps) {
     const t = useTranslations("RecordPage.activity");
     const id = useId();
-    const ref = useRef<HTMLTextAreaElement>(null);
     const [text, setText] = useState("");
     const [segment, setSegment] = useState<string | undefined>(segments?.[0]?.value);
     const [busy, setBusy] = useState(false);
-
-    useEffect(() => {
-        if (focusKey === undefined) return;
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key.toLowerCase() !== focusKey || event.metaKey || event.ctrlKey || event.altKey) return;
-            if (isTypingTarget(event.target) || document.querySelector("[role=dialog],[role=alertdialog]") !== null) return;
-            event.preventDefault();
-            ref.current?.focus();
-        };
-        window.addEventListener("keydown", onKeyDown);
-        return () => window.removeEventListener("keydown", onKeyDown);
-    }, [focusKey]);
 
     const submit = async () => {
         const value = text.trim();
@@ -113,7 +92,6 @@ export function ActivityComposer({ segments, label, placeholder, onSubmit, focus
                 {label ?? t("composerLabel")}
             </label>
             <Textarea
-                ref={ref}
                 id={id}
                 value={text}
                 rows={2}
