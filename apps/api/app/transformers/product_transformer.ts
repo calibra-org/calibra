@@ -14,6 +14,7 @@ import {
 import { pickVariantUrl, readMediaVariants, sourceImage } from "#services/media_variants";
 import { dealPayload } from "#services/merchandising/deal_rules";
 import { resolvePrice } from "#services/price_resolver";
+import { sampleFlag } from "#services/samples/sample_flags";
 import { pickTranslation } from "#transformers/i18n_helpers";
 
 /** Final fallback when neither the per-row nor the global low-stock threshold is configured. */
@@ -101,6 +102,7 @@ export default class ProductTransformer extends BaseTransformer<Product> {
                 .filter((url): url is string => typeof url === "string"),
             is_favorite: this.options.favoriteProductIds?.has(Number(p.id)) ?? false,
             stock_status: productStockStatus(p),
+            is_sample: sampleFlag(p),
             ...this.reviewSummary(),
         };
     }
@@ -146,6 +148,7 @@ export default class ProductTransformer extends BaseTransformer<Product> {
             featured_image_url: pickVariantUrl(firstImage?.media, "thumbnail"),
             featured_image: sourceImage(firstImage?.media),
             stock_status: productStockStatus(p),
+            is_sample: sampleFlag(p),
             ...this.reviewSummary(),
         };
     }
@@ -173,6 +176,7 @@ export default class ProductTransformer extends BaseTransformer<Product> {
             regular_price: p.regularPrice === null ? null : Number(p.regularPrice),
             sale_price: p.salePrice === null ? null : Number(p.salePrice),
             stock_status: productStockStatus(p),
+            is_sample: sampleFlag(p),
         };
     }
 

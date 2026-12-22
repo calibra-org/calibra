@@ -51,6 +51,8 @@ export const middleware = router.named({
     cart: () => import("#middleware/cart_middleware"),
     idempotency: () => import("#middleware/idempotency_middleware"),
     webhookSignature: () => import("#middleware/webhook_signature_middleware"),
+    /** Refuses every write to a sample order (`docs/samples.md`). */
+    sampleOrderGuard: () => import("#middleware/sample_order_guard_middleware"),
     storefrontBeacon: () => import("#middleware/storefront_beacon_middleware"),
     requireTenant: () => import("#middleware/require_tenant_middleware"),
     /** `/internal/mcp/*`: the `X-Raayti-Mcp-Service` secret shared with `apps/mcp` (`docs/mcp.md` §4.8). */

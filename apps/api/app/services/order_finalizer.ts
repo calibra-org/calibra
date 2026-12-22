@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 
 import { OrderStatus } from "#enums/order_status";
 import { CartRuleException } from "#exceptions/domain_exceptions";
+import { sampleProductRefusal } from "#exceptions/sample_errors";
 import type Cart from "#models/cart";
 import CartItem from "#models/cart_item";
 import CouponRedemption from "#models/coupon_redemption";
@@ -25,6 +26,7 @@ import { stampOrderDeals } from "#services/merchandising/deal_service";
 import { recordOrderFinalized } from "#services/metrics/domain_metrics";
 import { OrderFactory } from "#services/order_factory";
 import { orderStateMachine } from "#services/order_state_machine";
+import { sampleIds } from "#services/samples/sample_flags";
 import { withTenantTransaction } from "#services/tenant_context";
 
 const ORDER_KEY_BYTES = 20;
@@ -99,6 +101,7 @@ export class OrderFinalizer {
                 code: "E_ORDER_EMPTY",
             });
         }
+        await this.assertNoSampleProducts(lines);
 
         await withTenantTransaction(async (trx) => {
             draft.useTransaction(trx);
@@ -198,6 +201,24 @@ export class OrderFinalizer {
                 redirectUrl: null,
             },
         };
+    }
+
+    /**
+     * The storefront sells sample products up to this point, so the owner can try the whole checkout;
+     * the order itself is refused, because nobody can send one.
+     */
+    private async assertNoSampleProducts(lines: readonly OrderLineItem[]): Promise<void> {
+        const samples = await sampleIds(
+            "product",
+            lines.map((line) => line.productId),
+        );
+        if (samples.size === 0) return;
+        const named = new Map(
+            lines
+                .filter((line) => samples.has(Number(line.productId)))
+                .map((line) => [Number(line.productId), line.nameSnapshot] as const),
+        );
+        throw sampleProductRefusal([...named].map(([id, name]) => ({ id, name })));
     }
 
     /**

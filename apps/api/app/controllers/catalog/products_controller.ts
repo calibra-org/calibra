@@ -22,6 +22,7 @@ import { nextDealBoundary, preloadDeals } from "#services/merchandising/deal_rul
 import { currentRankedBy } from "#services/recs/popularity";
 import { productRecLists } from "#services/recs/product_lists";
 import { recordSearch } from "#services/recs/search_terms";
+import { loadSampleFlags } from "#services/samples/sample_flags";
 import { alternatesSql, queryAlternates } from "#services/search/aliases";
 import { searchProductIds } from "#services/search/product_search";
 import { likeNeedles, searchQuery } from "#services/search/text";
@@ -290,6 +291,7 @@ export async function listProducts(input: ListingInput, locale: string) {
         query.orderBy("id", "asc");
 
         const paginator = await query.paginate(page, limit);
+        await loadSampleFlags("product", paginator.all());
         const rows = ProductTransformer.transform(paginator.all(), locale);
         const list = await paginated(card ? rows.useVariant("forCard") : rows, paginator);
         /** Which basis the `popularity` rank used, so a rail can title itself honestly (D11). */
@@ -497,6 +499,7 @@ export default class ProductsController {
                  * The product page's recommendation lists (W1–W3) ride the detail: public, the same for
                  * every shopper, busted with it and by the nightly run's `recs:product:{id}` tag.
                  */
+                await loadSampleFlags("product", [product]);
                 const detail = await resource<Record<string, unknown>>(
                     ProductTransformer.transform(product, locale).useVariant("forDetail"),
                 );

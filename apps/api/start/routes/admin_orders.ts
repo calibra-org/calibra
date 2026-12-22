@@ -1,5 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
+import { middleware } from "#start/kernel";
 import { salesInvoicePdfDashboardLimiter } from "#start/limiter";
 import { staffGate } from "#start/staff_routes";
 
@@ -58,4 +59,4 @@ router
         router.get("/:id/customer-stats", [AdminOrderEditController, "customerStats"]).as("admin.orders.customerStats");
     })
     .prefix("/api/v1/admin/orders")
-    .use(staffGate({ can: "orders.manage" }));
+    .use([...staffGate({ can: "orders.manage" }), middleware.sampleOrderGuard()]);

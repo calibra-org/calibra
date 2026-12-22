@@ -14,6 +14,8 @@ import { aggregateForCustomerIds, fetchCounts, forSingleCustomer } from "#servic
 import { ACCOUNT_INVITE_TTL_MINUTES, devEchoToken, sendAccountLink, unusablePassword } from "#services/messaging/account_emails";
 import { ORDER_LISTED_O_SQL, ORDER_LISTED_SQL } from "#services/orders/listed_orders";
 import phoneService from "#services/phone_service";
+import { SampleDataService } from "#services/samples/sample_data_service";
+import { loadSampleFlags, sampleFlag } from "#services/samples/sample_flags";
 import { currentTenantId, withTenantTransaction } from "#services/tenant_context";
 import { type AdminCustomersViewQuery, adminCustomersView } from "#table_views/admin/customers";
 import CustomerAddressTransformer from "#transformers/customer_address_transformer";
@@ -249,6 +251,7 @@ export default class AdminCustomersController {
         }
 
         const { data: rows, meta } = await adminCustomersView.run<Customer>(query, payload);
+        await loadSampleFlags("customer", rows);
 
         const statsMap =
             payload.include_stats === true && rows.length > 0
@@ -294,6 +297,7 @@ export default class AdminCustomersController {
 
     async show(ctx: HttpContext) {
         const customer = await this.findOrFail(ctx.params.id);
+        await loadSampleFlags("customer", [customer]);
         await customer.load("tags");
         await customer.load("marketingPref");
         await customer.load("addresses", (query) => query.orderBy("is_default", "desc").orderBy("id", "asc"));
@@ -449,6 +453,7 @@ export default class AdminCustomersController {
                 customer.user.locale = payload.locale;
                 await customer.user.save();
             }
+            await SampleDataService.adoptEdited("customer", [customer.id]);
         });
 
         await recordAudit({
@@ -459,9 +464,11 @@ export default class AdminCustomersController {
             payload: { fields: Object.keys(payload) },
         });
         await CacheInvalidation.customerChanged(currentTenantId(), customer.id);
+        await loadSampleFlags("customer", [customer]);
         return {
             data: {
                 ...new CustomerTransformer(customer).toObject(),
+                is_sample: sampleFlag(customer),
                 user: customer.user ? new UserTransformer(customer.user).forAdmin() : null,
             },
         };
@@ -588,6 +595,11 @@ export default class AdminCustomersController {
                 await customer.save();
                 updated.push(customer);
             }
+
+            await SampleDataService.adoptEdited(
+                "customer",
+                updated.map((customer) => customer.id),
+            );
 
             const now = DateTime.utc();
             for (const id of payload.delete ?? []) {

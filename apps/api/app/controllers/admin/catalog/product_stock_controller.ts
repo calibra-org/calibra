@@ -11,6 +11,7 @@ import { CacheInvalidation } from "#services/cache_invalidation";
 import { STOCK_STATUSES } from "#services/catalog/stock_availability";
 import InventoryService from "#services/inventory_service";
 import { scheduleProductAlerts } from "#services/product_alerts";
+import { SampleDataService } from "#services/samples/sample_data_service";
 import { currentTenantId, withTenantTransaction } from "#services/tenant_context";
 import { adminProductAlertsView } from "#table_views/admin/product_alerts";
 import { AdminProductAlertTransformer } from "#transformers/product_alert_transformer";
@@ -166,6 +167,7 @@ export default class ProductStockController {
                     );
                 }
             }
+            await SampleDataService.adoptEdited("product", [product.id]);
         });
 
         /** Derived transitions out of "sold out", whatever caused them (the ledger also announces its own). */

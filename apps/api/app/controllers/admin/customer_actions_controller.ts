@@ -9,6 +9,7 @@ import CustomerMergeHistory from "#models/customer_merge_history";
 import User from "#models/user";
 import { recordAudit } from "#services/admin_audit_log_service";
 import { ACCOUNT_INVITE_TTL_MINUTES, devEchoToken, sendAccountLink, unusablePassword } from "#services/messaging/account_emails";
+import { loadSampleFlags } from "#services/samples/sample_flags";
 import { withTenantTransaction } from "#services/tenant_context";
 import CustomerTransformer from "#transformers/customer_transformer";
 import UserTransformer from "#transformers/user_transformer";
@@ -327,6 +328,7 @@ export default class AdminCustomerActionsController {
         });
 
         const refreshed = await Customer.query().where("id", payload.primary_id).preload("user").preload("tags").firstOrFail();
+        await loadSampleFlags("customer", [refreshed]);
         return {
             data: {
                 ...new CustomerTransformer(refreshed).forAdmin(),

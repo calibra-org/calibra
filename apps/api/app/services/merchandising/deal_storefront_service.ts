@@ -6,6 +6,7 @@ import { applyStorefrontSort, type ProductQuery } from "#services/catalog/produc
 import { DEAL_ENDS_AT_SQL, DISCOUNT_PERCENT_SQL, HAS_LIVE_DEAL_SQL, SALE_ACTIVE_SQL } from "#services/merchandising/catalog_sql";
 import { preloadDeals } from "#services/merchandising/deal_rules";
 import { readMerchandisingSettings } from "#services/merchandising/merchandising_settings";
+import { loadSampleFlags } from "#services/samples/sample_flags";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 import ProductTransformer from "#transformers/product_transformer";
 
@@ -141,6 +142,7 @@ async function build(params: DealsQuery, locale: string, fallbackEnabled: boolea
             : soonest("CASE WHEN products.sale_ends_at > now() THEN products.sale_ends_at END", predicate),
     ]);
 
+    await loadSampleFlags("product", products);
     return {
         source,
         ends_at: endsAt,

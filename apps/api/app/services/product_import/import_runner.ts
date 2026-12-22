@@ -16,6 +16,7 @@ import { type ColumnMapping, type ProjectionError, projectRow } from "#services/
 import { type ImportSnapshot, importsLocalPath, snapshotKey, writeSnapshot } from "#services/product_import/storage";
 import { newCounters } from "#services/product_import/taxonomy_resolver";
 import { notifyImportTerminal } from "#services/product_io_notifier";
+import { SampleDataService } from "#services/samples/sample_data_service";
 import { currentTenantId, currentTrx, withTenantTransaction } from "#services/tenant_context";
 
 /**
@@ -193,7 +194,10 @@ export async function runImport(opts: RunOptions): Promise<void> {
             failureMessage: message,
         });
     } finally {
-        if (touched.size > 0) await CacheInvalidation.productsChanged(currentTenantId(), [...touched]);
+        if (touched.size > 0) {
+            await SampleDataService.adoptEdited("product", [...touched]);
+            await CacheInvalidation.productsChanged(currentTenantId(), [...touched]);
+        }
     }
 }
 

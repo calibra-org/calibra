@@ -11,6 +11,7 @@ import { orderCustomerLabels } from "#services/notifications/order_customer_labe
 import { recordFailedSalesInvoicePayment } from "#services/sales_invoices/failed_payment";
 import { SALES_INVOICE_ORDER_SOURCE } from "#services/sales_invoices/invoice_rules";
 import { settleSalesInvoice } from "#services/sales_invoices/mark_paid";
+import { scheduleSampleRetirement } from "#services/samples/sample_retirement";
 
 /**
  * Wire domain events to their listeners. Each listener does exactly one thing — keeping
@@ -98,6 +99,13 @@ emitter.on("order:status_changed", async ({ order, from, to }) => {
     await orderNotifications.statusChanged(order, from, to);
     if (to === OrderStatus.Processing) await settleSalesInvoice(order);
     if (from === OrderStatus.Pending) await nudgeOrderBells(order.id);
+});
+/** The first real order retires the sample orders and customers of a new shop (`docs/samples.md`). */
+emitter.on("order:placed", async ({ order }) => {
+    await scheduleSampleRetirement(order);
+});
+emitter.on("order:status_changed", async ({ order }) => {
+    await scheduleSampleRetirement(order);
 });
 /** A payment refused or cancelled at the bank goes into the history of its sales invoice (`docs/invoices.md` §2.1). */
 emitter.on("payment:failed", recordFailedSalesInvoicePayment);

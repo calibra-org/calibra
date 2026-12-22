@@ -827,6 +827,7 @@ export const MCP_ROUTES_DASHBOARD_ONLY: Readonly<Record<string, string>> = route
         ],
     ],
     ["not in the v1 tool catalog: shop profile (shop_overview reads /mcp/context)", ["admin.shop.show"]],
+    ["the owner removes the sample data in the dashboard, once and for good", ["admin.samples.show", "admin.samples.destroy"]],
     [
         "blog comments are moderated by people in the dashboard (shoppers' words; not in the v1 tool catalog)",
         [

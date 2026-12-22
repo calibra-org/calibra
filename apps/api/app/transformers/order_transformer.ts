@@ -18,6 +18,7 @@ import type User from "#models/user";
 import type { SalesInvoiceOrderRef } from "#services/admin_order_loader";
 import { pickVariantUrl } from "#services/media_variants";
 import { snapshotVariantTerms, type VariantTerm, variantLabel } from "#services/order_variant_terms";
+import { isSampleOrder } from "#services/samples/sample_kinds";
 import { actorPayload } from "#transformers/actor";
 import { toStorefrontRegion } from "#transformers/storefront_checkout_transformer";
 
@@ -60,6 +61,7 @@ export default class OrderTransformer extends BaseTransformer<Order> {
             tax_total: Number(order.taxTotal),
             discount_total: Number(order.discountTotal),
             created_via: order.createdVia,
+            is_sample: isSampleOrder(order),
             date_paid_at: order.datePaidAt?.toISO() ?? null,
             date_completed_at: order.dateCompletedAt?.toISO() ?? null,
             payment_status: resolveOrderPaymentStatus({
@@ -275,7 +277,7 @@ export default class OrderTransformer extends BaseTransformer<Order> {
      */
     private resolveSource(createdVia: string | null | undefined): string | null {
         if (typeof createdVia !== "string" || createdVia.length === 0) return null;
-        const KNOWN = ["web", "admin", "api", "import", "checkout-block", "checkout", "sales_invoice"];
+        const KNOWN = ["web", "admin", "api", "import", "checkout-block", "checkout", "sales_invoice", "sample"];
         return KNOWN.includes(createdVia) ? createdVia : null;
     }
 

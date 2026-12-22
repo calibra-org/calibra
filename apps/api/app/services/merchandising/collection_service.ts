@@ -13,6 +13,7 @@ import { CacheKeys, CacheTags } from "#services/cache_keys";
 import { collectionProductIds, normalizeRules, ruleMatchCount } from "#services/merchandising/collection_rules";
 import { preloadDeals } from "#services/merchandising/deal_rules";
 import { readMerchandisingSettings } from "#services/merchandising/merchandising_settings";
+import { loadSampleFlags } from "#services/samples/sample_flags";
 import { currentTenantId, maybeTenantId } from "#services/tenant_context";
 import CollectionTransformer from "#transformers/collection_transformer";
 import ProductTransformer from "#transformers/product_transformer";
@@ -269,6 +270,7 @@ export async function loadHomeCollections(locale: string, limit: number) {
                 const rank = new Map(ids.map((id, index) => [id, index]));
                 products.sort((a, b) => (rank.get(Number(a.id)) ?? 0) - (rank.get(Number(b.id)) ?? 0));
                 if (products.length === 0) continue;
+                await loadSampleFlags("product", products);
                 rails.push({
                     collection: new CollectionTransformer(row, locale).forStorefront(products.length),
                     products: products.map((product) => new ProductTransformer(product, locale).toObject()),

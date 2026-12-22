@@ -2,6 +2,7 @@ import { BaseTransformer } from "@adonisjs/core/transformers";
 
 import type ProductCategory from "#models/product_category";
 import { pickVariantUrl, sourceImage } from "#services/media_variants";
+import { sampleFlag } from "#services/samples/sample_flags";
 import { pickTranslation } from "#transformers/i18n_helpers";
 
 export default class ProductCategoryTransformer extends BaseTransformer<ProductCategory> {
@@ -45,6 +46,7 @@ export default class ProductCategoryTransformer extends BaseTransformer<ProductC
                 description: row.description,
             })),
             attributes: c.attributes ?? {},
+            is_sample: sampleFlag(c),
             created_at: c.createdAt?.toISO(),
             updated_at: c.updatedAt?.toISO(),
         };

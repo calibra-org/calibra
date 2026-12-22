@@ -6,7 +6,9 @@ import { recordAudit } from "#services/admin_audit_log_service";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { upsertTranslations, withTransaction } from "#services/catalog_writer";
 import { reorderCategoryChildren, withReorderErrors } from "#services/reorder_service";
-import { currentTenantId } from "#services/tenant_context";
+import { SampleDataService } from "#services/samples/sample_data_service";
+import { loadSampleFlags } from "#services/samples/sample_flags";
+import { currentTenantId, currentTrx } from "#services/tenant_context";
 import { adminCategoriesView } from "#table_views/admin/categories";
 import { collection, resource } from "#transformers/api_envelope";
 import ProductCategoryTransformer from "#transformers/product_category_transformer";
@@ -60,6 +62,7 @@ export default class AdminCategoriesController {
         }
 
         const { data: rows, meta } = await adminCategoriesView.run<ProductCategory>(builder, parsed);
+        await loadSampleFlags("category", rows);
         const { data } = await collection<unknown>(
             ProductCategoryTransformer.transform(rows, ctx.i18n.locale).useVariant("forAdmin"),
         );
@@ -69,6 +72,7 @@ export default class AdminCategoriesController {
     async show(ctx: HttpContext) {
         const row = await ProductCategory.query().where("id", ctx.params.id).preload("translations").preload("image").first();
         if (!row) return ctx.response.status(404).json({ error: "category_not_found" });
+        await loadSampleFlags("category", [row]);
         return resource(ProductCategoryTransformer.transform(row, ctx.i18n.locale).useVariant("forAdmin"));
     }
 
@@ -129,9 +133,11 @@ export default class AdminCategoriesController {
                     TAXONOMY_FIELDS as never,
                 );
             }
+            await SampleDataService.adoptEdited("category", [row.id]);
         });
         await row.load("translations");
         await row.load("image");
+        await loadSampleFlags("category", [row]);
         await recordAudit({
             ctx,
             action: "categories.update",
@@ -166,6 +172,8 @@ export default class AdminCategoriesController {
             .preload("translations")
             .preload("image")
             .withCount("products", (q) => q.as("used_count"));
+        await SampleDataService.adoptEdited("category", ids);
+        await loadSampleFlags("category", rows);
         const position = new Map(ids.map((id, index) => [id, index]));
         rows.sort((a, b) => (position.get(Number(a.id)) ?? 0) - (position.get(Number(b.id)) ?? 0));
         const { data } = await collection<unknown>(
@@ -177,7 +185,14 @@ export default class AdminCategoriesController {
     async destroy(ctx: HttpContext) {
         const row = await ProductCategory.find(ctx.params.id);
         if (!row) return ctx.response.status(404).json({ error: "category_not_found" });
-        await row.delete();
+        const linked = (await currentTrx()
+            .from("product_category_links")
+            .where("category_id", String(row.id))
+            .select("product_id")) as Array<{ product_id: string | number }>;
+        await SampleDataService.keepingUntouched(
+            linked.map((link) => Number(link.product_id)),
+            () => row.delete(),
+        );
         await recordAudit({ ctx, action: "categories.delete", entityKind: "product_category", entityId: Number(row.id) });
         await CacheInvalidation.taxonomyChanged(currentTenantId());
         return ctx.response.status(204);

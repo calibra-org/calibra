@@ -4,6 +4,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 import type Customer from "#models/customer";
 import Product from "#models/product";
 import { preloadDeals } from "#services/merchandising/deal_rules";
+import { loadSampleFlags } from "#services/samples/sample_flags";
 import ProductTransformer from "#transformers/product_transformer";
 
 /**
@@ -54,6 +55,7 @@ export async function productCards(productIds: number[], locale: string): Promis
         .preload("images", (q) => q.preload("media"))
         .preload("inventoryItems")
         .preload("deals", preloadDeals);
+    await loadSampleFlags("product", products);
     for (const product of products) {
         result.set(Number(product.id), new ProductTransformer(product, locale).toObject() as Record<string, unknown>);
     }

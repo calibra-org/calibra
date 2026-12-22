@@ -29,6 +29,8 @@ import {
     withTransaction,
 } from "#services/catalog_writer";
 import { scheduleProductAlerts } from "#services/product_alerts";
+import { SampleDataService } from "#services/samples/sample_data_service";
+import { loadSampleFlags } from "#services/samples/sample_flags";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 import { adminProductsView } from "#table_views/admin/products";
 import { collection, resource } from "#transformers/api_envelope";
@@ -173,6 +175,7 @@ export default class AdminProductsController {
         const { data: rows, meta } = await adminProductsView.run<Product>(query, parsed);
         const summaries = await productSummaries(rows.map((row) => Number(row.id)));
         for (const row of rows) row.$extras.summary = summaries.get(Number(row.id)) ?? null;
+        await loadSampleFlags("product", rows);
         const { data } = await collection<unknown>(
             ProductTransformer.transform(rows, ctx.i18n.locale, {}).useVariant("forAdminSummary"),
         );
@@ -211,6 +214,7 @@ export default class AdminProductsController {
         }
 
         const { data: rows, meta } = await adminProductsView.run<Product>(query, parsed);
+        await loadSampleFlags("product", rows);
         const transformerOptions = await this.transformerOptions();
         transformerOptions.favoriteProductIds = await this.loadFavoriteProductIds(
             currentUserId,
@@ -587,6 +591,7 @@ export default class AdminProductsController {
             await syncProductDownloads(trx, product.id, payload.downloads);
             await syncProductAttributeLinks(trx, product.id, payload.attribute_links);
             await syncProductCustomAttributes(trx, product.id, payload.custom_attributes);
+            await SampleDataService.adoptEdited("product", [product.id]);
         });
         const reloaded = await this.reload(product.id);
         await CacheInvalidation.productChanged(currentTenantId(), product.id);
@@ -939,6 +944,7 @@ export default class AdminProductsController {
                 await syncProductImages(trx, row.id, validated.image_media_ids);
                 updatedIds.push(Number(row.id));
             }
+            await SampleDataService.adoptEdited("product", updatedIds);
             for (const entry of payload.delete ?? []) {
                 const id = typeof entry === "number" ? entry : Number((entry as { id: number }).id);
                 const force = typeof entry === "object" && entry !== null && (entry as { force?: boolean }).force === true;
@@ -1042,7 +1048,7 @@ export default class AdminProductsController {
     }
 
     private async reload(id: bigint | number | string): Promise<Product | null> {
-        return Product.query()
+        const product = await Product.query()
             .where("id", String(id))
             .preload("translations")
             .preload("images", (q) => q.preload("media"))
@@ -1058,6 +1064,8 @@ export default class AdminProductsController {
             .preload("crossSells", (q) => q.pivotColumns(["position"]))
             .preload("groupedMembers", (q) => q.pivotColumns(["position"]))
             .first();
+        await loadSampleFlags("product", [product]);
+        return product;
     }
 }
 

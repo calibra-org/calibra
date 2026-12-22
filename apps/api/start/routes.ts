@@ -72,6 +72,7 @@ await import("./routes/admin_customer_segments.js");
 await import("./routes/admin_customer_actions.js");
 await import("./routes/admin_orders.js");
 await import("./routes/admin_sales_invoices.js");
+await import("./routes/admin_samples.js");
 await import("./routes/admin_coupons.js");
 await import("./routes/admin_refunds.js");
 await import("./routes/admin_notes.js");

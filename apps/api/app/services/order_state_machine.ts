@@ -4,6 +4,7 @@ import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import { DateTime } from "luxon";
 
 import { findTransition, type OrderStatus, type OrderTransitionEffect } from "#enums/order_status";
+import { sampleOrderRefusal } from "#exceptions/sample_errors";
 import type Order from "#models/order";
 import OrderLineItem from "#models/order_line_item";
 import OrderStatusHistory from "#models/order_status_history";
@@ -12,6 +13,7 @@ import { CacheInvalidation } from "#services/cache_invalidation";
 import InventoryService, { type InventoryTarget } from "#services/inventory_service";
 import { releaseOrderDeals, reserveOrderDeals } from "#services/merchandising/deal_service";
 import { recordOrderTransition } from "#services/metrics/domain_metrics";
+import { isSampleOrder } from "#services/samples/sample_kinds";
 import { withTenantTransaction } from "#services/tenant_context";
 
 export interface TransitionOptions {
@@ -42,6 +44,8 @@ export class OrderStateMachine {
     }
 
     async transition(order: Order, to: OrderStatus, opts: TransitionOptions = {}): Promise<void> {
+        /** The routes refuse a sample order first; this is the backstop for every other caller. */
+        if (isSampleOrder(order)) throw sampleOrderRefusal([Number(order.id)]);
         const fromStatus = order.status;
         const transition = findTransition(fromStatus, to);
         if (!transition) {

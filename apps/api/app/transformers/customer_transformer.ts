@@ -1,6 +1,7 @@
 import { BaseTransformer } from "@adonisjs/core/transformers";
 
 import type Customer from "#models/customer";
+import { sampleFlag } from "#services/samples/sample_flags";
 import CustomerIranProfileTransformer from "#transformers/customer_iran_profile_transformer";
 
 /**
@@ -61,6 +62,7 @@ export default class CustomerTransformer extends BaseTransformer<Customer> {
             tags,
             addresses_count: addressesCount,
             notes_count: notesCount,
+            is_sample: sampleFlag(this.resource),
             lifetime_order_count: stats?.lifetimeOrderCount ?? 0,
             lifetime_spend_minor: stats?.lifetimeSpendMinor ?? 0,
             average_order_value_minor: stats?.averageOrderValueMinor ?? 0,

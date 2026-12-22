@@ -14,6 +14,7 @@ import {
 } from "#services/merchandising/collection_service";
 import { preloadDeals } from "#services/merchandising/deal_rules";
 import { reorderSiblings, withReorderErrors } from "#services/reorder_service";
+import { loadSampleFlags } from "#services/samples/sample_flags";
 import { currentTenantId } from "#services/tenant_context";
 import CollectionTransformer from "#transformers/collection_transformer";
 import ProductTransformer from "#transformers/product_transformer";
@@ -125,6 +126,7 @@ export default class AdminCollectionsController {
                       .preload("deals", preloadDeals);
         const rank = new Map(ids.map((id, index) => [id, index]));
         products.sort((a, b) => (rank.get(Number(a.id)) ?? 0) - (rank.get(Number(b.id)) ?? 0));
+        await loadSampleFlags("product", products);
         return {
             data: {
                 matched,

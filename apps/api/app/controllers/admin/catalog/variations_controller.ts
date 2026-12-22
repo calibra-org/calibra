@@ -11,6 +11,7 @@ import { grantOf } from "#services/ai/field_refusals";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { upsertTranslations, withTransaction } from "#services/catalog_writer";
 import { scheduleProductAlerts } from "#services/product_alerts";
+import { SampleDataService } from "#services/samples/sample_data_service";
 import { currentTenantId } from "#services/tenant_context";
 import { adminVariationsView } from "#table_views/admin/variations";
 import { collection, resource } from "#transformers/api_envelope";
@@ -88,6 +89,7 @@ export default class AdminVariationsController {
                 );
             }
             await syncVariationAttributePins(trx, created.id, payload.attribute_pins);
+            await SampleDataService.adoptEdited("product", [product.id]);
             return created;
         });
         await row.refresh();
@@ -276,6 +278,7 @@ export default class AdminVariationsController {
                 });
             }
         }
+        await SampleDataService.adoptEdited("product", [product.id]);
         await CacheInvalidation.productChanged(currentTenantId(), product.id);
         await scheduleProductAlerts([product.id]);
         return { data: { created, updated, deleted } };
