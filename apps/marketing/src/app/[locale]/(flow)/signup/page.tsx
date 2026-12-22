@@ -3,12 +3,13 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
-import { Container } from "#/components/layout/container";
-import { BuildingShot } from "#/components/signup/building-shot";
+import { LogoSlot } from "#/components/brand/logo-slot";
 import { SignupFlow } from "#/components/signup/signup-flow";
 import { signupStrings } from "#/components/signup/signup-strings";
+import { previewKinds } from "#/content/shop-kinds";
 import { anchors } from "#/lib/anchors";
 import { type MarketingLocale, routing } from "#/lib/i18n/routing";
+import { routes } from "#/lib/routes";
 import {
     SIGNUP_FLASH_COOKIE,
     adminOriginFor,
@@ -22,6 +23,10 @@ import {
     signupCookieName,
 } from "#/lib/signup/flow";
 import { signupOpen, siteUrl } from "#/lib/site";
+import { previewStrings } from "#/mocks/signup-preview/preview-strings";
+import "#/components/cta/switch.css";
+import "#/components/signup/signup.css";
+import "#/mocks/signup-preview/signup-preview.css";
 
 /** A form step, not a landing (PLAN P9.5): never indexed. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -44,11 +49,10 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 export const instant = false;
 
 /**
- * `/signup` (PLAN P9): phone → code → (the phone's shops) → shop name and address → building →
- * the new shop's admin, signed in. Only while `NEXT_PUBLIC_SIGNUP_OPEN=true`; otherwise it is a 404
+ * `/signup` (PLAN P9): phone → code → (the phone's shops) → what it sells → name and address →
+ * building → the new shop's dashboard, signed in. Only while `NEXT_PUBLIC_SIGNUP_OPEN=true`; otherwise it is a 404
  * and every «شروع رایگان» keeps opening the lead form. With signup open but the API's
- * `SIGNUP_MODE` closed, every submit answers `E_SIGNUP_PAUSED` and the page sends the visitor to
- * the lead form instead.
+ * `SIGNUP_MODE` closed, every submit answers `E_SIGNUP_PAUSED` and the page says so.
  *
  * The step comes from the httpOnly signup cookie the server action writes; a refused no-JS submit
  * adds `?e=` (and the typed values in a one-minute flash cookie). `?ref=` and `utm_*` are carried
@@ -74,22 +78,26 @@ export default async function SignupPage({ params, searchParams }: SignupPagePro
         adminOrigin,
     });
 
+    // oxlint-disable-next-line raayti/no-render-clock -- a request-time render (`instant = false`, after `cookies()`), never prerendered
+    const now = Date.now();
+
     return (
-        <main
-            id={anchors.main}
-            className="min-h-[70dvh] pt-[calc(var(--mk-header-h)+96px)] pb-32 max-lg:pt-[calc(var(--mk-header-h)+72px)] max-lg:pb-24 max-md:pt-[calc(var(--mk-header-h)+40px)] max-md:pb-16"
-        >
-            <Container>
-                <SignupFlow
-                    strings={await signupStrings()}
-                    initial={{ view, error }}
-                    from={readSignupRef(get("ref"))}
-                    utm={readUtm(get)}
-                    shopHost={siteUrl.host}
-                    adminOrigin={adminOrigin}
-                    building={<BuildingShot />}
-                />
-            </Container>
+        <main id={anchors.main}>
+            <SignupFlow
+                strings={await signupStrings()}
+                initial={{ view, error, now }}
+                from={readSignupRef(get("ref"))}
+                utm={readUtm(get)}
+                shopHost={siteUrl.host}
+                adminOrigin={adminOrigin}
+                kinds={previewKinds()}
+                preview={previewStrings()}
+                logo={
+                    <a href={routes.home.generate()} className="-mx-1.5 rounded-md px-1.5 py-1 mk-focus-ring">
+                        <LogoSlot />
+                    </a>
+                }
+            />
         </main>
     );
 }

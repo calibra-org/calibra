@@ -41,7 +41,10 @@ describe("the signup cookie", () => {
             ...TOKEN,
             shops: [{ slug: "gol", name: "گل", adminUrl: "https://dashboard.raayti.com/gol" }],
             cap: 2,
+            used: true,
             fresh: true,
+            kind: "digital",
+            until: 1_700_001_200_000,
         };
         expect(decodeFlow(encodeFlow(flow), shopAdmin)).toEqual(flow);
     });
@@ -81,7 +84,9 @@ describe("the step a request opens on", () => {
     it.each([
         ["no flow", null, "phone"],
         ["a code sent", FLOW, "code"],
-        ["a verified phone with no shops", { ...FLOW, ...TOKEN }, "shop"],
+        ["a verified phone with no shops", { ...FLOW, ...TOKEN }, "kind"],
+        ["a kind chosen", { ...FLOW, ...TOKEN, kind: "food" }, "shop"],
+        ["the kind skipped", { ...FLOW, ...TOKEN, kind: null }, "shop"],
         [
             "a verified phone with shops",
             { ...FLOW, ...TOKEN, shops: [{ slug: "gol", name: "گل", adminUrl: ORIGIN }] },
@@ -90,7 +95,7 @@ describe("the step a request opens on", () => {
         [
             "shops, a new one chosen",
             { ...FLOW, ...TOKEN, fresh: true, shops: [{ slug: "gol", name: "گل", adminUrl: ORIGIN }] },
-            "shop",
+            "kind",
         ],
         [
             "shops at the cap",
@@ -130,11 +135,18 @@ describe("the step a request opens on", () => {
         expect(
             initialView({
                 ...base,
-                flow: { ...FLOW, ...TOKEN },
+                flow: { ...FLOW, ...TOKEN, kind: "food" },
                 error: { code: "E_SLUG_TAKEN" },
-                flash: { shopName: "بهار", slug: "bahar", suggestions: ["bahar-shop"] },
+                flash: { shopName: "بهار", slug: "bahar", suggestions: ["bahar-shop"], samples: false },
             }),
-        ).toEqual({ step: "shop", shopName: "بهار", slug: "bahar", suggestions: ["bahar-shop"] });
+        ).toEqual({
+            step: "shop",
+            kind: "food",
+            shopName: "بهار",
+            slug: "bahar",
+            suggestions: ["bahar-shop"],
+            samples: false,
+        });
     });
 });
 

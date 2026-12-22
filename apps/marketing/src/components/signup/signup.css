@@ -1,0 +1,395 @@
+/**
+ * The sign-up page (`signup-flow.tsx`). From 1024 up it is two halves: the question at the start side,
+ * the shop being made on a soft stage at the end side, its window running off the stage's foot. The
+ * building screen folds the halves into one column and gives the window the room. Under 1024 the
+ * window sits below the form; under 768 only while it answers something (the kind and the shop).
+ */
+.su {
+    display: grid;
+    grid-template-columns: minmax(28rem, 5fr) minmax(0, 7fr);
+    min-block-size: 100dvh;
+}
+
+.su-progress {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: 1;
+    block-size: 2px;
+    background-color: hsl(var(--foreground));
+    transform-origin: right;
+    transition: scale 600ms var(--ease-out);
+}
+
+.su-side {
+    display: flex;
+    flex-direction: column;
+    padding-inline: var(--mk-gutter);
+}
+
+.su-top {
+    display: flex;
+    align-items: center;
+    block-size: var(--mk-header-h);
+}
+
+/** The question sits a little above the middle, where the eye rests. */
+.su-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    inline-size: 100%;
+    max-inline-size: 26rem;
+    margin-inline: auto;
+    padding-block: 32px 12vh;
+}
+
+.su-head {
+    margin-block-end: 28px;
+}
+
+@media (min-width: 768px) {
+    .su-head h1 {
+        font-size: 2.125rem;
+    }
+}
+
+.su-link[aria-disabled] {
+    color: hsl(var(--faint));
+    text-decoration: none;
+    cursor: default;
+}
+
+.su-foot {
+    margin-block-start: 28px;
+    padding-block-start: 20px;
+    border-block-start: var(--mk-hairline) solid hsl(var(--border));
+    color: hsl(var(--muted-foreground));
+    font-size: var(--text-mk-small);
+}
+
+/** The code: a real input lies transparent over the drawn boxes, or is drawn itself until the island runs. */
+.su-code {
+    position: relative;
+}
+
+.su-code[data-drawn] input {
+    position: relative;
+    z-index: 1;
+    block-size: 60px;
+    margin: 0;
+    border-color: transparent;
+    outline: none;
+    background-color: transparent;
+    box-shadow: none;
+    color: transparent;
+    caret-color: transparent;
+}
+
+.su-code[data-drawn] input::selection {
+    background-color: transparent;
+}
+
+.su-cells {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+}
+
+.su-cells span {
+    display: grid;
+    place-items: center;
+    border: 1px solid hsl(var(--input));
+    border-radius: var(--radius);
+    background-color: hsl(var(--field));
+    color: hsl(var(--foreground));
+    font-size: 24px;
+    font-weight: 600;
+    transition: border-color 150ms;
+}
+
+.su-code[data-refused] .su-cells span {
+    border-color: hsl(var(--red-fg));
+}
+
+.su-code input:focus + .su-cells span[data-next] {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 1px;
+    box-shadow: 0 0 0 5px hsl(var(--focus-halo));
+}
+
+form[aria-busy] .su-cells {
+    opacity: 0.6;
+}
+
+/** The kinds: two columns of four, each with a photo of its shelf. */
+.su-kinds {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.su-kind {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-block-size: 72px;
+    padding: 7px;
+    padding-inline-end: 10px;
+    border: 1px solid hsl(var(--border));
+    border-radius: 12px;
+    background-color: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+    text-align: start;
+    transition:
+        border-color var(--mk-hover-out) var(--mk-ease-hover),
+        background-color var(--mk-hover-out) var(--mk-ease-hover),
+        scale var(--mk-hover-out) var(--mk-ease-hover);
+}
+
+.su-kind img {
+    flex: none;
+    inline-size: 56px;
+    block-size: 56px;
+    padding: 4px;
+    border-radius: 8px;
+    background-color: hsl(var(--gray-3));
+    object-fit: contain;
+    mix-blend-mode: multiply;
+}
+
+.su-kind:active {
+    scale: 0.98;
+}
+
+.su-kind[aria-pressed] {
+    border-color: hsl(var(--foreground));
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .su-kind:hover {
+        border-color: hsl(var(--border-strong));
+        background-color: hsl(var(--gray-2));
+        transition-duration: var(--mk-hover-in);
+    }
+}
+
+/** The address: the part the visitor chooses, then the part every shop shares, in one field. */
+.su-address {
+    display: flex;
+    align-items: center;
+    block-size: 48px;
+    margin-block-start: 8px;
+    padding-inline-end: 16px;
+    border: 1px solid hsl(var(--input));
+    border-radius: var(--radius);
+    background-color: hsl(var(--field));
+    font-size: 16px;
+    transition: border-color var(--mk-hover-out) var(--mk-ease-hover);
+}
+
+.su-address input {
+    flex: 1;
+    min-inline-size: 0;
+    block-size: 100%;
+    padding-inline-start: 16px;
+    border-radius: inherit;
+    outline: none;
+    background-color: transparent;
+    color: hsl(var(--foreground));
+    text-align: end;
+}
+
+.su-address input::placeholder {
+    color: hsl(var(--faint));
+}
+
+.su-address bdi {
+    color: hsl(var(--muted-foreground));
+}
+
+.su-address:focus-within {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px hsl(var(--focus-halo));
+}
+
+.su-address[data-invalid] {
+    border-color: hsl(var(--red-fg));
+}
+
+/** The stage stays put while a tall form scrolls on a short screen. */
+.su-stage {
+    position: sticky;
+    inset-block-start: 12px;
+    block-size: calc(100dvh - 24px);
+    margin-block: 12px;
+    margin-inline-end: 12px;
+    overflow: clip;
+    border-radius: 20px;
+    background-color: hsl(var(--gray-4));
+    background-image: radial-gradient(90% 70% at 50% 20%, hsl(var(--gray-2)), hsl(var(--gray-4)));
+}
+
+.su-window {
+    inline-size: calc(100% - 96px);
+    max-inline-size: 60rem;
+    margin: max(48px, 11vh) auto 0;
+    view-transition-name: signup-window;
+}
+
+/** The building screen: one column, one sentence, the shop itself. */
+.su[data-step="building"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+}
+
+.su[data-step="building"] .su-side {
+    align-items: center;
+}
+
+.su[data-step="building"] .su-top {
+    align-self: stretch;
+}
+
+.su[data-step="building"] .su-main {
+    flex: none;
+    max-inline-size: 40rem;
+    padding-block: 3vh 40px;
+    text-align: center;
+}
+
+.su[data-step="building"] .su-head {
+    margin-block-end: 0;
+}
+
+.su[data-step="building"] .su-stage {
+    position: static;
+    block-size: auto;
+    min-block-size: 320px;
+    margin: 0;
+    border-radius: 0;
+    background: none;
+    contain: size;
+}
+
+.su[data-step="building"] .su-window {
+    margin-block-start: 8px;
+}
+
+@media (max-width: 1023px) {
+    .su {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+    }
+
+    .su-main {
+        padding-block: 40px 40px;
+    }
+
+    .su-stage {
+        position: static;
+        block-size: auto;
+        min-block-size: 320px;
+        margin: 0;
+        border-radius: 0;
+        contain: size;
+    }
+
+    .su-window {
+        margin-block-start: 32px;
+    }
+}
+
+@media (max-width: 767px) {
+    .su-main {
+        padding-block: 20px 24px;
+    }
+
+    .su-head {
+        margin-block-end: 20px;
+    }
+
+    .su-kinds {
+        gap: 8px;
+    }
+
+    .su-kind {
+        min-block-size: 58px;
+        padding-block: 5px;
+        gap: 10px;
+        font-size: 14px;
+    }
+
+    .su-kind img {
+        inline-size: 46px;
+        block-size: 46px;
+    }
+
+    .su-stage {
+        display: none;
+        min-block-size: 0;
+        background: none;
+        contain: none;
+    }
+
+    .su[data-step="kind"] .su-stage,
+    .su[data-step="shop"] .su-stage,
+    .su[data-step="building"] .su-stage {
+        display: block;
+        min-block-size: 0;
+        padding-block-end: 24px;
+        contain: none;
+    }
+
+    .su-window,
+    .su[data-step="building"] .su-window {
+        inline-size: calc(100% - 32px);
+        margin-block-start: 0;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .su-step {
+        animation: su-step 320ms var(--mk-ease-entrance);
+    }
+
+    /** The building screen moves as one view transition instead (the window travels, the rest fades). */
+    .su[data-step="building"] .su-step {
+        animation: none;
+    }
+
+    ::view-transition-group(signup-window) {
+        animation-duration: 620ms;
+        animation-timing-function: var(--ease-overlay);
+    }
+
+    ::view-transition-old(signup-window),
+    ::view-transition-new(signup-window) {
+        block-size: 100%;
+        object-fit: cover;
+        object-position: top;
+        animation-duration: 320ms;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .su-progress,
+    .su-cells span,
+    .su-kind {
+        transition: none;
+    }
+}
+
+@keyframes su-step {
+    from {
+        opacity: 0;
+        translate: 0 8px;
+    }
+}

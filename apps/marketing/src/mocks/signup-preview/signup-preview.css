@@ -1,0 +1,457 @@
+/**
+ * The sign-up's shop preview (`storefront-preview.tsx`). Every length is in `em` of the page's own
+ * font size, which follows the window's width (`cqi`), so the window can be any size and stay in
+ * proportion. Loaded by the sign-up page only, never by the landing. Colours: the storefront's white
+ * canvas and hairlines through the site's neutral tokens, and the accent a new shop starts with.
+ */
+.sp {
+    container-type: inline-size;
+    overflow: clip;
+    border-radius: var(--mk-radius-frame);
+    background-color: hsl(var(--card));
+    box-shadow: var(--mk-shadow-frame);
+    user-select: none;
+    --sp-accent: hsl(var(--mk-new-shop-accent));
+    --sp-accent-strong: hsl(var(--mk-new-shop-accent-strong));
+}
+
+.sp svg {
+    inline-size: 1.25em;
+    block-size: 1.25em;
+    flex: none;
+}
+
+.sp-bar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    block-size: 40px;
+    padding-inline: 14px;
+    border-block-end: 1px solid hsl(var(--border));
+    background-color: hsl(var(--gray-2));
+}
+
+.sp-dots {
+    display: flex;
+    gap: 6px;
+}
+
+.sp-dots i {
+    inline-size: 9px;
+    block-size: 9px;
+    border-radius: 50%;
+    background-color: hsl(var(--gray-6));
+}
+
+.sp-url {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-inline-size: 15rem;
+    max-inline-size: 62cqi;
+    padding: 3px 14px;
+    border-radius: 999px;
+    background-color: hsl(var(--card));
+    box-shadow: 0 0 0 1px hsl(var(--border));
+    color: hsl(var(--foreground));
+    font-size: 12px;
+    line-height: 20px;
+}
+
+.sp-url svg {
+    inline-size: 11px;
+    block-size: 11px;
+    color: hsl(var(--faint));
+}
+
+.sp-url bdi {
+    overflow: clip;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sp-page {
+    padding-block-end: 2em;
+    font-size: clamp(10px, 1.62cqi, 17px);
+    line-height: 1.7;
+    color: hsl(var(--foreground));
+    white-space: nowrap;
+}
+
+.sp-head {
+    display: flex;
+    align-items: center;
+    gap: 0.7em;
+    block-size: 4.6em;
+    padding-inline: 1.8em;
+}
+
+.sp-tile {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 2.5em;
+    block-size: 2.5em;
+    border-radius: 0.6em;
+    background-color: var(--sp-accent);
+    color: hsl(var(--card));
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.sp-shop {
+    max-inline-size: 12em;
+    overflow: clip;
+    text-overflow: ellipsis;
+    font-size: 1.1em;
+    font-weight: 700;
+}
+
+.sp-search {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.6em;
+    block-size: 2.7em;
+    margin-inline: 1em;
+    padding-inline: 0.9em;
+    border-radius: 0.6em;
+    background-color: hsl(var(--gray-3));
+    color: hsl(var(--faint));
+}
+
+.sp-login {
+    padding: 0.35em 0.9em;
+    border: 1px solid hsl(var(--border-strong));
+    border-radius: 0.6em;
+    font-weight: 600;
+}
+
+.sp .sp-cart {
+    inline-size: 1.6em;
+    block-size: 1.6em;
+}
+
+.sp-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.6em;
+    block-size: 3em;
+    padding-inline: 1.8em;
+    border-block: 1px solid hsl(var(--border));
+}
+
+.sp-menu {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    font-weight: 600;
+}
+
+.sp-cats {
+    display: flex;
+    gap: 1.6em;
+    color: hsl(var(--muted-foreground));
+}
+
+.sp-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    block-size: 17em;
+    margin: 1.4em 1.8em 0;
+    padding-inline: 2.6em 2em;
+    border-radius: 1.2em;
+    background-image: linear-gradient(to left, var(--sp-accent-strong), var(--sp-accent));
+    color: hsl(var(--card));
+}
+
+.sp-pitch {
+    display: flex;
+    flex: 1;
+    min-inline-size: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5em;
+}
+
+.sp-pitch strong {
+    max-inline-size: 100%;
+    overflow: clip;
+    text-overflow: ellipsis;
+    font-size: 1.85em;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.sp-pitch em {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    margin-block-start: 0.7em;
+    padding: 0.55em 1.2em;
+    border-radius: 0.6em;
+    background-color: hsl(var(--card));
+    color: var(--sp-accent-strong);
+    font-style: normal;
+    font-weight: 600;
+}
+
+.sp-stages {
+    display: flex;
+    align-items: center;
+    gap: 0.9em;
+}
+
+.sp-stages .sp-photo {
+    inline-size: 8.6em;
+    border-radius: 0.9em;
+}
+
+.sp-stages .sp-photo:first-child {
+    inline-size: 12.6em;
+}
+
+.sp-photo {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    overflow: clip;
+    border-radius: 0.8em;
+    background-color: hsl(var(--card));
+    color: hsl(var(--gray-7));
+}
+
+.sp .sp-photo svg {
+    inline-size: 32%;
+    block-size: 32%;
+}
+
+.sp-photo img {
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 6%;
+    object-fit: contain;
+}
+
+.sp-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.6em 1.8em 0.9em;
+}
+
+.sp-title strong {
+    font-size: 1.2em;
+    font-weight: 700;
+}
+
+.sp-title span {
+    display: flex;
+    align-items: center;
+    color: var(--sp-accent-strong);
+    font-weight: 600;
+}
+
+.sp-rail {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-inline: 1.8em;
+    overflow: clip;
+    border: 1px solid hsl(var(--border));
+    border-radius: 1em;
+}
+
+.sp-card {
+    display: flex;
+    min-inline-size: 0;
+    flex-direction: column;
+    padding: 0.9em 1.1em 1em;
+}
+
+.sp-card + .sp-card {
+    border-inline-start: 1px solid hsl(var(--border));
+}
+
+.sp-name {
+    margin-block-start: 0.6em;
+    overflow: clip;
+    text-overflow: ellipsis;
+    font-weight: 500;
+}
+
+.sp-was {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5em;
+    block-size: 1.9em;
+    color: hsl(var(--faint));
+    font-size: 0.9em;
+}
+
+/** A shelf with nothing on sale keeps no empty line for it. */
+.sp-rail:not(:has(del)) .sp-was {
+    display: none;
+}
+
+.sp-was b {
+    padding-inline: 0.5em;
+    border-radius: 999px;
+    background-color: hsl(var(--red-fill));
+    color: hsl(var(--card));
+    font-weight: 700;
+    line-height: 1.7;
+}
+
+.sp-price {
+    text-align: end;
+    font-size: 1.12em;
+    font-weight: 700;
+}
+
+.sp-price small {
+    color: hsl(var(--muted-foreground));
+    font-size: 0.75em;
+    font-weight: 500;
+}
+
+.sp-line {
+    block-size: 0.7em;
+    margin-block-start: 0.9em;
+    border-radius: 999px;
+    background-color: hsl(var(--gray-3));
+}
+
+.sp-line-short {
+    inline-size: 45%;
+    margin-block-end: 1.4em;
+    align-self: flex-end;
+}
+
+.sp-tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1em;
+    margin-inline: 1.8em;
+}
+
+.sp-cat {
+    display: flex;
+    align-items: center;
+    gap: 0.7em;
+    padding: 1em 1.4em;
+    border-radius: 1em;
+    background-color: hsl(var(--gray-3));
+}
+
+.sp-cat strong {
+    flex: 1;
+    font-size: 1.1em;
+    font-weight: 700;
+}
+
+.sp-cat .sp-photo {
+    inline-size: 6.4em;
+}
+
+/** Folded: the phone's strip keeps the address, the shop's name and three products. */
+@container (max-width: 479px) {
+    .sp-page {
+        font-size: 11px;
+    }
+
+    .sp-head {
+        block-size: 4em;
+        padding-inline: 1.1em;
+    }
+
+    .sp-nav,
+    .sp-hero,
+    .sp-search,
+    .sp-login,
+    .sp-title,
+    .sp-tiles,
+    .sp-card:nth-child(4) {
+        display: none;
+    }
+
+    .sp .sp-cart {
+        margin-inline-start: auto;
+    }
+
+    .sp-rail {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-inline: 1.1em;
+    }
+
+    .sp-card {
+        padding: 0.6em 0.7em 0.7em;
+    }
+
+    .sp-was {
+        display: none;
+    }
+}
+
+/** On a phone the building screen has the whole page for the window, so more of the shop unfolds. */
+@container (max-width: 479px) {
+    [data-step="building"] .sp-hero {
+        display: flex;
+        block-size: 12.5em;
+        margin: 0 1.1em 1.1em;
+        padding-inline: 1.4em 1.2em;
+    }
+
+    [data-step="building"] .sp-pitch strong {
+        font-size: 1.5em;
+    }
+
+    [data-step="building"] .sp-stages .sp-photo {
+        inline-size: 9em;
+    }
+
+    [data-step="building"] .sp-stages .sp-photo + .sp-photo {
+        display: none;
+    }
+
+    [data-step="building"] .sp-title {
+        display: flex;
+        padding: 1.3em 1.1em 0.8em;
+    }
+
+    [data-step="building"] .sp-hero + .sp-title {
+        padding-block-start: 0;
+    }
+
+    [data-step="building"] .sp-tiles {
+        display: grid;
+        margin-inline: 1.1em;
+    }
+
+    [data-step="building"] .sp-cat {
+        padding: 0.8em 0.9em;
+        white-space: normal;
+    }
+
+    [data-step="building"] .sp-cat .sp-photo {
+        inline-size: 5em;
+    }
+
+    [data-step="building"] .sp-cat .sp-photo + .sp-photo {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .sp-in {
+        animation: sp-in 260ms var(--mk-ease-entrance);
+    }
+}
+
+@keyframes sp-in {
+    from {
+        opacity: 0;
+    }
+}

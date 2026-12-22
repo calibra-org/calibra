@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type SignupState, decodeFlow, encodeFlow } from "#/lib/signup/flow";
 
-import { signupAction } from "./actions";
+import { rememberKind, signupAction } from "./actions";
 
 /**
  * The signup action against a stubbed API: what each intent sends (headers, body, the
@@ -101,11 +101,10 @@ afterEach(() => {
 });
 
 describe("the number step (E3)", () => {
-    const PHONE = { intent: "phone", phone: "۰۹۱۲ ۱۲۳ ۴۵۶۷", terms: "1", ref: "hero", utm_source: "instagram", js: "1" };
+    const PHONE = { intent: "phone", phone: "۰۹۱۲ ۱۲۳ ۴۵۶۷", ref: "hero", utm_source: "instagram", js: "1" };
 
-    it("refuses a foreign number and unticked terms before any call", async () => {
+    it("refuses a foreign number before any call", async () => {
         expect((await signupAction(IDLE, form({ ...PHONE, phone: "12345" }))).error).toEqual({ code: "E_PHONE_INVALID" });
-        expect((await signupAction(IDLE, form({ ...PHONE, terms: "" }))).error).toEqual({ code: "E_TERMS_REQUIRED" });
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
@@ -140,7 +139,7 @@ describe("the number step (E3)", () => {
 
     it("without JavaScript, redirects back to /signup with the refusal and keeps the typed number in a flash", async () => {
         const { js: _js, ...noJs } = PHONE;
-        expect(await redirectOf({ ...noJs, phone: "12345" })).toBe("/signup?e=E_PHONE_INVALID");
+        expect(await redirectOf({ ...noJs, phone: "12345" })).toBe("/signup?e=E_PHONE_INVALID&ref=hero&utm_source=instagram");
         expect(JSON.parse(store.get("mk_signup_flash")!.value)).toEqual({ phone: "12345" });
         fetchMock.mockResolvedValue(answer(200, { data: {} }));
         expect(await redirectOf(noJs)).toBe("/signup");
@@ -160,7 +159,7 @@ describe("the code step (E4)", () => {
         );
         const state = await signupAction(IDLE, form({ intent: "verify", code: "۱۲۳ ۴۵", js: "1" }));
         expect(sent().body).toEqual({ phone: "09121234567", code: "12345" });
-        expect(state.view.step).toBe("shop");
+        expect(state.view.step).toBe("kind");
         expect(flow()?.token).toBe("svt_abcdefghijklmnop");
         expect(flow()?.key).toMatch(/^[0-9a-f-]{36}$/);
     });
@@ -178,6 +177,7 @@ describe("the code step (E4)", () => {
         expect(state.view).toEqual({
             step: "existing",
             capped: false,
+            direct: true,
             shops: [{ slug: "gol", name: "گل", adminUrl: "https://dashboard.localhost:3003/gol" }],
         });
     });
@@ -195,6 +195,19 @@ describe("the code step (E4)", () => {
         });
     });
 
+    it("never lets the cookie outlive the token, however often it is rewritten", async () => {
+        // oxlint-disable-next-line raayti/no-render-clock -- a test: the token must expire relative to the real clock
+        const expires = new Date(Date.now() + 300_000).toISOString();
+        fetchMock.mockResolvedValue(
+            answer(200, { data: { verification_token: "svt_abcdefghijklmnop", expires_at: expires, existing_shops: [] } }),
+        );
+        await signupAction(IDLE, form({ intent: "verify", code: "12345", js: "1" }));
+        await rememberKind("food");
+        expect(flow()).toMatchObject({ kind: "food", until: Date.parse(expires) });
+        expect(store.get(COOKIE)?.options.maxAge).toBeGreaterThan(290);
+        expect(store.get(COOKIE)?.options.maxAge).toBeLessThanOrEqual(300);
+    });
+
     it("resends to the stored number, and «ویرایش شماره» drops the flow", async () => {
         fetchMock.mockResolvedValue(answer(200, { data: {} }));
         await signupAction(IDLE, form({ intent: "resend", js: "1" }));
@@ -202,6 +215,88 @@ describe("the code step (E4)", () => {
         const state = await signupAction(IDLE, form({ intent: "edit", js: "1" }));
         expect(state.view).toEqual({ step: "phone", phone: "09121234567" });
         expect(store.has(COOKIE)).toBe(false);
+    });
+});
+
+describe("entering a shop the phone owns", () => {
+    const SHOPS = [
+        { slug: "gol", name: "گل", adminUrl: "https://dashboard.localhost:3003/gol" },
+        { slug: "nan", name: "نان", adminUrl: "https://dashboard.localhost:3003/nan" },
+    ];
+    const HANDOFF = "https://dashboard.localhost:3003/api/signup-handoff?code=sgh_abcdefghijklmnopqrstu";
+    const ENTER = { intent: "enter", shop: "nan", js: "1" };
+    beforeEach(() => store.set(COOKIE, { value: encodeFlow({ ...VERIFIED, shops: SHOPS }), options: {} }));
+
+    it("asks for the chosen shop with the stored token, then drops the flow", async () => {
+        fetchMock.mockResolvedValue(answer(200, { data: { handoff_url: HANDOFF } }));
+        const state = await signupAction(IDLE, form(ENTER));
+        expect(sent().url).toBe("http://api.internal:3333/api/v1/signup/enter");
+        expect(sent().body).toEqual({ verification_token: VERIFIED.token, shop: "nan" });
+        expect(state.view).toEqual({ step: "entering", shopName: "نان", handoffUrl: HANDOFF });
+        expect(store.has(COOKIE)).toBe(false);
+    });
+
+    it("without JavaScript, redirects straight to the checked handoff URL", async () => {
+        fetchMock.mockResolvedValue(answer(200, { data: { handoff_url: HANDOFF } }));
+        const { js: _js, ...noJs } = ENTER;
+        expect(await redirectOf(noJs)).toBe(HANDOFF);
+    });
+
+    it("never asks for a shop that was not listed for this phone", async () => {
+        const state = await signupAction(IDLE, form({ ...ENTER, shop: "someone-else" }));
+        expect(state).toMatchObject({ view: { step: "existing", direct: true }, error: { code: "E_GENERIC" } });
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["a spent token", () => refusal(409, "E_VERIFICATION_USED")],
+        ["a handoff link on a foreign origin", () => answer(200, { data: { handoff_url: "https://evil.example/x" } })],
+    ])("turns the shops into sign-in links after %s", async (_label, response) => {
+        fetchMock.mockResolvedValue(response());
+        expect(await signupAction(IDLE, form(ENTER))).toMatchObject({
+            view: { step: "existing", direct: false, shops: SHOPS },
+            error: { code: "E_ENTER_FAILED" },
+        });
+        expect(flow()).toMatchObject({ used: true });
+    });
+
+    it("keeps the shops on screen when the API is down, to try again", async () => {
+        fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+        expect(await signupAction(IDLE, form(ENTER))).toMatchObject({
+            view: { step: "existing", direct: true },
+            error: { code: "E_DOWN" },
+        });
+    });
+
+    it("goes back to the number, still filled in, when the verification expired", async () => {
+        fetchMock.mockResolvedValue(refusal(410, "E_VERIFICATION_EXPIRED"));
+        expect(await signupAction(IDLE, form(ENTER))).toMatchObject({
+            view: { step: "phone", phone: "09121234567" },
+            error: { code: "E_VERIFICATION_EXPIRED" },
+        });
+    });
+});
+
+describe("what the shop sells", () => {
+    beforeEach(() => store.set(COOKIE, { value: encodeFlow(VERIFIED), options: {} }));
+
+    it.each([
+        ["a kind", "food", "food"],
+        ["the skip button's empty value", "", null],
+        ["something that is not a kind", "weapons", null],
+    ])("stores %s without a call and moves to the shop", async (_label, value, kind) => {
+        const state = await signupAction(IDLE, form({ intent: "kind", shop_kind: value, js: "1" }));
+        expect(state.view).toEqual({ step: "shop", kind });
+        expect(flow()?.kind).toBe(kind);
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("asks again on «change», keeping the verification", async () => {
+        await signupAction(IDLE, form({ intent: "kind", shop_kind: "food", js: "1" }));
+        const state = await signupAction(IDLE, form({ intent: "kind_edit", js: "1" }));
+        expect(state.view).toEqual({ step: "kind" });
+        expect(flow()).toMatchObject({ token: VERIFIED.token });
+        expect(flow()).not.toHaveProperty("kind");
     });
 });
 
@@ -220,6 +315,7 @@ describe("the shop step (E5)", () => {
             verification_token: VERIFIED.token,
             shop_name: "گل‌فروشی بهار",
             slug: "bahar",
+            with_samples: false,
             accept_terms: true,
             terms_version: "1405-09",
             ref: "hero",
@@ -227,6 +323,37 @@ describe("the shop step (E5)", () => {
         });
         expect(state.view).toEqual({ step: "building", shopName: "گل‌فروشی بهار", handoffUrl: HANDOFF });
         expect(store.has(COOKIE)).toBe(false);
+    });
+
+    it("sends the kind and the samples choice, and leaves a skipped kind out", async () => {
+        fetchMock.mockImplementation(async () => answer(201, { data: { handoff_url: HANDOFF } }));
+        await signupAction(IDLE, form({ ...CREATE, shop_kind: "beauty", with_samples: "1" }));
+        expect(sent().body).toMatchObject({ shop_kind: "beauty", with_samples: true });
+        store.set(COOKIE, { value: encodeFlow({ ...VERIFIED, kind: "food" }), options: {} });
+        await signupAction(IDLE, form({ ...CREATE, shop_kind: "" }));
+        expect(sent(1).body).not.toHaveProperty("shop_kind");
+        expect(sent(1).body).toMatchObject({ with_samples: false });
+    });
+
+    it("makes an address from the name when it is left empty, and asks to look at it before creating", async () => {
+        fetchMock.mockResolvedValue(answer(200, { data: { slug: "golforushi-bahar", available: true } }));
+        const { js: _js, ...noJs } = CREATE;
+        expect(await redirectOf({ ...noJs, slug: "", with_samples: "1" })).toBe("/signup?e=E_SLUG_CONFIRM");
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(sent().url).toContain("/slug-check?slug=");
+        const flash = JSON.parse(store.get("mk_signup_flash")!.value) as Record<string, unknown>;
+        expect(flash).toMatchObject({ shopName: "گل‌فروشی بهار", samples: true });
+        expect(flash.slug).toMatch(/^[a-z][a-z-]+bahar$/);
+    });
+
+    it("takes the first free alternative when the address made from the name is taken", async () => {
+        fetchMock.mockResolvedValue(
+            answer(200, { data: { slug: "x", available: false, reason: "taken", suggestions: ["bahar-2"] } }),
+        );
+        expect(await signupAction(IDLE, form({ ...CREATE, slug: "" }))).toMatchObject({
+            view: { step: "shop", slug: "bahar-2" },
+            error: { code: "E_SLUG_CONFIRM" },
+        });
     });
 
     it("without JavaScript, redirects straight to the checked handoff URL", async () => {
@@ -290,7 +417,7 @@ describe("the shop step (E5)", () => {
     it("restarts at the number when the verification expired", async () => {
         fetchMock.mockResolvedValue(refusal(410, "E_VERIFICATION_EXPIRED"));
         expect(await signupAction(IDLE, form(CREATE))).toMatchObject({
-            view: { step: "phone" },
+            view: { step: "phone", phone: "09121234567" },
             error: { code: "E_VERIFICATION_EXPIRED" },
         });
         expect(store.has(COOKIE)).toBe(false);

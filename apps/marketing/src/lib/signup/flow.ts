@@ -8,12 +8,25 @@ import { adminUrlTemplateFor } from "#/lib/site";
  * functions only, so the action, the page and the island agree, and `flow.test.ts` covers them.
  */
 
-/** The CTAs a visitor can arrive from (`/signup?ref=`), the same words the lead form records. */
-export const SIGNUP_REFS = ["hero", "header", "menu", "final", "footer", "contact", "notFound", "start"] as const;
+/** Where a visitor can arrive from (`/signup?ref=`): the site's CTAs and the dashboard's sign-in page. The API keeps the same list. */
+export const SIGNUP_REFS = ["hero", "header", "menu", "footer", "final", "faq", "contact", "notFound", "login"] as const;
 export type SignupRef = (typeof SIGNUP_REFS)[number];
 
 export function readSignupRef(value: unknown): SignupRef | null {
     return typeof value === "string" && (SIGNUP_REFS as readonly string[]).includes(value) ? (value as SignupRef) : null;
+}
+
+/**
+ * What a shop can say it sells: the API's `shop_kind` values, in the order the tiles are shown. Each
+ * has its pack in `src/content/shop-kinds.json` (label, categories, four products), which the API's
+ * sample seeder is built from too; `shop-kinds.test.ts` fails when the lists drift.
+ */
+export const SHOP_KINDS = ["fashion", "digital", "beauty", "home", "food", "jewellery", "handicraft", "other"] as const;
+export type ShopKind = (typeof SHOP_KINDS)[number];
+
+/** A `shop_kind` value from a form or the cookie; anything that is not a kind (the skip button's empty value) is `null`. */
+export function readShopKind(value: unknown): ShopKind | null {
+    return typeof value === "string" && (SHOP_KINDS as readonly string[]).includes(value) ? (value as ShopKind) : null;
 }
 
 /** The UTM keys E5 accepts (`apps/api/app/validators/signup/signup_validator.ts`), each ≤ 64 characters. */
@@ -48,7 +61,10 @@ export interface ShopLink {
  *   the token, one per verification, so the no-JS path has one and two tabs replay one shop).
  * - `shops` / `cap`: the shops the phone owns (after E4, or E5's `E_VERIFICATION_USED` /
  *   `E_SIGNUP_SHOP_CAP`); `cap` set means a new shop is refused.
+ * - `used`: the token is spent, so the shops are reached by signing in, not by `POST /signup/enter`.
  * - `fresh`: the visitor chose «ساخت فروشگاه تازه» over the shops they have.
+ * - `kind`: what the shop sells; missing means not asked yet, `null` means the visitor skipped it.
+ * - `until` (ms): when the token expires, so rewriting the cookie never makes it outlive the token.
  */
 export interface SignupFlow {
     phone: string;
@@ -59,7 +75,10 @@ export interface SignupFlow {
     key?: string;
     shops?: ShopLink[];
     cap?: number;
+    used?: boolean;
     fresh?: boolean;
+    kind?: ShopKind | null;
+    until?: number;
 }
 
 /** The cookie's name: `__Host-` on an https origin (production), where the prefix's rules can hold. */
@@ -129,7 +148,10 @@ export function decodeFlow(raw: string | undefined, adminShopUrl: (slug: string)
             if (shops.length > 0) flow.shops = shops;
         }
         if (typeof value.cap === "number" && Number.isInteger(value.cap) && value.cap > 0) flow.cap = value.cap;
+        if (value.used === true) flow.used = true;
         if (value.fresh === true) flow.fresh = true;
+        if (value.kind === null || readShopKind(value.kind)) flow.kind = readShopKind(value.kind);
+        if (typeof value.until === "number" && Number.isFinite(value.until)) flow.until = value.until;
         return flow;
     } catch {
         return null;
@@ -138,13 +160,14 @@ export function decodeFlow(raw: string | undefined, adminShopUrl: (slug: string)
 
 /**
  * The refusals the page has copy for: the API's `E_*` codes (`apps/api/AGENTS.md`, self-serve
- * signup) plus four of the page's own: `E_TERMS_REQUIRED` and `E_SHOP_NAME_INVALID` (checked before
- * any call), `E_HANDOFF` (the shop exists but its handoff link did not check out) and `E_DOWN` (the
- * API did not answer, timed out or failed). Anything else the API says is `E_GENERIC`.
+ * signup) plus the page's own: `E_SHOP_NAME_INVALID` (checked before any call), `E_SLUG_CONFIRM` (not
+ * a refusal: a no-JS submit left the address empty, so one was made from the name to look at),
+ * `E_HANDOFF` (the shop exists but its handoff link did not check out), `E_ENTER_FAILED` (the same for
+ * a shop the phone already owns) and `E_DOWN` (the API did not answer, timed out or failed).
+ * Anything else the API says is `E_GENERIC`.
  */
 export const SIGNUP_ERROR_CODES = [
     "E_PHONE_INVALID",
-    "E_TERMS_REQUIRED",
     "E_SIGNUP_OTP_RATE_LIMITED",
     "E_SIGNUP_RATE_LIMITED",
     "E_INVALID_OTP",
@@ -157,10 +180,12 @@ export const SIGNUP_ERROR_CODES = [
     "E_SLUG_RESERVED",
     "E_SLUG_BLOCKED",
     "E_SLUG_INVALID",
+    "E_SLUG_CONFIRM",
     "E_SHOP_NAME_INVALID",
     "E_SIGNUP_IN_PROGRESS",
     "E_SIGNUP_SHOP_CAP",
     "E_HANDOFF",
+    "E_ENTER_FAILED",
     "E_GENERIC",
     "E_DOWN",
 ] as const;
@@ -178,9 +203,8 @@ export function pageErrorCode(code: unknown): SignupErrorCode {
 }
 
 /** Which field an error belongs to, for `aria-invalid` and the line under that field; `null` is form-level. */
-export function errorField(code: SignupErrorCode): "phone" | "terms" | "code" | "shopName" | "slug" | null {
+export function errorField(code: SignupErrorCode): "phone" | "code" | "shopName" | "slug" | null {
     if (code === "E_PHONE_INVALID") return "phone";
-    if (code === "E_TERMS_REQUIRED") return "terms";
     if (code === "E_INVALID_OTP") return "code";
     if (code === "E_SHOP_NAME_INVALID") return "shopName";
     if (code.startsWith("E_SLUG_")) return "slug";
@@ -194,13 +218,27 @@ export interface SignupError {
     limit?: number;
 }
 
-/** The steps and result screens. `building` exists only with JavaScript; without it E5 redirects straight to the admin. */
+/**
+ * The steps and result screens. `building` and `entering` exist only with JavaScript; without it the
+ * action redirects straight to the admin. `existing.direct` is false once the token is spent: the
+ * shops then link to the sign-in page instead of being entered in one tap.
+ */
 export type SignupView =
     | { step: "phone"; phone?: string }
     | { step: "code"; masked: string; sentAt: number }
-    | { step: "existing"; shops: ShopLink[]; capped: boolean }
-    | { step: "shop"; shopName?: string; slug?: string; suggestions?: string[] }
+    | { step: "existing"; shops: ShopLink[]; capped: boolean; direct: boolean }
+    | { step: "kind" }
+    | {
+          step: "shop";
+          kind: ShopKind | null;
+          shopName?: string;
+          slug?: string;
+          suggestions?: string[];
+          /** Whether to start with sample products; absent means not answered yet (the switch starts on). */
+          samples?: boolean;
+      }
     | { step: "building"; shopName: string; handoffUrl: string }
+    | { step: "entering"; shopName: string; handoffUrl: string }
     | { step: "ready"; slug: string; loginUrl: string }
     | { step: "paused" };
 
@@ -209,6 +247,11 @@ export interface SignupState {
     error?: SignupError;
     /** Bumped by every action answer, so the island can tell a fresh answer (focus, announce) from a re-render. */
     n?: number;
+    /**
+     * The server's clock (ms) when it answered. The code's age is `now - sentAt`, both from the
+     * server, so a phone whose own clock is minutes off still counts down from the right second.
+     */
+    now?: number;
 }
 
 /** `۰۹۱۲****۵۶۷`: the number the code went to, as the API masks it, in Persian digits. */
@@ -221,9 +264,9 @@ export function viewForFlow(flow: SignupFlow | null): SignupView {
     if (!flow) return { step: "phone" };
     if (!flow.token) return { step: "code", masked: maskPhone(flow.phone), sentAt: flow.sentAt };
     if (flow.shops && flow.shops.length > 0 && (!flow.fresh || flow.cap)) {
-        return { step: "existing", shops: flow.shops, capped: Boolean(flow.cap) };
+        return { step: "existing", shops: flow.shops, capped: Boolean(flow.cap), direct: !flow.used };
     }
-    return { step: "shop" };
+    return flow.kind === undefined ? { step: "kind" } : { step: "shop", kind: flow.kind };
 }
 
 /** The admin URL template in force: `ADMIN_URL_TEMPLATE` when it is set, else `adminUrlTemplateFor`. */
@@ -330,6 +373,9 @@ export function formatWait(seconds: number | undefined, strings: WaitStrings): s
     return strings.hours.replace("{n}", toPersianDigits(Math.ceil(seconds / 3600)));
 }
 
+/** The digits in a code (`apps/api`'s `SIGNUP_OTP_DIGITS`): the field submits itself when they are all there. */
+export const CODE_LENGTH = 5;
+
 /** The query a no-JS submit lands on after a refusal: `/signup?e=CODE&w=…&l=…`. */
 export function errorSearch(error: SignupError | undefined): Record<string, string> | undefined {
     if (!error) return undefined;
@@ -351,12 +397,13 @@ export function readErrorSearch(get: (name: string) => string | undefined): Sign
     return error;
 }
 
-/** The flash cookie's values: the typed number, or the shop name, address and the API's suggestions. */
+/** The flash cookie's values: the typed number, or the shop name, address, the samples choice and the API's suggestions. */
 export interface SignupFlash {
     phone?: string;
     shopName?: string;
     slug?: string;
     suggestions?: string[];
+    samples?: boolean;
 }
 
 export function encodeFlash(flash: SignupFlash): string | null {
@@ -365,6 +412,7 @@ export function encodeFlash(flash: SignupFlash): string | null {
     if (flash.shopName) value.shopName = flash.shopName.slice(0, 60);
     if (flash.slug) value.slug = flash.slug.slice(0, 100);
     if (flash.suggestions?.length) value.suggestions = flash.suggestions.filter((s) => SLUG.test(s)).slice(0, 3);
+    if (flash.samples !== undefined) value.samples = flash.samples;
     return Object.keys(value).length > 0 ? JSON.stringify(value) : null;
 }
 
@@ -373,7 +421,7 @@ export function decodeFlash(raw: string | undefined): SignupFlash {
     try {
         const parsed: unknown = JSON.parse(raw);
         if (!parsed || typeof parsed !== "object") return {};
-        const { phone, shopName, slug, suggestions } = parsed as Record<string, unknown>;
+        const { phone, shopName, slug, suggestions, samples } = parsed as Record<string, unknown>;
         const flash: SignupFlash = {};
         if (typeof phone === "string") flash.phone = phone.slice(0, 32);
         if (typeof shopName === "string") flash.shopName = shopName.slice(0, 60);
@@ -381,6 +429,7 @@ export function decodeFlash(raw: string | undefined): SignupFlash {
         if (Array.isArray(suggestions)) {
             flash.suggestions = suggestions.filter((s): s is string => typeof s === "string" && SLUG.test(s)).slice(0, 3);
         }
+        if (typeof samples === "boolean") flash.samples = samples;
         return flash;
     } catch {
         return {};
@@ -435,6 +484,9 @@ export function initialView(input: {
     }
     const view = viewForFlow(flow);
     if (view.step === "phone") return flash.phone ? { step: "phone", phone: flash.phone } : view;
-    if (view.step === "shop") return { step: "shop", shopName: flash.shopName, slug: flash.slug, suggestions: flash.suggestions };
+    if (view.step === "shop") {
+        const { shopName, slug, suggestions, samples } = flash;
+        return { ...view, shopName, slug, suggestions, samples };
+    }
     return view;
 }

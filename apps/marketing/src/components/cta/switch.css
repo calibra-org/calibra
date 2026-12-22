@@ -1,0 +1,44 @@
+/**
+ * A native checkbox drawn as the admin's switch (`role="switch"` on the input): 40×24, violet when on,
+ * the thumb sliding toward the inline end. A real input, so it posts with its form without
+ * JavaScript. Loaded by the page that has one (the sign-up), so the landing does not carry it.
+ */
+.mk-switch {
+    position: relative;
+    flex: none;
+    inline-size: 40px;
+    block-size: 24px;
+    border-radius: 999px;
+    appearance: none;
+    background-color: hsl(var(--control));
+    cursor: pointer;
+    transition: background-color 150ms var(--mk-ease-hover);
+}
+
+.mk-switch::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 2px;
+    inset-inline-start: 2px;
+    inline-size: 20px;
+    block-size: 20px;
+    border-radius: 50%;
+    background-color: hsl(var(--control-thumb));
+    box-shadow: 0 1px 2px hsl(0 0% 0% / 0.12);
+    transition: inset-inline-start 150ms var(--mk-ease-hover);
+}
+
+.mk-switch:checked {
+    background-color: hsl(var(--primary));
+}
+
+.mk-switch:checked::before {
+    inset-inline-start: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mk-switch,
+    .mk-switch::before {
+        transition: none;
+    }
+}

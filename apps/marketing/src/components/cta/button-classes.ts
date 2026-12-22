@@ -4,7 +4,7 @@
  * they are, which is safe because the three parts never set the same property.
  */
 export type ButtonVariant = "primary" | "secondary";
-export type ButtonSize = "lg" | "sm";
+export type ButtonSize = "xl" | "lg" | "sm";
 
 export const BUTTON_BASE = [
     "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full select-none mk-focus-ring",
@@ -20,6 +20,8 @@ export const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
 };
 
 export const BUTTON_SIZES: Record<ButtonSize, string> = {
+    /** The sign-up's one button per screen, the height of its field. */
+    xl: "h-12 px-6 text-mk-button-lg",
     lg: "h-11 px-5 text-mk-button-lg",
     sm: "h-8 px-3.5 text-mk-button-sm",
 };

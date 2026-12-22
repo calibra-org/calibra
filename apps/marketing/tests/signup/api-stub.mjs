@@ -7,12 +7,15 @@
  *
  *   number 0912000000…  1 happy · 2 code rate-limited (15 min) · 3 signup paused · 4 SMS down
  *                       5 a 500 without a code · 6 owns a shop · 7 at the shop cap on create
+ *                       8 owns three: «گل» enters, «کهنه» has a spent token, «دیر» an expired one
  *   code               11111 right · 33333 locked (15 min) · anything else wrong
  *   address            taken · shop (reserved) · busy (in progress) · used (verification used)
  *                      expired (verification expired) · badhandoff (a handoff on a foreign origin)
  *
  * `GET /__stub/creates` answers, per created address, how many `Idempotency-Key`s (shops) and E5
- * calls it took, so a test can prove a double submit made one shop. Node built-ins only.
+ * calls it took, so a test can prove a double submit made one shop, and what E5 was told (`body`:
+ * the kind, the samples choice, the ref). `GET /__stub/sms` counts the codes sent and tried per
+ * number. Node built-ins only.
  *
  *   node tests/signup/api-stub.mjs [port]       # default 3434; ADMIN_URL_TEMPLATE shapes handoff URLs
  */
@@ -30,6 +33,22 @@ const adminOrigin = new URL(adminUrl("x")).origin;
 const creates = new Map();
 /** svt_ token → phone. */
 const tokens = new Map();
+/** phone → { sent, tried }: the codes texted and the codes checked. */
+const codes = new Map();
+const count = (phone, what) => {
+    const entry = codes.get(phone) ?? { sent: 0, tried: 0 };
+    entry[what] += 1;
+    codes.set(phone, entry);
+};
+/** The shops a number owns before it signs up. */
+const OWNED = {
+    "09120000006": [{ slug: "gol", name: "گل‌فروشی گل" }],
+    "09120000008": [
+        { slug: "gol", name: "گل" },
+        { slug: "kohne", name: "کهنه" },
+        { slug: "dir", name: "دیر" },
+    ],
+};
 
 const json = (res, status, body, headers = {}) => {
     res.writeHead(status, { "content-type": "application/json", ...headers });
@@ -68,16 +87,19 @@ const server = createServer(async (req, res) => {
 
     if (path === "/__stub/creates") {
         const bySlug = {};
-        for (const { slug, calls } of creates.values()) {
+        for (const { slug, calls, body: told } of creates.values()) {
             bySlug[slug] ??= { keys: 0, calls: 0 };
             bySlug[slug].keys += 1;
             bySlug[slug].calls += calls;
+            bySlug[slug].body = { shop_kind: told.shop_kind, with_samples: told.with_samples, ref: told.ref };
         }
         return json(res, 200, bySlug);
     }
+    if (path === "/__stub/sms") return json(res, 200, Object.fromEntries(codes));
     if (path === "/__stub/reset") {
         creates.clear();
         tokens.clear();
+        codes.clear();
         return json(res, 200, {});
     }
 
@@ -93,16 +115,18 @@ const server = createServer(async (req, res) => {
         if (local === "09120000003") return refuse(res, 503, "E_SIGNUP_PAUSED");
         if (local === "09120000004") return refuse(res, 503, "E_SIGNUP_SMS_UNAVAILABLE");
         if (local === "09120000005") return json(res, 500, { message: "boom" });
+        count(local, "sent");
         return json(res, 200, { data: { expires_in: 120, resend_in: 60 } });
     }
 
     if (req.method === "POST" && path === "/api/v1/signup/otp/verify") {
         const { phone, code } = await body(req);
+        count(phone, "tried");
         if (code === "33333") return refuse(res, 429, "E_OTP_LOCKED", { retry_after: 900 });
         if (code !== "11111") return refuse(res, 422, "E_INVALID_OTP");
         const token = `svt_${randomBytes(24).toString("base64url")}`;
         tokens.set(token, phone);
-        const shops = phone === "09120000006" ? [{ slug: "gol", name: "گل‌فروشی گل", admin_url: adminUrl("gol") }] : [];
+        const shops = (OWNED[phone] ?? []).map((shop) => ({ ...shop, admin_url: adminUrl(shop.slug) }));
         return json(res, 200, {
             data: {
                 verification_token: token,
@@ -111,6 +135,16 @@ const server = createServer(async (req, res) => {
                 existing_shops: shops,
             },
         });
+    }
+
+    if (req.method === "POST" && path === "/api/v1/signup/enter") {
+        const { verification_token: token, shop } = await body(req);
+        const phone = tokens.get(token);
+        if (!phone || shop === "dir") return refuse(res, 410, "E_VERIFICATION_EXPIRED");
+        if (shop === "kohne") return refuse(res, 409, "E_VERIFICATION_USED");
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        tokens.delete(token);
+        return json(res, 200, { data: { handoff_url: handoff() } });
     }
 
     if (req.method === "POST" && path === "/api/v1/signup") {
@@ -147,11 +181,12 @@ const server = createServer(async (req, res) => {
                 data: { tenant: { slug }, handoff_url: `https://evil.example/api/signup-handoff?code=sgh_${"x".repeat(24)}` },
             });
         }
-        creates.set(key, { calls: 1, slug });
+        creates.set(key, { calls: 1, slug, body: payload });
         return json(res, 201, {
             data: {
                 tenant: { id: 1, slug, name: payload.shop_name },
                 handoff_url: handoff(slug),
+                samples: payload.with_samples ? "ready" : "none",
                 status: "pending_review",
                 replayed: false,
             },

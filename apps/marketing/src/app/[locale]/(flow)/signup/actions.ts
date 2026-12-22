@@ -1,22 +1,21 @@
 "use server";
 
-import { cookies, headers } from "next/headers";
+import { suggestShopSlug } from "@raayti/shared/shop-slug";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { termsVersion } from "#/content/legal";
-import { apiBase, clientHeaders } from "#/lib/api-origin";
 import { normalizeIranianMobile } from "#/lib/phone";
 import { routes } from "#/lib/routes";
+import { callSignup, refusal } from "#/lib/signup/api";
 import {
     SIGNUP_COOKIE_SECONDS,
     SIGNUP_FLASH_COOKIE,
+    type ShopKind,
     type ShopLink,
-    type SignupError,
-    type SignupErrorCode,
     type SignupFlash,
     type SignupFlow,
     type SignupState,
-    type SlugVerdict,
     adminLoginUrl,
     adminOriginFor,
     adminShopUrlFor,
@@ -27,7 +26,7 @@ import {
     isHandoffUrl,
     maskPhone,
     normaliseCode,
-    pageErrorCode,
+    readShopKind,
     readSignupRef,
     readSlugVerdict,
     readSuggestions,
@@ -38,12 +37,11 @@ import {
 } from "#/lib/signup/flow";
 import { signupOpen, siteUrl } from "#/lib/site";
 
-/** How long an action waits for the API; E5 provisions a whole shop, so it gets longer. */
-const API_TIMEOUT_MS = 8000;
+/** E5 provisions a whole shop, sample products included, so it gets longer than the other calls. */
 const CREATE_TIMEOUT_MS = 20000;
 
 /** What a submit asks for: the submitter's `intent` value. */
-type SignupIntent = "phone" | "resend" | "edit" | "verify" | "new" | "create" | "restart";
+type SignupIntent = "phone" | "resend" | "edit" | "verify" | "enter" | "new" | "kind" | "kind_edit" | "create" | "restart";
 
 /** The cookie is `Secure` (and `__Host-`) whenever the site is served over https, which production is. */
 const secure = siteUrl.protocol === "https:";
@@ -70,83 +68,22 @@ function field(form: FormData, name: string): string | null {
     return trimmed === "" ? null : trimmed;
 }
 
-interface ApiAnswer {
-    status: number;
-    data: Record<string, unknown> | null;
-    error: Record<string, unknown> | null;
-}
-
-/** Calls a signup endpoint; `null` when the API is unset, unreachable or too slow. Never throws. */
-async function call(
-    path: string,
-    init: { method: "GET" | "POST"; body?: unknown; headers?: Record<string, string>; timeout?: number },
-): Promise<ApiAnswer | null> {
-    const base = apiBase();
-    if (!base) return null;
-    try {
-        const response = await fetch(`${base}/api/v1/signup${path}`, {
-            method: init.method,
-            headers: {
-                accept: "application/json",
-                "accept-language": "fa",
-                ...(init.body === undefined ? {} : { "content-type": "application/json" }),
-                ...clientHeaders(await headers()),
-                ...init.headers,
-            },
-            body: init.body === undefined ? undefined : JSON.stringify(init.body),
-            cache: "no-store",
-            signal: AbortSignal.timeout(init.timeout ?? API_TIMEOUT_MS),
-        });
-        const json = (await response.json().catch(() => null)) as {
-            data?: Record<string, unknown>;
-            errors?: Record<string, unknown>[];
-        } | null;
-        return { status: response.status, data: json?.data ?? null, error: json?.errors?.[0] ?? null };
-    } catch {
-        return null;
-    }
-}
-
-/**
- * A refusal with no signup code: a 429 is the rate limit, a validation answer on `shop_name` is the
- * name, any other 4xx is `E_GENERIC` (retrying the same input would fail the same way), and a 5xx is
- * `E_DOWN`.
- */
-function uncodedRefusal(answer: ApiAnswer): SignupErrorCode {
-    if (answer.status === 429) return "E_SIGNUP_RATE_LIMITED";
-    if (answer.status >= 500) return "E_DOWN";
-    if (answer.error?.field === "shop_name") return "E_SHOP_NAME_INVALID";
-    return "E_GENERIC";
-}
-
-/**
- * A refusal as the page's error. A missing answer or a 5xx without a signup code is `E_DOWN`
- * («بعداً دوباره امتحان کنید»); a known code keeps its `retry_after` and `limit`.
- */
-function refusal(answer: ApiAnswer | null): SignupError {
-    if (!answer) return { code: "E_DOWN" };
-    const raw = answer.error?.code;
-    if (typeof raw !== "string") return { code: uncodedRefusal(answer) };
-    const error: SignupError = { code: pageErrorCode(raw) };
-    const wait = Number(answer.error?.retry_after);
-    if (Number.isFinite(wait) && wait > 0) error.wait = Math.ceil(wait);
-    const limit = Number(answer.error?.limit);
-    if (Number.isInteger(limit) && limit > 0) error.limit = limit;
-    return error;
-}
-
 async function readFlow(): Promise<SignupFlow | null> {
     return decodeFlow((await cookies()).get(COOKIE)?.value, shopAdminUrl);
 }
 
-/** Writes the signup cookie: httpOnly, `SameSite=Strict`, host-only, `Path=/`, at most the token's 20 minutes. */
-async function writeFlow(flow: SignupFlow, maxAge = SIGNUP_COOKIE_SECONDS) {
+/**
+ * Writes the signup cookie: httpOnly, `SameSite=Strict`, host-only, `Path=/`, never longer than the
+ * token it holds (`until`) and at most 20 minutes.
+ */
+async function writeFlow(flow: SignupFlow) {
+    const left = flow.token && flow.until ? (flow.until - now()) / 1000 : SIGNUP_COOKIE_SECONDS;
     (await cookies()).set(COOKIE, encodeFlow(flow), {
         httpOnly: true,
         secure,
         sameSite: "strict",
         path: "/",
-        maxAge: Math.max(1, Math.min(SIGNUP_COOKIE_SECONDS, Math.floor(maxAge))),
+        maxAge: Math.max(1, Math.min(SIGNUP_COOKIE_SECONDS, Math.floor(left))),
     });
 }
 
@@ -174,7 +111,7 @@ function shopsFrom(value: unknown): ShopLink[] {
 interface Outcome {
     state: SignupState;
     flash?: SignupFlash;
-    /** E5's checked handoff URL: the no-JS submit is redirected to it, the island assigns it after the building screen. */
+    /** The checked handoff URL (E5, or entering a shop): the no-JS submit is redirected to it, the island assigns it after the building screen. */
     handoff?: string;
 }
 
@@ -192,15 +129,9 @@ async function sendCode(form: FormData, resend: boolean): Promise<Outcome> {
             state: { view: { step: "phone", phone: typed ?? undefined }, error: { code: "E_PHONE_INVALID" } },
             flash: { phone: typed ?? undefined },
         };
-    if (!resend && field(form, "terms") !== "1") {
-        return {
-            state: { view: { step: "phone", phone: typed ?? undefined }, error: { code: "E_TERMS_REQUIRED" } },
-            flash: { phone: typed ?? undefined },
-        };
-    }
 
     const startedAt = Number(field(form, "form_started_at"));
-    const answer = await call("/otp", {
+    const answer = await callSignup("/otp", {
         method: "POST",
         body: {
             phone,
@@ -211,7 +142,7 @@ async function sendCode(form: FormData, resend: boolean): Promise<Outcome> {
 
     if (answer && answer.status >= 200 && answer.status < 300) {
         const flow: SignupFlow = existing
-            ? { phone: existing.phone, sentAt: now(), ref: existing.ref, utm: existing.utm }
+            ? { phone: existing.phone, sentAt: now(), ref: existing.ref, utm: existing.utm, kind: existing.kind }
             : { phone, sentAt: now(), ref: readSignupRef(field(form, "ref")), utm: readUtm((name) => field(form, name)) };
         await writeFlow(flow);
         return { state: { view: { step: "code", masked: maskPhone(phone), sentAt: flow.sentAt } } };
@@ -231,7 +162,7 @@ async function verifyCode(form: FormData): Promise<Outcome> {
     const code = normaliseCode(field(form, "code"));
     if (code.length < 4 || code.length > 8) return { state: { view: codeView, error: { code: "E_INVALID_OTP" } } };
 
-    const answer = await call("/otp/verify", { method: "POST", body: { phone: flow.phone, code } });
+    const answer = await callSignup("/otp/verify", { method: "POST", body: { phone: flow.phone, code } });
     if (!answer || answer.status < 200 || answer.status >= 300) {
         const error = refusal(answer);
         if (error.code === "E_SIGNUP_PAUSED") return paused();
@@ -241,25 +172,87 @@ async function verifyCode(form: FormData): Promise<Outcome> {
     const token = answer.data?.verification_token;
     if (typeof token !== "string") return { state: { view: codeView, error: { code: "E_GENERIC" } } };
     const expiresAt = Date.parse(String(answer.data?.expires_at ?? ""));
-    const seconds = Number.isFinite(expiresAt) ? (expiresAt - now()) / 1000 : SIGNUP_COOKIE_SECONDS;
+    const until = Number.isFinite(expiresAt) ? expiresAt : now() + SIGNUP_COOKIE_SECONDS * 1000;
     const shops = shopsFrom(answer.data?.existing_shops);
-    const next: SignupFlow = { ...flow, token, key: crypto.randomUUID(), shops: shops.length > 0 ? shops : undefined };
+    const next: SignupFlow = { ...flow, token, key: crypto.randomUUID(), until, shops: shops.length > 0 ? shops : undefined };
     delete next.cap;
+    delete next.used;
     delete next.fresh;
     const stored = decodeFlow(encodeFlow(next), shopAdminUrl);
     if (!stored?.token) return { state: { view: codeView, error: { code: "E_GENERIC" } } };
-    await writeFlow(stored, seconds);
+    await writeFlow(stored);
     return { state: { view: viewForFlow(stored) } };
+}
+
+const expired = async (flow: SignupFlow | null): Promise<Outcome> => {
+    await clearFlow();
+    return {
+        state: { view: { step: "phone", phone: flow?.phone }, error: { code: "E_VERIFICATION_EXPIRED" } },
+        flash: flow ? { phone: flow.phone } : undefined,
+    };
+};
+
+/**
+ * Enter one of the phone's shops with the verification it just passed, no second code. The slug must
+ * be one the API listed for this phone; the API checks the membership again. When the token cannot
+ * be used any more, or its link does not check out, the shops stay on screen as sign-in links.
+ */
+async function enterShop(form: FormData): Promise<Outcome> {
+    const flow = await readFlow();
+    if (!flow?.token) return expired(flow);
+    const slug = field(form, "shop");
+    const shop = flow.shops?.find((entry) => entry.slug === slug);
+    if (!shop) return { state: { view: viewForFlow(flow), error: { code: "E_GENERIC" } } };
+
+    const answer = await callSignup("/enter", { method: "POST", body: { verification_token: flow.token, shop: shop.slug } });
+    const ok = answer !== null && answer.status >= 200 && answer.status < 300;
+    const handoff = answer?.data?.handoff_url;
+    if (ok && isHandoffUrl(handoff, adminOriginFor(adminTemplate(), siteHost))) {
+        await clearFlow();
+        return { state: { view: { step: "entering", shopName: shop.name, handoffUrl: handoff } }, handoff };
+    }
+
+    const error = ok ? { code: "E_ENTER_FAILED" as const } : refusal(answer);
+    if (error.code === "E_SIGNUP_PAUSED") return paused();
+    if (error.code === "E_VERIFICATION_EXPIRED") return expired(flow);
+    if (error.code === "E_VERIFICATION_USED" || error.code === "E_ENTER_FAILED") {
+        const next: SignupFlow = { ...flow, used: true, cap: flow.cap ?? 1 };
+        await writeFlow(next);
+        return { state: { view: viewForFlow(next), error: { code: "E_ENTER_FAILED" } } };
+    }
+    return { state: { view: viewForFlow(flow), error } };
+}
+
+/** What the shop sells (`shop_kind`; empty is «skip»), or back to that question (`undefined`). No API call: it goes with E5. */
+async function chooseKind(kind: SignupFlow["kind"]): Promise<Outcome> {
+    const flow = await readFlow();
+    if (!flow?.token) return expired(flow);
+    const next = { ...flow, kind };
+    await writeFlow(next);
+    return { state: { view: viewForFlow(next) } };
 }
 
 /** «ساخت فروشگاه تازه» over the phone's existing shops. */
 async function chooseNew(): Promise<Outcome> {
     const flow = await readFlow();
-    if (!flow?.token) return { state: { view: { step: "phone" }, error: { code: "E_VERIFICATION_EXPIRED" } } };
+    if (!flow?.token) return expired(flow);
     if (flow.cap) return { state: { view: viewForFlow(flow), error: { code: "E_SIGNUP_SHOP_CAP", limit: flow.cap } } };
     const next = { ...flow, fresh: true };
     await writeFlow(next);
     return { state: { view: viewForFlow(next) } };
+}
+
+/**
+ * An address for a shop whose owner left the field empty (only without JavaScript: the island fills
+ * it while the name is typed): the name in Latin letters, or the first free alternative the API
+ * offers when that one is taken. `null` when the name spells nothing.
+ */
+async function addressFor(shopName: string): Promise<string | null> {
+    const made = suggestShopSlug(shopName);
+    if (!made) return null;
+    const answer = await callSignup(`/slug-check?slug=${encodeURIComponent(made)}`, { method: "GET" });
+    const verdict = answer?.status === 200 ? readSlugVerdict(answer.data) : null;
+    return verdict && !verdict.available ? (verdict.suggestions[0] ?? null) : made;
 }
 
 /**
@@ -269,22 +262,28 @@ async function chooseNew(): Promise<Outcome> {
  */
 async function createShop(form: FormData): Promise<Outcome> {
     const flow = await readFlow();
-    if (!flow?.token || !flow.key) {
-        await clearFlow();
-        return { state: { view: { step: "phone" }, error: { code: "E_VERIFICATION_EXPIRED" } } };
-    }
+    if (!flow?.token || !flow.key) return expired(flow);
     const shopName = (field(form, "shop_name") ?? "").slice(0, 120);
     const slug = (field(form, "slug") ?? "").slice(0, 100);
-    const kept = { shopName, slug };
-    const shopView = (suggestions?: string[]) => ({ step: "shop" as const, shopName, slug, suggestions });
+    const samples = field(form, "with_samples") === "1";
+    const kind = form.has("shop_kind") ? readShopKind(form.get("shop_kind")) : (flow.kind ?? null);
+    const kept = { shopName, slug, samples };
+    const shopView = (suggestions?: string[]) => ({ step: "shop" as const, kind, shopName, slug, samples, suggestions });
 
     /** UTF-16 units, as the API's `minLength(2).maxLength(60)` and the input's `maxLength` count them. */
     if (shopName.length < 2 || shopName.length > 60) {
         return { state: { view: shopView(), error: { code: "E_SHOP_NAME_INVALID" } }, flash: kept };
     }
-    if (!slug) return { state: { view: shopView(), error: { code: "E_SLUG_INVALID" } }, flash: kept };
+    if (!slug) {
+        const made = await addressFor(shopName);
+        if (!made) return { state: { view: shopView(), error: { code: "E_SLUG_INVALID" } }, flash: kept };
+        return {
+            state: { view: { ...shopView(), slug: made }, error: { code: "E_SLUG_CONFIRM" } },
+            flash: { ...kept, slug: made },
+        };
+    }
 
-    const answer = await call("", {
+    const answer = await callSignup("", {
         method: "POST",
         headers: { "idempotency-key": flow.key },
         timeout: CREATE_TIMEOUT_MS,
@@ -292,6 +291,8 @@ async function createShop(form: FormData): Promise<Outcome> {
             verification_token: flow.token,
             shop_name: shopName,
             slug,
+            ...(kind ? { shop_kind: kind } : {}),
+            with_samples: samples,
             accept_terms: true,
             terms_version: termsVersion,
             ref: flow.ref,
@@ -318,13 +319,11 @@ async function createShop(form: FormData): Promise<Outcome> {
 
     const error = refusal(answer);
     if (error.code === "E_SIGNUP_PAUSED") return paused();
-    if (error.code === "E_VERIFICATION_EXPIRED") {
-        await clearFlow();
-        return { state: { view: { step: "phone" }, error } };
-    }
+    if (error.code === "E_VERIFICATION_EXPIRED") return expired(flow);
     if (error.code === "E_VERIFICATION_USED" || error.code === "E_SIGNUP_SHOP_CAP") {
         const shops = shopsFrom(answer?.error?.existing_shops);
         const next: SignupFlow = { ...flow, shops: shops.length > 0 ? shops : flow.shops, cap: error.limit ?? flow.cap ?? 1 };
+        if (error.code === "E_VERIFICATION_USED") next.used = true;
         await writeFlow(next);
         return { state: { view: viewForFlow(next), error } };
     }
@@ -352,6 +351,12 @@ async function run(intent: string | null, form: FormData): Promise<Outcome> {
             return sendCode(form, true);
         case "verify":
             return verifyCode(form);
+        case "enter":
+            return enterShop(form);
+        case "kind":
+            return chooseKind(readShopKind(field(form, "shop_kind")));
+        case "kind_edit":
+            return chooseKind(undefined);
         case "new":
             return chooseNew();
         case "create":
@@ -363,10 +368,21 @@ async function run(intent: string | null, form: FormData): Promise<Outcome> {
     }
 }
 
+/** `ref` and `utm_*` as a query, from the submitted form or the flow it continued. */
+function originSearch(form: FormData, flow: SignupFlow | null): Record<string, string> {
+    const ref = readSignupRef(field(form, "ref")) ?? flow?.ref;
+    const utm = readUtm((name) => field(form, name)) ?? flow?.utm;
+    return {
+        ...(ref ? { ref } : {}),
+        ...Object.fromEntries(Object.entries(utm ?? {}).map(([key, value]) => [`utm_${key}`, value])),
+    };
+}
+
 /**
  * The signup page's one server action (PLAN P9.1). The submitter's `intent` names the step: `phone`
- * (E3), `resend` (E3 again), `verify` (E4), `new` (a new shop next to existing ones), `create` (E5),
- * `edit` and `restart` (drop the flow).
+ * (E3), `resend` (E3 again), `verify` (E4), `enter` (one of the phone's shops), `new` (a new shop next
+ * to existing ones), `kind` and `kind_edit` (what it sells), `create` (E5), `edit` and `restart` (drop
+ * the flow).
  *
  * Two callers, one action, like the lead form:
  * - With JavaScript the island adds `js=1` and renders the returned state in place (the building
@@ -376,8 +392,9 @@ async function run(intent: string | null, form: FormData): Promise<Outcome> {
  *   one-minute flash cookie), or straight to the checked handoff URL after E5. A refresh never posts.
  */
 export async function signupAction(previous: SignupState, form: FormData): Promise<SignupState> {
+    const before = await readFlow();
     const outcome = await run(field(form, "intent"), form);
-    const state: SignupState = { ...outcome.state, n: (previous.n ?? 0) + 1 };
+    const state: SignupState = { ...outcome.state, n: (previous.n ?? 0) + 1, now: now() };
     if (field(form, "js") === "1") return state;
 
     if (outcome.handoff) redirect(outcome.handoff);
@@ -385,18 +402,17 @@ export async function signupAction(previous: SignupState, form: FormData): Promi
     if (outcome.state.view.step === "ready") {
         redirect(routes.signup.generate(undefined, { ...errorSearch(outcome.state.error), s: outcome.state.view.slug }));
     }
-    redirect(routes.signup.generate(undefined, errorSearch(outcome.state.error)));
+    /** Back at the number there is no cookie to hold where the visitor came from, so the address does. */
+    const origin = outcome.state.view.step === "phone" ? originSearch(form, before) : undefined;
+    redirect(routes.signup.generate(undefined, { ...errorSearch(outcome.state.error), ...origin }));
 }
 
 /**
- * E2 for the island's live address check (debounced 300 ms there): the API's verdict, or `null` when
- * the API cannot answer, in which case the form says nothing and E5 judges the address on submit.
+ * Keeps the island's kind choice in the cookie, so a refresh stays on the shop step. The island has
+ * already moved on when this runs and sends the kind with E5 anyway, so it answers nothing.
  */
-export async function checkSlug(slug: string): Promise<SlugVerdict | null> {
-    if (!signupOpen || typeof slug !== "string") return null;
-    const value = slug.trim().slice(0, 100);
-    if (!value) return null;
-    const answer = await call(`/slug-check?slug=${encodeURIComponent(value)}`, { method: "GET" });
-    if (!answer || answer.status !== 200) return null;
-    return readSlugVerdict(answer.data);
+export async function rememberKind(kind: ShopKind | null): Promise<void> {
+    if (!signupOpen) return;
+    const flow = await readFlow();
+    if (flow?.token) await writeFlow({ ...flow, kind: readShopKind(kind) });
 }

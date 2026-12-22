@@ -16,7 +16,7 @@ const LIVE = process.env.SIGNUP_LIVE_API;
 test.describe("signup against the live API", () => {
     test.skip(!LIVE, "set SIGNUP_LIVE_API to a running API with SIGNUP_MODE=open and the mock SMS driver");
 
-    test("number, the texted code, shop, then the handoff with a one-time sgh_ code", async ({ page }) => {
+    test("number, the texted code, kind, shop with samples, then the handoff with a one-time sgh_ code", async ({ page }) => {
         const phone = `0935${String(Date.now()).slice(-7)}`;
         /** `cp-` so the API's Japa fixtures sweep the shop out of the shared test database afterwards. */
         const slug = `cp-live-${Date.now().toString(36)}`;
@@ -24,16 +24,16 @@ test.describe("signup against the live API", () => {
         /** The API silently drops a number sent under 2 s after the page hydrated (its bot check); a person is slower. */
         await page.waitForTimeout(2_100);
         await page.locator("#signup-phone").fill(phone);
-        await page.locator("#signup-terms").check();
-        await page.getByRole("button", { name: "دریافت کد" }).click();
+        await page.getByRole("button", { name: "ادامه" }).click();
         await expect(page.getByRole("heading", { level: 1 })).toHaveText("کد تأیید را وارد کنید");
 
         const latest = await (await fetch(`${LIVE}/__mock/sms/api/messages/latest`)).json();
         expect(latest.data.receptor).toBe(phone);
         expect(latest.data.text).toMatch(/@raayti\.com #\d{5}$/);
         await page.locator("#signup-code").fill(latest.data.otp);
-        await page.getByRole("button", { name: "تأیید و ادامه" }).click();
-        await expect(page.getByRole("heading", { level: 1 })).toHaveText("فروشگاهتان چه نامی دارد؟");
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText("چه چیزی می‌فروشید؟");
+        await page.getByRole("button", { name: "خوراکی" }).click();
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText("نام فروشگاهتان چیست؟");
 
         await page.locator("#signup-shopName").fill("فروشگاه آزمایشی");
         await page.locator("#signup-slug").fill(slug);

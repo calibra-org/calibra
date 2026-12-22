@@ -1,5 +1,5 @@
 /**
- * The storefront labels the DM card prints, copied from the storefront's own Persian catalogues
+ * The storefront labels the DM card and the sign-up's shop preview print, copied from the storefront's own Persian catalogues
  * (`apps/web/messages/fa.json`, and `apps/web/messages/bazaar/fa/<file>.json` for keys written
  * `bazaar/<file>:<path>`), keyed by where they live. The landing ships no storefront catalogue, so
  * the strings are copied; `storefront-strings.test.ts` reads those files and fails when a key
@@ -28,6 +28,15 @@ export const STOREFRONT_STRINGS = {
     "result.retryWith": "پرداخت با",
     "paymentStatus.paid": "پرداخت‌شده",
     "result.viewOrder": "مشاهده سفارش",
+    "bazaar/shell:searchPlaceholder": "جستجو در کالاها",
+    "bazaar/shell:categories": "دسته‌بندی کالاها",
+    "bazaar/shell:deals": "پیشنهادهای ویژه",
+    "bazaar/shell:signInOrUp": "ورود | ثبت‌نام",
+    "bazaar/home:hero.catalogEmpty": "خرید آسان، ارسال سریع و پرداخت امن",
+    "bazaar/home:hero.brandCta": "شروع خرید",
+    "bazaar/home:newest": "تازه‌ترین کالاها",
+    "bazaar/home:shopByCategory": "خرید بر اساس دسته‌بندی",
+    "bazaar/common:seeAll": "مشاهده همه",
     "bazaar/checkout:stepCart": "سبد خرید",
     "bazaar/checkout:stepDelivery": "آدرس و زمان ارسال",
     "bazaar/checkout:stepPayment": "پرداخت",

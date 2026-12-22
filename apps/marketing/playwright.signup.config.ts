@@ -5,7 +5,8 @@ import base from "./playwright.config";
 /**
  * The signup e2e run (PLAN P9 ACCEPTANCE), against a build made with the flag on:
  *
- *   NEXT_PUBLIC_SIGNUP_OPEN=true pnpm --filter @raayti/marketing build
+ *   NEXT_PUBLIC_SIGNUP_OPEN=true NEXT_PUBLIC_ADMIN_ORIGIN=http://admin.localhost:3435 \
+ *     NEXT_PUBLIC_SITE_URL=http://localhost:3003 pnpm --filter @raayti/marketing build
  *   pnpm --filter @raayti/marketing exec playwright test -c playwright.signup.config.ts
  *
  * It starts the scripted API stand-in (`tests/signup/api-stub.mjs`, :3434) and `next start` on :3003
@@ -25,7 +26,9 @@ export default defineConfig({
     testDir: "./tests/signup",
     testMatch: /.*\.spec\.ts/,
     testIgnore: [],
-    projects: base.projects?.filter((project) => ["390", "768", "1440"].includes(project.name ?? "")),
+    projects: base.projects?.filter((project) =>
+        ["390", "390-reduced-motion", "768", "1440", "1440-reduced-motion"].includes(project.name ?? ""),
+    ),
     webServer: [
         {
             command: `node tests/signup/api-stub.mjs ${STUB_PORT}`,
