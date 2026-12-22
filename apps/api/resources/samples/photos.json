@@ -1,0 +1,1234 @@
+{
+    "beauty/body-lotion": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 10598
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 6572
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 1244
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 564
+        }
+    },
+    "beauty/body-mist": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 31052
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 18382
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 3814
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1558
+        }
+    },
+    "beauty/eyeshadow-palette": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 113022
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 66694
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 10208
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 3638
+        }
+    },
+    "beauty/face-cream": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 35234
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 19986
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 3098
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1104
+        }
+    },
+    "beauty/face-serum": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 76050
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 44078
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 7632
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 2548
+        }
+    },
+    "beauty/lipstick": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 15062
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 8438
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 1860
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 958
+        }
+    },
+    "beauty/makeup-brushes": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 53392
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 19820
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 2544
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1140
+        }
+    },
+    "beauty/natural-soap": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 25688
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 15008
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 2990
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1274
+        }
+    },
+    "digital/headphones": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 15466
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 8744
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 1556
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 614
+        }
+    },
+    "digital/laptop": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 21560
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 10966
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 2126
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 862
+        }
+    },
+    "digital/portable-speaker": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 46794
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 29504
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 5624
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1468
+        }
+    },
+    "digital/usb-c-hub": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 84914
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 31278
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 4064
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1826
+        }
+    },
+    "digital/usb-cable": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 16502
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 10256
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 2356
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1012
+        }
+    },
+    "digital/usb-microphone": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 29174
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 18888
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 3328
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 862
+        }
+    },
+    "digital/wired-mouse": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 45382
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 27606
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 5098
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1894
+        }
+    },
+    "digital/wireless-earbuds": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 22826
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 10966
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 1992
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 946
+        }
+    },
+    "fashion/black-shoes": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 38406
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 23644
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 5056
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1930
+        }
+    },
+    "fashion/blue-jeans": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 140638
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 85920
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 13914
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 4918
+        }
+    },
+    "fashion/brown-sandals": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 41846
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 25314
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 4476
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1850
+        }
+    },
+    "fashion/grey-tote": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 111846
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 68350
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 6856
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1822
+        }
+    },
+    "fashion/knit-sweater": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 218746
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 144806
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 19560
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 5068
+        }
+    },
+    "fashion/red-handbag": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 103718
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 59666
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 3864
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1392
+        }
+    },
+    "fashion/sunglasses": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 29852
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 15906
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 2806
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1144
+        }
+    },
+    "fashion/white-tshirt": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 17286
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 9786
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 1576
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 640
+        }
+    },
+    "food/almond": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 42316
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 22624
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 4298
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1868
+        }
+    },
+    "food/black-tea": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 207932
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 139132
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 20192
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 6364
+        }
+    },
+    "food/chocolate": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 169082
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 106686
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 24830
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 9002
+        }
+    },
+    "food/coffee-beans": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 94398
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 55852
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 12392
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 4872
+        }
+    },
+    "food/cookies": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 126706
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 78576
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 12208
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 4100
+        }
+    },
+    "food/dates": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 67830
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 39208
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 6888
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 2338
+        }
+    },
+    "food/honey": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 98852
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 60766
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 10306
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 3828
+        }
+    },
+    "food/pistachio": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 41542
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 27204
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 6566
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 2820
+        }
+    },
+    "handicraft/ceramic-plate": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 41012
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 22900
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 4984
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 2000
+        }
+    },
+    "handicraft/crochet-bear": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 55444
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 34790
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 6088
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 2110
+        }
+    },
+    "handicraft/embroidery": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 393202
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 264672
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 26322
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 4534
+        }
+    },
+    "handicraft/footed-bowl": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 34530
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 17060
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 2910
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1238
+        }
+    },
+    "handicraft/kilim": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 137198
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 87552
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 12456
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 3484
+        }
+    },
+    "handicraft/macrame": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 66790
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 41680
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 6784
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 2110
+        }
+    },
+    "handicraft/painted-bowl": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 177744
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 117420
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 27016
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 9222
+        }
+    },
+    "handicraft/woven-basket": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 186156
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 118382
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 18112
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 5092
+        }
+    },
+    "home/bath-towel": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 211602
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 120982
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 9580
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 2314
+        }
+    },
+    "home/ceramic-vase": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 30418
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 15766
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 2596
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1010
+        }
+    },
+    "home/cushions": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 147036
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 85850
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 8952
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 2886
+        }
+    },
+    "home/desk-lamp": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 39148
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 25518
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 4922
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1878
+        }
+    },
+    "home/enamel-pot": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 129818
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 77376
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 11734
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 4182
+        }
+    },
+    "home/glass-candle": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 44760
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 24890
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 4556
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1736
+        }
+    },
+    "home/white-mug": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 18784
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 9692
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 1818
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 818
+        }
+    },
+    "home/wooden-cutlery": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 45764
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 24688
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 3218
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1430
+        }
+    },
+    "jewellery/chain-ring": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 39098
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 20260
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 2850
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1226
+        }
+    },
+    "jewellery/drop-earrings": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 60950
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 35476
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 4944
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1978
+        }
+    },
+    "jewellery/flower-necklace": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 24742
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 13644
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 2562
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1048
+        }
+    },
+    "jewellery/heart-necklace": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 37380
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 20668
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 4108
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1650
+        }
+    },
+    "jewellery/hoop-earrings": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 32678
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 17814
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 2630
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1054
+        }
+    },
+    "jewellery/mesh-bracelet": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 61372
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 37114
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 3586
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1000
+        }
+    },
+    "jewellery/solitaire-ring": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 19302
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 12180
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 2368
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 882
+        }
+    },
+    "jewellery/wide-bracelet": {
+        "original": {
+            "width": 1200,
+            "height": 1200,
+            "size": 62112
+        },
+        "large": {
+            "width": 1024,
+            "height": 1024,
+            "size": 39402
+        },
+        "medium": {
+            "width": 300,
+            "height": 300,
+            "size": 4746
+        },
+        "thumbnail": {
+            "width": 150,
+            "height": 150,
+            "size": 1642
+        }
+    }
+}

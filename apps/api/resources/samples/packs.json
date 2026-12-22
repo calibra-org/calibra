@@ -1,0 +1,645 @@
+{
+    "version": 1,
+    "kinds": [
+        {
+            "key": "fashion",
+            "label": "مد و پوشاک",
+            "categories": [
+                {
+                    "slug": "bags-shoes",
+                    "name": "کیف و کفش",
+                    "products": [
+                        {
+                            "slug": "red-handbag",
+                            "photo": "fashion/red-handbag",
+                            "name": "کیف دستی زنانه قرمز",
+                            "description": "کیف دستی قرمز با دو دسته و بافت خط‌دار روی بدنه.",
+                            "price_toman": 2450000,
+                            "sale_price_toman": 1980000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "grey-tote",
+                            "photo": "fashion/grey-tote",
+                            "name": "کیف دوشی طوسی طرح‌دار",
+                            "description": "کیف جادار طوسی با دسته بلند و طرح برجسته پوست.",
+                            "price_toman": 2900000
+                        },
+                        {
+                            "slug": "black-shoes",
+                            "photo": "fashion/black-shoes",
+                            "name": "کفش رسمی مردانه مشکی",
+                            "description": "کفش بنددار مشکی با تزیین سوراخ‌دوزی روی پنجه.",
+                            "price_toman": 3650000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "brown-sandals",
+                            "photo": "fashion/brown-sandals",
+                            "name": "کفش پاشنه‌کوتاه زنانه قهوه‌ای",
+                            "description": "کفش پشت‌باز قهوه‌ای با بند دور مچ و پاشنه کوتاه.",
+                            "price_toman": 2780000
+                        }
+                    ]
+                },
+                {
+                    "slug": "clothing",
+                    "name": "پوشاک و اکسسوری",
+                    "products": [
+                        {
+                            "slug": "white-tshirt",
+                            "photo": "fashion/white-tshirt",
+                            "name": "تی‌شرت سفید ساده",
+                            "description": "تی‌شرت آستین‌کوتاه یقه‌گرد سفید، بدون چاپ.",
+                            "price_toman": 480000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "knit-sweater",
+                            "photo": "fashion/knit-sweater",
+                            "name": "پلیور بافتنی",
+                            "description": "پلیور بافت در چند رنگ خنثی، از کرم تا قهوه‌ای تیره.",
+                            "price_toman": 1650000,
+                            "sale_price_toman": 1290000
+                        },
+                        {
+                            "slug": "blue-jeans",
+                            "photo": "fashion/blue-jeans",
+                            "name": "شلوار جین آبی",
+                            "description": "شلوار جین آبی با دوخت نمایان روی جیب پشت.",
+                            "price_toman": 1890000
+                        },
+                        {
+                            "slug": "sunglasses",
+                            "photo": "fashion/sunglasses",
+                            "name": "عینک آفتابی مشکی",
+                            "description": "عینک آفتابی با قاب مستطیلی مشکی و شیشه تیره.",
+                            "price_toman": 980000,
+                            "featured": true
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "key": "digital",
+            "label": "کالای دیجیتال",
+            "categories": [
+                {
+                    "slug": "audio",
+                    "name": "صوتی",
+                    "products": [
+                        {
+                            "slug": "headphones",
+                            "photo": "digital/headphones",
+                            "name": "هدفون بی‌سیم سفید",
+                            "description": "هدفون سفید روگوشی با دکمه‌های کنترل روی گوشی.",
+                            "price_toman": 3900000,
+                            "sale_price_toman": 3290000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "wireless-earbuds",
+                            "photo": "digital/wireless-earbuds",
+                            "name": "هدفون بی‌سیم توگوشی",
+                            "description": "هدفون توگوشی مشکی همراه کیس.",
+                            "price_toman": 2150000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "portable-speaker",
+                            "photo": "digital/portable-speaker",
+                            "name": "اسپیکر قابل حمل",
+                            "description": "اسپیکر کوچک تیره با بند دستی و دکمه‌های کنترل.",
+                            "price_toman": 2850000
+                        },
+                        {
+                            "slug": "usb-microphone",
+                            "photo": "digital/usb-microphone",
+                            "name": "میکروفون رومیزی",
+                            "description": "میکروفون رومیزی سفید و مشکی با سه‌پایه و خروجی هدفون.",
+                            "price_toman": 5400000
+                        }
+                    ]
+                },
+                {
+                    "slug": "laptop-accessories",
+                    "name": "لپ‌تاپ و لوازم جانبی",
+                    "products": [
+                        {
+                            "slug": "laptop",
+                            "photo": "digital/laptop",
+                            "name": "لپ‌تاپ",
+                            "description": "لپ‌تاپ نقره‌ای با قاب نمایشگر مشکی.",
+                            "price_toman": 68000000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "wired-mouse",
+                            "photo": "digital/wired-mouse",
+                            "name": "ماوس سیمی",
+                            "description": "ماوس مشکی با کابل USB.",
+                            "price_toman": 590000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "usb-c-hub",
+                            "photo": "digital/usb-c-hub",
+                            "name": "هاب USB-C",
+                            "description": "هاب نقره‌ای تیره با کابل کوتاه USB-C.",
+                            "price_toman": 1450000,
+                            "sale_price_toman": 1190000
+                        },
+                        {
+                            "slug": "usb-cable",
+                            "photo": "digital/usb-cable",
+                            "name": "کابل USB",
+                            "description": "کابل سفید با سر USB-A.",
+                            "price_toman": 280000
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "key": "beauty",
+            "label": "زیبایی و بهداشت",
+            "categories": [
+                {
+                    "slug": "skin-body",
+                    "name": "مراقبت پوست و بدن",
+                    "products": [
+                        {
+                            "slug": "face-serum",
+                            "photo": "beauty/face-serum",
+                            "name": "سرم صورت",
+                            "description": "سرم در شیشه قهوه‌ای با درپوش قطره‌چکانی.",
+                            "price_toman": 890000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "face-cream",
+                            "photo": "beauty/face-cream",
+                            "name": "کرم مرطوب‌کننده صورت",
+                            "description": "کرم در ظرف کاسه‌ای کرم‌رنگ با درپوش پیچی.",
+                            "price_toman": 640000,
+                            "sale_price_toman": 520000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "body-lotion",
+                            "photo": "beauty/body-lotion",
+                            "name": "لوسیون بدن",
+                            "description": "لوسیون بدن در بطری پمپی سفید، همراه تیوب کوچک.",
+                            "price_toman": 430000
+                        },
+                        {
+                            "slug": "natural-soap",
+                            "photo": "beauty/natural-soap",
+                            "name": "صابون دست‌ساز",
+                            "description": "صابون قالبی در دو رنگ صورتی و سبز زیتونی.",
+                            "price_toman": 180000
+                        }
+                    ]
+                },
+                {
+                    "slug": "makeup",
+                    "name": "آرایشی و عطر",
+                    "products": [
+                        {
+                            "slug": "lipstick",
+                            "photo": "beauty/lipstick",
+                            "name": "رژ لب جامد",
+                            "description": "رژ لب جامد در سه رنگ آجری، قرمز و صورتی.",
+                            "price_toman": 390000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "makeup-brushes",
+                            "photo": "beauty/makeup-brushes",
+                            "name": "ست براش آرایشی",
+                            "description": "چهار براش آرایشی با دسته سفید و موی صورتی.",
+                            "price_toman": 760000,
+                            "sale_price_toman": 620000
+                        },
+                        {
+                            "slug": "eyeshadow-palette",
+                            "photo": "beauty/eyeshadow-palette",
+                            "name": "پالت سایه چشم",
+                            "description": "پالت سایه رنگارنگ مات و اکلیلی با آینه روی در.",
+                            "price_toman": 1150000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "body-mist",
+                            "photo": "beauty/body-mist",
+                            "name": "بادی اسپلش",
+                            "description": "اسپری خوشبوکننده بدن در شیشه استوانه‌ای با درپوش مشکی یا نقره‌ای.",
+                            "price_toman": 540000
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "key": "home",
+            "label": "خانه و آشپزخانه",
+            "categories": [
+                {
+                    "slug": "decor",
+                    "name": "دکوراسیون",
+                    "products": [
+                        {
+                            "slug": "ceramic-vase",
+                            "photo": "home/ceramic-vase",
+                            "name": "گلدان حلقه‌ای",
+                            "description": "گلدان تزیینی کرم‌رنگ به شکل حلقه با دهانه باریک.",
+                            "price_toman": 980000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "glass-candle",
+                            "photo": "home/glass-candle",
+                            "name": "شمع معطر لیوانی",
+                            "description": "شمع سفید در ظرف شیشه‌ای با برجستگی‌های گرد.",
+                            "price_toman": 420000,
+                            "sale_price_toman": 340000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "desk-lamp",
+                            "photo": "home/desk-lamp",
+                            "name": "چراغ مطالعه رومیزی",
+                            "description": "چراغ رومیزی مشکی با بازوی تاشو و حباب سیمی هندسی.",
+                            "price_toman": 1750000
+                        },
+                        {
+                            "slug": "cushions",
+                            "photo": "home/cushions",
+                            "name": "کوسن مبل",
+                            "description": "کوسن در سه طرح: راه‌راه، قهوه‌ای تیره و صورتی.",
+                            "price_toman": 560000
+                        }
+                    ]
+                },
+                {
+                    "slug": "kitchen-bath",
+                    "name": "آشپزخانه و حمام",
+                    "products": [
+                        {
+                            "slug": "enamel-pot",
+                            "photo": "home/enamel-pot",
+                            "name": "قابلمه لعابی سرمه‌ای",
+                            "description": "قابلمه سرمه‌ای دردار با دو دسته و دستگیره چوبی.",
+                            "price_toman": 2650000,
+                            "sale_price_toman": 2190000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "white-mug",
+                            "photo": "home/white-mug",
+                            "name": "ماگ سفید",
+                            "description": "ماگ سفید ساده و دسته‌دار، بدون طرح.",
+                            "price_toman": 240000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "wooden-cutlery",
+                            "photo": "home/wooden-cutlery",
+                            "name": "قاشق و چنگال چوبی",
+                            "description": "یک قاشق و یک چنگال چوبی ساده به رنگ روشن.",
+                            "price_toman": 190000
+                        },
+                        {
+                            "slug": "bath-towel",
+                            "photo": "home/bath-towel",
+                            "name": "حوله حمام",
+                            "description": "حوله پرزدار بژ روشن.",
+                            "price_toman": 780000
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "key": "food",
+            "label": "خوراکی",
+            "categories": [
+                {
+                    "slug": "nuts-honey",
+                    "name": "آجیل، خرما و عسل",
+                    "products": [
+                        {
+                            "slug": "pistachio",
+                            "photo": "food/pistachio",
+                            "name": "پسته خندان",
+                            "description": "پسته خندان با پوست.",
+                            "price_toman": 1450000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "almond",
+                            "photo": "food/almond",
+                            "name": "مغز بادام",
+                            "description": "مغز بادام درختی با پوست نازک قهوه‌ای.",
+                            "price_toman": 980000,
+                            "sale_price_toman": 850000
+                        },
+                        {
+                            "slug": "dates",
+                            "photo": "food/dates",
+                            "name": "خرما",
+                            "description": "خرمای قهوه‌ای مایل به قرمز.",
+                            "price_toman": 390000
+                        },
+                        {
+                            "slug": "honey",
+                            "photo": "food/honey",
+                            "name": "عسل",
+                            "description": "عسل کهربایی در شیشه دهان‌گشاد.",
+                            "price_toman": 760000,
+                            "featured": true
+                        }
+                    ]
+                },
+                {
+                    "slug": "tea-sweets",
+                    "name": "چای، قهوه و شیرینی",
+                    "products": [
+                        {
+                            "slug": "coffee-beans",
+                            "photo": "food/coffee-beans",
+                            "name": "دانه قهوه",
+                            "description": "دانه قهوه برشته، آسیاب‌نشده.",
+                            "price_toman": 890000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "black-tea",
+                            "photo": "food/black-tea",
+                            "name": "چای سیاه",
+                            "description": "چای سیاه برگ‌بلند، به صورت فله.",
+                            "price_toman": 480000
+                        },
+                        {
+                            "slug": "cookies",
+                            "photo": "food/cookies",
+                            "name": "کوکی خانگی",
+                            "description": "کوکی در چند طعم، با تکه‌های شکلات و کنجد.",
+                            "price_toman": 260000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "chocolate",
+                            "photo": "food/chocolate",
+                            "name": "شکلات کادویی",
+                            "description": "جعبه شکلات با دانه‌هایی در چند شکل و طرح.",
+                            "price_toman": 720000,
+                            "sale_price_toman": 590000
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "key": "jewellery",
+            "label": "طلا و زیورآلات",
+            "categories": [
+                {
+                    "slug": "rings-necklaces",
+                    "name": "انگشتر و گردنبند",
+                    "products": [
+                        {
+                            "slug": "solitaire-ring",
+                            "photo": "jewellery/solitaire-ring",
+                            "name": "انگشتر تک‌نگین",
+                            "description": "انگشتر رزگلد با یک نگین شفاف.",
+                            "price_toman": 28500000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "chain-ring",
+                            "photo": "jewellery/chain-ring",
+                            "name": "انگشتر سه‌نگین",
+                            "description": "انگشتر ظریف زرد با سه نگین مستطیلی و حلقه دانه‌ای.",
+                            "price_toman": 14200000
+                        },
+                        {
+                            "slug": "flower-necklace",
+                            "photo": "jewellery/flower-necklace",
+                            "name": "گردنبند گل",
+                            "description": "گردنبند زنجیری با آویز گل و نگین‌های شفاف.",
+                            "price_toman": 19800000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "heart-necklace",
+                            "photo": "jewellery/heart-necklace",
+                            "name": "گردنبند قلب",
+                            "description": "گردنبند زنجیری با آویز قلب توخالی.",
+                            "price_toman": 12600000,
+                            "sale_price_toman": 11400000
+                        }
+                    ]
+                },
+                {
+                    "slug": "earrings-bracelets",
+                    "name": "گوشواره و دستبند",
+                    "products": [
+                        {
+                            "slug": "hoop-earrings",
+                            "photo": "jewellery/hoop-earrings",
+                            "name": "گوشواره حلقه‌ای",
+                            "description": "گوشواره حلقه‌ای ساده و براق.",
+                            "price_toman": 9800000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "drop-earrings",
+                            "photo": "jewellery/drop-earrings",
+                            "name": "گوشواره آویز اشکی",
+                            "description": "گوشواره آویز به شکل قطره با بخش میانی بافت‌دار.",
+                            "price_toman": 16500000,
+                            "sale_price_toman": 14900000
+                        },
+                        {
+                            "slug": "wide-bracelet",
+                            "photo": "jewellery/wide-bracelet",
+                            "name": "دستبند پهن لوزی",
+                            "description": "دستبند پهن دو رنگ با طرح لوزی.",
+                            "price_toman": 42000000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "mesh-bracelet",
+                            "photo": "jewellery/mesh-bracelet",
+                            "name": "دستبند بافت",
+                            "description": "دستبند زرد با بافت حصیری.",
+                            "price_toman": 23500000
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "key": "handicraft",
+            "label": "هنر و صنایع‌دستی",
+            "categories": [
+                {
+                    "slug": "tableware",
+                    "name": "ظرف و سبد",
+                    "products": [
+                        {
+                            "slug": "painted-bowl",
+                            "photo": "handicraft/painted-bowl",
+                            "name": "کاسه نقاشی‌شده آبی",
+                            "description": "کاسه سرامیکی با نقش گل آبی و فیروزه‌ای.",
+                            "price_toman": 1450000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "ceramic-plate",
+                            "photo": "handicraft/ceramic-plate",
+                            "name": "بشقاب سفالی طرح برگ",
+                            "description": "بشقاب لعابی کرم با طرح برگ و لبه سفالی.",
+                            "price_toman": 680000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "footed-bowl",
+                            "photo": "handicraft/footed-bowl",
+                            "name": "کاسه سفالی پایه‌دار",
+                            "description": "کاسه سفالی با لعاب سفید در داخل و پایه‌های کوچک.",
+                            "price_toman": 890000,
+                            "sale_price_toman": 740000
+                        },
+                        {
+                            "slug": "woven-basket",
+                            "photo": "handicraft/woven-basket",
+                            "name": "سبد بافته دسته‌دار",
+                            "description": "سبد بافته کرم و سفید با خط زیگزاگ مشکی.",
+                            "price_toman": 1250000
+                        }
+                    ]
+                },
+                {
+                    "slug": "textile",
+                    "name": "بافته و دوخت",
+                    "products": [
+                        {
+                            "slug": "kilim",
+                            "photo": "handicraft/kilim",
+                            "name": "گلیم دستباف",
+                            "description": "گلیم زرشکی و سرمه‌ای با نقش‌های هندسی.",
+                            "price_toman": 8900000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "macrame",
+                            "photo": "handicraft/macrame",
+                            "name": "دیوارکوب مکرومه",
+                            "description": "دیوارکوب گره‌بافی کرم روی چوب طبیعی.",
+                            "price_toman": 1650000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "embroidery",
+                            "photo": "handicraft/embroidery",
+                            "name": "گلدوزی گل رز",
+                            "description": "گلدوزی دو گل رز صورتی روی پارچه، در کارگاه چوبی.",
+                            "price_toman": 940000
+                        },
+                        {
+                            "slug": "crochet-bear",
+                            "photo": "handicraft/crochet-bear",
+                            "name": "عروسک خرس قلاب‌بافی",
+                            "description": "عروسک خرس طوسی با شلوار آبی و کیف دکمه‌ای.",
+                            "price_toman": 520000,
+                            "sale_price_toman": 430000
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "key": "other",
+            "label": "چیز دیگر",
+            "categories": [
+                {
+                    "slug": "for-home",
+                    "name": "برای خانه",
+                    "products": [
+                        {
+                            "slug": "ceramic-vase",
+                            "photo": "home/ceramic-vase",
+                            "name": "گلدان حلقه‌ای",
+                            "description": "گلدان تزیینی کرم‌رنگ به شکل حلقه با دهانه باریک.",
+                            "price_toman": 980000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "white-mug",
+                            "photo": "home/white-mug",
+                            "name": "ماگ سفید",
+                            "description": "ماگ سفید ساده و دسته‌دار، بدون طرح.",
+                            "price_toman": 240000
+                        },
+                        {
+                            "slug": "glass-candle",
+                            "photo": "home/glass-candle",
+                            "name": "شمع معطر لیوانی",
+                            "description": "شمع سفید در ظرف شیشه‌ای با برجستگی‌های گرد.",
+                            "price_toman": 420000,
+                            "sale_price_toman": 340000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "cushions",
+                            "photo": "home/cushions",
+                            "name": "کوسن مبل",
+                            "description": "کوسن در سه طرح: راه‌راه، قهوه‌ای تیره و صورتی.",
+                            "price_toman": 560000
+                        }
+                    ]
+                },
+                {
+                    "slug": "gifts",
+                    "name": "هدیه",
+                    "products": [
+                        {
+                            "slug": "red-handbag",
+                            "photo": "fashion/red-handbag",
+                            "name": "کیف دستی زنانه قرمز",
+                            "description": "کیف دستی قرمز با دو دسته و بافت خط‌دار روی بدنه.",
+                            "price_toman": 2450000,
+                            "sale_price_toman": 1980000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "headphones",
+                            "photo": "digital/headphones",
+                            "name": "هدفون بی‌سیم سفید",
+                            "description": "هدفون سفید روگوشی با دکمه‌های کنترل روی گوشی.",
+                            "price_toman": 3900000,
+                            "featured": true
+                        },
+                        {
+                            "slug": "chocolate",
+                            "photo": "food/chocolate",
+                            "name": "شکلات کادویی",
+                            "description": "جعبه شکلات با دانه‌هایی در چند شکل و طرح.",
+                            "price_toman": 720000
+                        },
+                        {
+                            "slug": "sunglasses",
+                            "photo": "fashion/sunglasses",
+                            "name": "عینک آفتابی مشکی",
+                            "description": "عینک آفتابی با قاب مستطیلی مشکی و شیشه تیره.",
+                            "price_toman": 980000
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

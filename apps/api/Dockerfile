@@ -46,7 +46,8 @@ RUN pnpm --filter "@raayti/api^..." run build \
     && pnpm --filter @raayti/api run build
 # `pnpm deploy` resolves a flat, production-only node_modules for the api; only that tree is kept —
 # the runtime is the compiled `build/` output plus the non-TS assets `node ace build` does not copy
-# (no adonisrc metaFiles): the i18n catalogs, the demo banners' Vazirmatn font and the Iran region
+# (no adonisrc metaFiles): the i18n catalogs, the demo banners' Vazirmatn font, the sample
+# products of new shops and the Iran region
 # datasets read at runtime by iran_county_resolver and the system region seeders. Dev-only seed
 # images stay out.
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
@@ -57,6 +58,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     && rm -rf /prod/api/resources/lang \
     && cp -r apps/api/resources/lang /prod/api/resources/lang \
     && cp -r apps/api/resources/fonts /prod/api/resources/fonts \
+    && cp -r apps/api/resources/samples /prod/api/resources/samples \
     && mkdir -p /prod/api/database \
     && cp -r apps/api/database/data /prod/api/database/data \
     && mkdir -p /prod/api/storage/imports /prod/api/storage/exports /prod/api/tmp

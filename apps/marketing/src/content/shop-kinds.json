@@ -1,0 +1,225 @@
+[
+    {
+        "key": "fashion",
+        "label": "مد و پوشاک",
+        "categories": ["کیف و کفش", "پوشاک و اکسسوری"],
+        "products": [
+            {
+                "name": "کیف دستی زنانه قرمز",
+                "photo": "fashion/red-handbag",
+                "price_toman": 2450000,
+                "sale_price_toman": 1980000
+            },
+            {
+                "name": "کفش رسمی مردانه مشکی",
+                "photo": "fashion/black-shoes",
+                "price_toman": 3650000
+            },
+            {
+                "name": "تی‌شرت سفید ساده",
+                "photo": "fashion/white-tshirt",
+                "price_toman": 480000
+            },
+            {
+                "name": "عینک آفتابی مشکی",
+                "photo": "fashion/sunglasses",
+                "price_toman": 980000
+            }
+        ]
+    },
+    {
+        "key": "digital",
+        "label": "کالای دیجیتال",
+        "categories": ["صوتی", "لپ‌تاپ و لوازم جانبی"],
+        "products": [
+            {
+                "name": "هدفون بی‌سیم سفید",
+                "photo": "digital/headphones",
+                "price_toman": 3900000,
+                "sale_price_toman": 3290000
+            },
+            {
+                "name": "هدفون بی‌سیم توگوشی",
+                "photo": "digital/wireless-earbuds",
+                "price_toman": 2150000
+            },
+            {
+                "name": "لپ‌تاپ",
+                "photo": "digital/laptop",
+                "price_toman": 68000000
+            },
+            {
+                "name": "ماوس سیمی",
+                "photo": "digital/wired-mouse",
+                "price_toman": 590000
+            }
+        ]
+    },
+    {
+        "key": "beauty",
+        "label": "زیبایی و بهداشت",
+        "categories": ["مراقبت پوست و بدن", "آرایشی و عطر"],
+        "products": [
+            {
+                "name": "سرم صورت",
+                "photo": "beauty/face-serum",
+                "price_toman": 890000
+            },
+            {
+                "name": "کرم مرطوب‌کننده صورت",
+                "photo": "beauty/face-cream",
+                "price_toman": 640000,
+                "sale_price_toman": 520000
+            },
+            {
+                "name": "رژ لب جامد",
+                "photo": "beauty/lipstick",
+                "price_toman": 390000
+            },
+            {
+                "name": "پالت سایه چشم",
+                "photo": "beauty/eyeshadow-palette",
+                "price_toman": 1150000
+            }
+        ]
+    },
+    {
+        "key": "home",
+        "label": "خانه و آشپزخانه",
+        "categories": ["دکوراسیون", "آشپزخانه و حمام"],
+        "products": [
+            {
+                "name": "گلدان حلقه‌ای",
+                "photo": "home/ceramic-vase",
+                "price_toman": 980000
+            },
+            {
+                "name": "شمع معطر لیوانی",
+                "photo": "home/glass-candle",
+                "price_toman": 420000,
+                "sale_price_toman": 340000
+            },
+            {
+                "name": "قابلمه لعابی سرمه‌ای",
+                "photo": "home/enamel-pot",
+                "price_toman": 2650000,
+                "sale_price_toman": 2190000
+            },
+            {
+                "name": "ماگ سفید",
+                "photo": "home/white-mug",
+                "price_toman": 240000
+            }
+        ]
+    },
+    {
+        "key": "food",
+        "label": "خوراکی",
+        "categories": ["آجیل، خرما و عسل", "چای، قهوه و شیرینی"],
+        "products": [
+            {
+                "name": "پسته خندان",
+                "photo": "food/pistachio",
+                "price_toman": 1450000
+            },
+            {
+                "name": "عسل",
+                "photo": "food/honey",
+                "price_toman": 760000
+            },
+            {
+                "name": "دانه قهوه",
+                "photo": "food/coffee-beans",
+                "price_toman": 890000
+            },
+            {
+                "name": "کوکی خانگی",
+                "photo": "food/cookies",
+                "price_toman": 260000
+            }
+        ]
+    },
+    {
+        "key": "jewellery",
+        "label": "طلا و زیورآلات",
+        "categories": ["انگشتر و گردنبند", "گوشواره و دستبند"],
+        "products": [
+            {
+                "name": "انگشتر تک‌نگین",
+                "photo": "jewellery/solitaire-ring",
+                "price_toman": 28500000
+            },
+            {
+                "name": "گردنبند گل",
+                "photo": "jewellery/flower-necklace",
+                "price_toman": 19800000
+            },
+            {
+                "name": "گوشواره حلقه‌ای",
+                "photo": "jewellery/hoop-earrings",
+                "price_toman": 9800000
+            },
+            {
+                "name": "دستبند پهن لوزی",
+                "photo": "jewellery/wide-bracelet",
+                "price_toman": 42000000
+            }
+        ]
+    },
+    {
+        "key": "handicraft",
+        "label": "هنر و صنایع‌دستی",
+        "categories": ["ظرف و سبد", "بافته و دوخت"],
+        "products": [
+            {
+                "name": "کاسه نقاشی‌شده آبی",
+                "photo": "handicraft/painted-bowl",
+                "price_toman": 1450000
+            },
+            {
+                "name": "بشقاب سفالی طرح برگ",
+                "photo": "handicraft/ceramic-plate",
+                "price_toman": 680000
+            },
+            {
+                "name": "گلیم دستباف",
+                "photo": "handicraft/kilim",
+                "price_toman": 8900000
+            },
+            {
+                "name": "دیوارکوب مکرومه",
+                "photo": "handicraft/macrame",
+                "price_toman": 1650000
+            }
+        ]
+    },
+    {
+        "key": "other",
+        "label": "چیز دیگر",
+        "categories": ["برای خانه", "هدیه"],
+        "products": [
+            {
+                "name": "گلدان حلقه‌ای",
+                "photo": "home/ceramic-vase",
+                "price_toman": 980000
+            },
+            {
+                "name": "شمع معطر لیوانی",
+                "photo": "home/glass-candle",
+                "price_toman": 420000,
+                "sale_price_toman": 340000
+            },
+            {
+                "name": "کیف دستی زنانه قرمز",
+                "photo": "fashion/red-handbag",
+                "price_toman": 2450000,
+                "sale_price_toman": 1980000
+            },
+            {
+                "name": "هدفون بی‌سیم سفید",
+                "photo": "digital/headphones",
+                "price_toman": 3900000
+            }
+        ]
+    }
+]
