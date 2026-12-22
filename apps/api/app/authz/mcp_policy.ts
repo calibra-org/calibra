@@ -325,7 +325,10 @@ export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
     "admin.orders.address.update": { access: "write", pii: ORDER_WRITE_MASK },
     "admin.orders.notes.store": { access: "write", pii: none("answers the staff note just written") },
 
-    /** sales invoices (`docs/invoices.md` §5.5): sales_invoices_list, sales_invoice_get */
+    /**
+     * sales invoices (`docs/invoices.md` §5.5): sales_invoices_list, sales_invoice_get. The settings read
+     * serves sales_invoice_create_draft (the defaults a draft got).
+     */
     "admin.sales_invoices.index": { access: "read", pii: SALES_INVOICE_ROWS, unfilterable: ["customer_id"] },
     "admin.sales_invoices.counts": {
         access: "read",
@@ -337,7 +340,10 @@ export const MCP_ROUTE_POLICY: Readonly<Record<string, McpRoutePolicy>> = {
     "admin.sales_invoices.events": { access: "read", pii: SALES_INVOICE_EVENT_MASK },
     "admin.settings.sales_invoices.show": { access: "read", pii: none("shop defaults and seller identity") },
 
-    /** sales invoices: sales_invoice_create_draft, sales_invoice_update_draft (drafts only) */
+    /**
+     * sales invoices: sales_invoice_create_draft, sales_invoice_update_draft. A person sends: the
+     * sales-invoice service holds a grant to drafts, and checks the kind, buyer-phone and DLP rules.
+     */
     "admin.sales_invoices.store": { access: "write", pii: SALES_INVOICE_WRITE_MASK },
     "admin.sales_invoices.update": { access: "write", pii: SALES_INVOICE_WRITE_MASK },
 
@@ -474,20 +480,12 @@ function routeMap<V>(groups: ReadonlyArray<readonly [V, readonly string[]]>): Re
  * Raayti Support's v1.5 tools (`docs/support.md` §5): a shop's AI assistant lists, reads, opens and
  * answers tickets; a body written over MCP is stored with `channel` / `source` `mcp` and marked in
  * the thread.
- *
- * The sales-invoice tools (`docs/invoices.md` §5.5): an AI app lists and reads documents and writes
- * drafts only; a person sends. The draft-only rule, the kind lock, the buyer-phone lock and the DLP
- * checks are enforced by the sales-invoice service, so they hold before the tools ship.
  */
 export const MCP_ROUTES_PLANNED: Readonly<Record<string, string>> = routeMap<string>([
     ["support_tickets_list", ["admin.support.index", "admin.support.counts"]],
     ["support_ticket_get", ["admin.support.show"]],
     ["support_ticket_create", ["admin.support.meta", "admin.support.store"]],
     ["support_ticket_reply", ["admin.support.reply"]],
-    ["sales_invoices_list", ["admin.sales_invoices.index", "admin.sales_invoices.counts"]],
-    ["sales_invoice_get", ["admin.sales_invoices.show", "admin.sales_invoices.versions.show", "admin.sales_invoices.events"]],
-    ["sales_invoice_create_draft", ["admin.sales_invoices.store", "admin.settings.sales_invoices.show"]],
-    ["sales_invoice_update_draft", ["admin.sales_invoices.update"]],
 ]);
 
 /** The PUT twin of a PATCH route; MCP writes only through the PATCH one. */

@@ -32,6 +32,11 @@ export const fixtures = {
         expiringSoon: { code: "SOON5", percent: 5 },
         expired: { code: "OLD20", percent: 20 },
     },
+    /** Proformas: the sent one is `customer`'s, the draft and the expired one `customerPlus98`'s. */
+    salesInvoices: {
+        open: { serviceRow: "نصب و راه‌اندازی", total: 48_840_000 },
+        draft: { row: "بسته‌بندی هدیه" },
+    },
     /** A province the orders ship to, by name → its `regions.code`. */
     province(name: keyof typeof PROVINCE_CODES): string {
         return PROVINCE_CODES[name];

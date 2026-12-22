@@ -422,6 +422,38 @@
         "apiRoutes": ["admin.reviews.counts", "admin.reviews.index"]
     },
     {
+        "name": "sales_invoice_create_draft",
+        "toolset": "sales_invoices",
+        "access": "write",
+        "tier": 1,
+        "capability": "sales_invoices.manage",
+        "apiRoutes": ["admin.sales_invoices.store", "admin.settings.sales_invoices.show"]
+    },
+    {
+        "name": "sales_invoice_get",
+        "toolset": "sales_invoices",
+        "access": "read",
+        "tier": 0,
+        "capability": "sales_invoices.manage",
+        "apiRoutes": ["admin.sales_invoices.events", "admin.sales_invoices.show", "admin.sales_invoices.versions.show"]
+    },
+    {
+        "name": "sales_invoice_update_draft",
+        "toolset": "sales_invoices",
+        "access": "write",
+        "tier": 1,
+        "capability": "sales_invoices.manage",
+        "apiRoutes": ["admin.sales_invoices.show", "admin.sales_invoices.update"]
+    },
+    {
+        "name": "sales_invoices_list",
+        "toolset": "sales_invoices",
+        "access": "read",
+        "tier": 0,
+        "capability": "sales_invoices.manage",
+        "apiRoutes": ["admin.sales_invoices.counts", "admin.sales_invoices.index"]
+    },
+    {
         "name": "search",
         "toolset": "core",
         "access": "read",

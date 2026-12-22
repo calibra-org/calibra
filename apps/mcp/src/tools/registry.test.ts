@@ -72,6 +72,10 @@ describe("tool registry", () => {
             "shipping_tax_update",
             "destructive_preview",
             "report_run",
+            "sales_invoices_list",
+            "sales_invoice_get",
+            "sales_invoice_create_draft",
+            "sales_invoice_update_draft",
         ]);
     });
 
@@ -97,6 +101,7 @@ describe("tool registry", () => {
             "content",
             "settings",
             "analytics",
+            "sales_invoices",
         ]);
     });
 
@@ -110,13 +115,13 @@ describe("tool registry", () => {
         }
     });
 
-    it("counts the v1 catalog (50 tools) and shows media_import_url only when the owner allows imports", () => {
-        expect(ALL_TOOLS).toHaveLength(50);
+    it("counts the v1 catalog (54 tools) and shows media_import_url only when the owner allows imports", () => {
+        expect(ALL_TOOLS).toHaveLength(54);
         const owner = makeGrant("owner");
         expect(toolsFor(owner).map((tool) => tool.name)).not.toContain("media_import_url");
         const importing = { ...owner, policy: { ...owner.policy, mediaImport: true } };
         expect(toolsFor(importing).map((tool) => tool.name)).toContain("media_import_url");
-        expect(toolsFor(makeGrant("staff", "read")).length).toBeLessThanOrEqual(25);
+        expect(toolsFor(makeGrant("staff", "read")).length).toBeLessThanOrEqual(27);
     });
 
     it("hides write tools on a read connection and tools whose capability the role lacks", () => {

@@ -17,6 +17,8 @@ export const ADMIN_PATHS = {
     analyticsAudience: "/analytics/audience",
     orders: "/orders",
     order: "/orders/:id",
+    salesInvoices: "/invoices",
+    salesInvoice: "/invoices/:id",
     returns: "/returns",
     return: "/returns/:id",
     customers: "/customers",

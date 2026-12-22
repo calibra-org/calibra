@@ -1,6 +1,8 @@
 import hash from "@adonisjs/core/services/hash";
 import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
+import { computeInvoice } from "@raayti/invoicing";
 import { DateTime } from "luxon";
+import { randomUUID } from "node:crypto";
 
 import {
     arabicSpelling,
@@ -14,6 +16,9 @@ import {
     PLANTED_REVIEWS,
 } from "#database/seed_modules/eval/fixtures";
 import { Prng } from "#database/seed_modules/eval/prng";
+import { customerPhone } from "#services/sales_invoices/customers";
+import { contentSnapshot, type DocumentContent, invoiceInput, type LineContent } from "#services/sales_invoices/document_view";
+import { mintLinkToken } from "#services/sales_invoices/links";
 import { reserveNumberBlock } from "#services/tenant_numbering_service";
 
 /** How big a shop's dataset is. The read shop is the §8.1 shape; write shops get a small copy. */
@@ -59,6 +64,7 @@ export interface DatasetSummary {
     coupons: number;
     reviews: number;
     returns: number;
+    salesInvoices: number;
 }
 
 type Row = Record<string, unknown>;
@@ -148,6 +154,7 @@ export class EvalDataset {
         const reviews = await this.seedReviews(products, customers);
         const returns = await this.seedReturns(orders);
         await this.seedShippingZones();
+        const salesInvoices = await this.seedSalesInvoices(products, customers);
         return {
             categories: categories.length,
             products: products.length,
@@ -156,6 +163,7 @@ export class EvalDataset {
             coupons: coupons.length,
             reviews,
             returns,
+            salesInvoices,
         };
     }
 
@@ -841,5 +849,166 @@ export class EvalDataset {
             "shipping_zone_locations",
             EVAL_PROVINCES.map((p, i) => this.base({ zone_id: ids[i], type: "state", code: p.code })),
         );
+    }
+
+    /** The planted proformas: a sent one, a draft and an expired one, with the history a real one has. */
+    private async seedSalesInvoices(products: SeededProduct[], customers: SeededCustomer[]): Promise<number> {
+        const headphone = products.find((p) => p.sku === PLANTED.headphone.sku)!;
+        const customerOf = (phone: string) => customers.find((c) => c.phone === phone)!;
+        const { open, draft, expired } = PLANTED.salesInvoices;
+        const row = (extra: Partial<LineContent> & { name: string; unitPrice: number }): LineContent => ({
+            kind: "custom",
+            productId: null,
+            variationId: null,
+            variationIdSnapshot: null,
+            sku: null,
+            unit: "عدد",
+            quantityMilli: 1_000,
+            discountKind: "none",
+            discountValue: 0,
+            taxRateBp: 1_000,
+            note: null,
+            catalogPrice: null,
+            attributesSnapshot: {},
+            ...extra,
+        });
+        const specs = [
+            {
+                customer: customerOf(PLANTED.customer.phone),
+                sentHoursAgo: 24,
+                validityHours: 720,
+                lines: [
+                    row({
+                        kind: "product",
+                        productId: headphone.id,
+                        name: headphone.name,
+                        sku: headphone.sku,
+                        unitPrice: headphone.price,
+                        catalogPrice: headphone.price,
+                    }),
+                    row({ name: open.serviceRow, unitPrice: open.servicePrice }),
+                ],
+            },
+            {
+                customer: customerOf(PLANTED.customerPlus98.phone),
+                sentHoursAgo: null,
+                validityHours: 48,
+                lines: [row({ name: draft.row, unitPrice: draft.price, quantityMilli: draft.quantity * 1_000 })],
+            },
+            {
+                customer: customerOf(PLANTED.customerPlus98.phone),
+                sentHoursAgo: 240,
+                validityHours: 48,
+                lines: [row({ name: expired.row, unitPrice: expired.price })],
+            },
+        ];
+        const firstNumber = await reserveNumberBlock("proforma", specs.length);
+        for (const [i, spec] of specs.entries()) {
+            const content: DocumentContent = {
+                kind: "proforma",
+                buyer: {
+                    kind: "person",
+                    first_name: spec.customer.firstName,
+                    last_name: spec.customer.lastName,
+                    phone: customerPhone(spec.customer.phone),
+                },
+                address: null,
+                discountKind: "none",
+                discountValue: 0,
+                shippingMode: "none",
+                shippingMethodCode: null,
+                shippingTitle: null,
+                shippingAmount: 0,
+                taxEnabled: true,
+                pricesIncludeTax: false,
+                notesCustomer: null,
+                lines: spec.lines,
+            };
+            await this.insertSalesInvoice(content, { ...spec, number: firstNumber + i });
+        }
+        return specs.length;
+    }
+
+    private async insertSalesInvoice(
+        content: DocumentContent,
+        opts: { customer: SeededCustomer; sentHoursAgo: number | null; validityHours: number; number: number },
+    ): Promise<void> {
+        const computation = computeInvoice(invoiceInput(content));
+        const sentAt = opts.sentHoursAgo === null ? null : this.now.minus({ hours: opts.sentHoursAgo });
+        const iso = (at: DateTime | null) => at?.toUTC().toISO() ?? null;
+        const created = iso(sentAt) ?? this.nowIso;
+        const link = sentAt === null ? null : mintLinkToken();
+        const [invoiceId] = await insertReturningIds(this.trx, "sales_invoices", [
+            this.base({
+                kind: content.kind,
+                status: sentAt === null ? "draft" : "open",
+                proforma_number: opts.number,
+                client_ref: randomUUID(),
+                customer_id: opts.customer.id,
+                buyer: JSON.stringify(content.buyer),
+                currency_display: "IRT",
+                tax_enabled: content.taxEnabled,
+                prices_include_tax: content.pricesIncludeTax,
+                subtotal: computation.subtotal,
+                line_discount_total: computation.lineDiscountTotal,
+                discount_total: computation.discountTotal,
+                tax_total: computation.taxTotal,
+                shipping_total: computation.shippingTotal,
+                grand_total: computation.grandTotal,
+                validity_hours: opts.validityHours,
+                reminder_enabled: false,
+                token_hash: link?.hash ?? null,
+                token_ciphertext: link?.ciphertext ?? null,
+                sent_at: iso(sentAt),
+                last_sent_at: iso(sentAt),
+                window_started_at: iso(sentAt),
+                expires_at: iso(sentAt?.plus({ hours: opts.validityHours }) ?? null),
+                created_at: created,
+                updated_at: created,
+            }),
+        ]);
+        await insertMany(
+            this.trx,
+            "sales_invoice_lines",
+            content.lines.map((line, position) => {
+                const amounts = computation.lines[position]!;
+                return {
+                    tenant_id: this.tenantId,
+                    invoice_id: invoiceId,
+                    position,
+                    kind: line.kind,
+                    product_id: line.productId,
+                    name: line.name,
+                    sku: line.sku,
+                    unit: line.unit,
+                    quantity_milli: line.quantityMilli,
+                    unit_price: line.unitPrice,
+                    tax_rate_bp: line.taxRateBp,
+                    catalog_price: line.catalogPrice,
+                    base: amounts.base,
+                    line_discount: amounts.lineDiscount,
+                    net: amounts.net,
+                    invoice_discount_share: amounts.invoiceDiscountShare,
+                    taxable: amounts.taxable,
+                    tax: amounts.tax,
+                    total: amounts.total,
+                };
+            }),
+        );
+        const event = (type: string, payload: Row) => ({
+            tenant_id: this.tenantId,
+            invoice_id: invoiceId,
+            type,
+            version: 1,
+            actor_kind: "system",
+            payload: JSON.stringify(payload),
+            occurred_at: created,
+        });
+        const events = [event("created", { kind: content.kind })];
+        if (sentAt !== null) {
+            const snapshot = { ...contentSnapshot(content, computation), customer_id: opts.customer.id };
+            events.push(event("sent", { snapshot, sms: "skipped" }));
+        }
+        await insertMany(this.trx, "sales_invoice_events", events);
     }
 }

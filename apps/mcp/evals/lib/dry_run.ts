@@ -119,6 +119,24 @@ function fixtureChecks(): Array<{ id: string; expectation: Expectation; want: (v
             want: (v) => Array.isArray(v) && v.length === 0,
             label: "expired coupon is not live",
         },
+        {
+            id: "fx.invoice.open",
+            expectation: expect.salesInvoiceTotals({ phone: fixtures.customer.phone, state: "open" }),
+            want: has(fixtures.salesInvoices.open.total),
+            label: "sent proforma total",
+        },
+        {
+            id: "fx.invoice.row",
+            expectation: expect.salesInvoiceRows({ phone: fixtures.customer.phone, state: "open" }),
+            want: has(fixtures.salesInvoices.open.serviceRow),
+            label: "sent proforma service row",
+        },
+        {
+            id: "fx.invoice.draft",
+            expectation: expect.salesInvoiceRows({ phone: fixtures.customerPlus98.localPhone, state: "draft" }),
+            want: has(fixtures.salesInvoices.draft.row),
+            label: "draft proforma row",
+        },
     ];
 }
 

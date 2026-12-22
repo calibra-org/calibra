@@ -168,6 +168,8 @@ class Evaluator {
                 return this.customers(params);
             case "coupons":
                 return this.coupons(params);
+            case "salesInvoices":
+                return this.salesInvoices(params);
             case "feedback":
                 return this.feedback(params);
             case "category":
@@ -477,6 +479,33 @@ class Evaluator {
         if (select === "count") return rows.length;
         if (select === "percent") return rows.map((row) => (row.amount_percent === null ? null : Number(row.amount_percent)));
         return rows.map((row) => row.code);
+    }
+
+    /** Sales invoices by derived state (`expired` is a sent one past its window), buyer phone and origin. */
+    private async salesInvoices(params: Params) {
+        const stateSql = "case when i.status = 'open' and i.expires_at <= now() then 'expired' else i.status end";
+        const query = this.trx.from("sales_invoices as i").where("i.tenant_id", this.tenantId);
+        const state = str(params, "state");
+        if (state) query.whereRaw(`${stateSql} = ?`, [state]);
+        const phone = str(params, "phone");
+        if (phone) query.whereRaw(`${MOBILE_SQL("i.buyer->>'phone'")} = ?`, [mobileKey(phone)]);
+        const createdVia = str(params, "createdVia");
+        if (createdVia) query.where("i.created_via", createdVia);
+        const select = str(params, "select") ?? "totals";
+        if (select === "rowNames") {
+            const rows = (await query
+                .join("sales_invoice_lines as l", (join) => join.on("l.invoice_id", "i.id").andOn("l.tenant_id", "i.tenant_id"))
+                .orderBy("i.id")
+                .orderBy("l.position")
+                .select("l.name")) as Array<{ name: string }>;
+            return rows.map((row) => row.name);
+        }
+        const rows = (await query.orderBy("i.id").select("i.subtotal", "i.grand_total", db.raw(`${stateSql} as state`))) as Array<
+            Record<string, unknown>
+        >;
+        if (select === "states") return rows.map((row) => row.state);
+        if (select === "subtotals") return rows.map((row) => Number(row.subtotal));
+        return rows.map((row) => Number(row.grand_total));
     }
 
     /** `mcp_feedback` rows since an instant (the write-shop db check of `send_feedback`). */

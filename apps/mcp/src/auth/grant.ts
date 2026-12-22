@@ -20,6 +20,7 @@ export const CAPABILITY_MIN_ROLE: Readonly<Record<Capability, MemberRole>> = {
     "analytics.view": "staff",
     "catalog.manage": "staff",
     "orders.manage": "staff",
+    "sales_invoices.manage": "staff",
     "customers.manage": "staff",
     "marketing.manage": "staff",
     "content.manage": "staff",

@@ -50,7 +50,7 @@ export default class McpEvalSeed extends BaseCommand {
         for (const shop of built) {
             const s = shop.summary;
             this.logger.success(
-                `${shop.slug} (tenant ${shop.tenantId}): ${s.products} products, ${s.categories} categories, ${s.customers} customers, ${s.orders} orders, ${s.coupons} coupons, ${s.reviews} reviews, ${s.returns} returns`,
+                `${shop.slug} (tenant ${shop.tenantId}): ${s.products} products, ${s.categories} categories, ${s.customers} customers, ${s.orders} orders, ${s.coupons} coupons, ${s.reviews} reviews, ${s.returns} returns, ${s.salesInvoices} sales invoices`,
             );
         }
         this.logger.info(`tokens: ${tokensPath} (${built.length} shops, ${Math.round((Date.now() - started) / 1000)} s)`);

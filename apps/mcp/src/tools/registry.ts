@@ -5,6 +5,7 @@ import { tools as core } from "./core/index";
 import { tools as customers } from "./customers/index";
 import { tools as marketing } from "./marketing/index";
 import { tools as orders } from "./orders/index";
+import { tools as salesInvoices } from "./sales_invoices/index";
 import { tools as settings } from "./settings/index";
 import type { AnyToolDefinition, GrantInfo, Toolset } from "./types";
 
@@ -22,6 +23,7 @@ export const TOOLSET_TOOLS: Readonly<Record<Toolset, readonly AnyToolDefinition[
     content,
     settings,
     analytics,
+    sales_invoices: salesInvoices,
 };
 
 /** Every tool, in registry order. */
@@ -34,6 +36,7 @@ export const ALL_TOOLS: readonly AnyToolDefinition[] = [
     ...content,
     ...settings,
     ...analytics,
+    ...salesInvoices,
 ];
 
 /**

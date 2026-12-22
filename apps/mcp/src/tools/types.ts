@@ -5,14 +5,24 @@ import type { GrantAccess, GrantKind, MemberRole, StaffMode } from "../auth/intr
 import type { ShopContext } from "./shop_context";
 
 /**
- * The tool contract (`docs/mcp.md` §5.1). Every tool of the eight sets is a `ToolDefinition`; the
+ * The tool contract (`docs/mcp.md` §5.1). Every tool of the nine sets is a `ToolDefinition`; the
  * registry builds a grant's tool list from these alone (a pure function of the grant). Reviewers
  * check each tool against the rules in §5.1 (all four annotations explicit, `.strict()` input, an
  * output schema, a compact text block, `shop` + `admin_url` on writes, constant descriptions).
  */
 
-/** The eight tool sets, in registry order. */
-export const TOOLSETS = ["core", "catalog", "orders", "customers", "marketing", "content", "settings", "analytics"] as const;
+/** The nine tool sets, in registry order. */
+export const TOOLSETS = [
+    "core",
+    "catalog",
+    "orders",
+    "customers",
+    "marketing",
+    "content",
+    "settings",
+    "analytics",
+    "sales_invoices",
+] as const;
 export type Toolset = (typeof TOOLSETS)[number];
 
 /**
@@ -24,6 +34,7 @@ export type Capability =
     | "analytics.view"
     | "catalog.manage"
     | "orders.manage"
+    | "sales_invoices.manage"
     | "customers.manage"
     | "marketing.manage"
     | "content.manage"

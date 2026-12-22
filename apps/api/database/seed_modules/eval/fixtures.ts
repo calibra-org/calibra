@@ -184,6 +184,16 @@ export const PLANTED = {
         expiringSoon: { code: "SOON5", percent: 5 },
         expired: { code: "OLD20", percent: 20 },
     },
+    /**
+     * Proformas named in prompts, one per state, each for a planted customer: the sent one is
+     * {@link PLANTED.customer}'s (the headphone and a service row), the draft and the expired one are
+     * {@link PLANTED.customerPlus98}'s.
+     */
+    salesInvoices: {
+        open: { serviceRow: "نصب و راه‌اندازی", servicePrice: 2_500_000 },
+        draft: { row: "بسته‌بندی هدیه", quantity: 10, price: 500_000 },
+        expired: { row: "تعمیر اسپیکر", price: 7_500_000 },
+    },
 } as const;
 
 /**

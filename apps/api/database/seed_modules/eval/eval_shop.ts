@@ -34,7 +34,7 @@ export interface BuiltEvalShop {
  * whole shop. Accounts are global and kept (the next build reattaches them).
  * Refuses any slug outside `eval-read` / `eval-write-<n>`.
  */
-async function deleteEvalShop(trx: TransactionClientContract, slug: string): Promise<boolean> {
+export async function deleteEvalShop(trx: TransactionClientContract, slug: string): Promise<boolean> {
     if (!isEvalSlug(slug)) throw new Error(`refusing to delete "${slug}": not an eval shop slug`);
     const existing = (await trx.from("tenants").where("slug", slug).first()) as { id: number | string } | null;
     if (!existing) return false;

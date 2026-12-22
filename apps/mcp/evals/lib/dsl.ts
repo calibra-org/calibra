@@ -113,6 +113,13 @@ export interface ProductFilter {
     limit?: number;
 }
 
+/** Filters of the sales-invoice expectation; `createdVia: "mcp"` is what an AI app drafted. */
+export interface SalesInvoiceFilter {
+    state?: "draft" | "open" | "expired" | "paid" | "cancelled";
+    phone?: string;
+    createdVia?: "admin" | "mcp";
+}
+
 /** Computed expectations (`docs/mcp.md` §8.1): resolved at check time, never literal numbers. */
 export const expect = {
     shopName: () => ex("shop", {}, "text"),
@@ -139,6 +146,11 @@ export const expect = {
         ex("coupons", { ...filter, select: "codes" }, "text"),
     couponCount: (filter: { live?: boolean; expiringWithinDays?: number }) =>
         ex("coupons", { ...filter, select: "count" }, "number"),
+    salesInvoiceTotals: (filter: SalesInvoiceFilter) => ex("salesInvoices", { ...filter, select: "totals" }, "money"),
+    /** Before tax, discounts and shipping. */
+    salesInvoiceSubtotals: (filter: SalesInvoiceFilter) => ex("salesInvoices", { ...filter, select: "subtotals" }, "money"),
+    salesInvoiceStates: (filter: SalesInvoiceFilter) => ex("salesInvoices", { ...filter, select: "states" }, "text"),
+    salesInvoiceRows: (filter: SalesInvoiceFilter) => ex("salesInvoices", { ...filter, select: "rowNames" }, "text"),
     categoryId: (name: string) => ex("category", { name }, "number"),
 };
 

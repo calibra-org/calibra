@@ -290,6 +290,7 @@ function mapConflict(code: string | undefined, message: string, entry: ApiErrorE
         return toolError("INVALID_INPUT", message, { fix: "Use a new request_id for a different change." });
     }
     if (code === "product_concurrent_edit" || code === "E_PRODUCT_CONCURRENT_EDIT") return toolError("STALE", message);
+    if (code === "E_SALES_INVOICE_VERSION_CONFLICT") return toolError("STALE", message);
     if (code === "E_COMPOSER_STALE" || code === "E_POST_STALE") {
         return toolError("STALE", message, {
             fix: "The draft changed; read it again with draft_get and pass its revision as base_revision.",
