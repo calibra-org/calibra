@@ -74,7 +74,9 @@ export function HintSummary({ sectionId, hint, fieldLabel }: { sectionId: string
                         onClick={() => fix(hint)}
                         data-testid="composer-hint-fix"
                         className={cn(
-                            "-ms-1 mt-0.5 flex w-fit items-center gap-1 rounded-control px-1 text-body-sm font-bold text-accent-ink hover:underline underline-offset-4",
+                            "-ms-1 mt-0.5 flex w-fit items-center gap-1 rounded-control px-1 text-body-sm font-bold hover:underline underline-offset-4",
+                            /** Violet on the amber box clashes: there the action is plain ink. */
+                            setup ? "text-accent-ink" : "text-foreground",
                             FOCUS_RING,
                         )}
                     >

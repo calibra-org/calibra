@@ -47,7 +47,8 @@ export function LockBanner() {
                 </span>
                 <Button
                     size="sm"
-                    variant="secondary"
+                    variant="outline"
+                    className="border-warning/50"
                     iconStart={<Hand aria-hidden="true" className="size-4" />}
                     onClick={() => setConfirming(true)}
                     data-testid="composer-take-over"

@@ -171,7 +171,7 @@ export function PagePublishBody({ onDone }: { onDone: () => void }) {
                             }),
                         })}
                     </span>
-                    <Button size="sm" variant="ghost" onClick={() => void store.cancelSchedule()}>
+                    <Button size="sm" variant="outline" onClick={() => void store.cancelSchedule()}>
                         {t("cancelSchedule")}
                     </Button>
                 </p>
