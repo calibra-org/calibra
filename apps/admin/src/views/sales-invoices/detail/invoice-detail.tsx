@@ -316,16 +316,6 @@ function SecondaryActions({ invoice, editor }: { invoice: SalesInvoice; editor: 
     );
 }
 
-/** A menu item that is off, with the reason under its name. */
-function ItemWithReason({ label, reason }: { label: string; reason: string }) {
-    return (
-        <span className="flex flex-col whitespace-normal">
-            {label}
-            <span className="text-meta">{reason}</span>
-        </span>
-    );
-}
-
 function InvoiceMenu({
     invoice,
     editor,
@@ -387,7 +377,8 @@ function InvoiceMenu({
         },
         state === "open" && {
             id: "renew",
-            label: editor.dirty ? <ItemWithReason label={t("renew")} reason={detailT("unsavedReason")} /> : t("renew"),
+            label: t("renew"),
+            description: editor.dirty ? detailT("unsavedReason") : undefined,
             icon: <RefreshCw />,
             disabled: editor.dirty,
             onSelect: () => onDialog("renew"),
@@ -402,7 +393,8 @@ function InvoiceMenu({
         { id: "duplicate", label: t("duplicate"), icon: <Copy />, onSelect: () => void makeCopy() },
         (reachable || state === "expired") && {
             id: "cancel",
-            label: paying ? <ItemWithReason label={t("cancelInvoice")} reason={detailT("payingReason")} /> : t("cancelInvoice"),
+            label: t("cancelInvoice"),
+            description: paying ? detailT("payingReason") : undefined,
             icon: <CircleSlash />,
             tone: "danger" as const,
             separatorBefore: true,

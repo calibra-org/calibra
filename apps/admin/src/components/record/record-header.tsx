@@ -183,6 +183,8 @@ export interface RecordMenuItem {
     separatorBefore?: boolean;
     /** A shortcut hint at the inline end, in the `Kbd` grammar (`"Mod+P"`, `"?"`). */
     shortcut?: string;
+    /** A muted line under the label, e.g. why a disabled row is off; the row grows to fit it. */
+    description?: string;
 }
 
 /**
@@ -204,7 +206,14 @@ export function RecordOverflowMenu({
         const content = (
             <>
                 {item.icon}
-                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                {item.description === undefined ? (
+                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                ) : (
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="truncate">{item.label}</span>
+                        <span className="whitespace-normal text-meta text-muted-foreground">{item.description}</span>
+                    </span>
+                )}
                 {item.shortcut !== undefined && <DropdownMenuShortcut keys={item.shortcut} />}
             </>
         );
@@ -212,7 +221,11 @@ export function RecordOverflowMenu({
             <Fragment key={item.id}>
                 {item.separatorBefore === true && <DropdownMenuSeparator className={className} />}
                 <DropdownMenuItem
-                    className={className}
+                    className={cn(
+                        className,
+                        item.description !== undefined &&
+                            "h-auto max-w-72 items-start py-1.5 pointer-coarse:h-auto [&>svg]:mt-0.5",
+                    )}
                     variant={item.tone === "danger" ? "danger" : "default"}
                     disabled={item.disabled}
                     onClick={item.onSelect}
