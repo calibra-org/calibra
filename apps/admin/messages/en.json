@@ -3393,7 +3393,11 @@
                 "emptyTitle": "This product has no reviews yet",
                 "emptyDescription": "Reviews shoppers write for this product arrive here for moderation."
             },
-            "exportSoon": "Exporting reviews is not built yet"
+            "exportEmpty": "There are no reviews in this list",
+            "exportRunning": "Preparing the CSV file…",
+            "exportDone": "Downloaded {count} reviews",
+            "exportTooLarge": "This list is too big for one file. Narrow it with a filter or a search.",
+            "exportFailed": "The reviews could not be exported. Try again."
         }
     },
     "ReviewStatus": {

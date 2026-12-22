@@ -16,12 +16,11 @@ export interface SelectReviewsPageOptions {
     /** Fallback names for rows that come without their embedded product. */
     products?: AdapterContext["products"];
     tab: ReviewStatus | "any" | undefined;
-    search: string | undefined;
     page: number;
     limit: number;
 }
 
-/** Adapt one wire page into view rows, applying the client-side tab rule and search. The rows keep the server's order. */
+/** Adapt one wire page into view rows, applying the client-side tab rule. The rows keep the server's order. */
 export function selectReviewsPage(payload: ReviewListEnvelope, opts: SelectReviewsPageOptions): Paginated<AdminReview> {
     const ctx: AdapterContext = { products: opts.products };
     const rowsAll = (payload.data ?? []).map((row) => toAdminReview(row, ctx));
@@ -33,20 +32,7 @@ export function selectReviewsPage(payload: ReviewListEnvelope, opts: SelectRevie
         return true;
     };
 
-    const term = opts.search?.trim().toLowerCase() ?? "";
-    const searchFilter = (row: AdminReview): boolean => {
-        if (term.length === 0) return true;
-        /** TODO(api): server-side search across body/reviewer/email — currently a post-filter. */
-        return (
-            row.reviewerName.toLowerCase().includes(term) ||
-            row.reviewerEmail.toLowerCase().includes(term) ||
-            row.body.toLowerCase().includes(term) ||
-            row.productName.fa.toLowerCase().includes(term) ||
-            row.productName.en.toLowerCase().includes(term)
-        );
-    };
-
-    const filtered = rowsAll.filter((row) => tabFilter(row) && searchFilter(row));
+    const filtered = rowsAll.filter(tabFilter);
     const meta = payload.meta ?? { page: opts.page, limit: opts.limit, total: filtered.length, lastPage: 1 };
     return { data: filtered, meta };
 }

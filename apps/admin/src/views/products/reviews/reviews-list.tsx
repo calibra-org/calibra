@@ -4,6 +4,7 @@ import { FillPage } from "@raayti/panel-kit";
 import type { Locale } from "@raayti/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { parseAsString } from "nuqs";
 import { memo, useCallback, useMemo, useState } from "react";
 
 import { CountTabs } from "#/components/CountTabs";
@@ -30,7 +31,7 @@ import { MoreHorizontal, Package } from "#/icons";
 import { formatDate, formatNumber, formatRelativeTime } from "#/lib/format";
 import { Link, useRouter } from "#/lib/i18n/navigation";
 import { useDeleteReviews, useModerateReview, useRestoreReviews, useTrashReviews } from "#/lib/reviews/mutations";
-import { useReviewCountsByStatus, useReviewsList } from "#/lib/reviews/queries";
+import { ReviewsExportTooLarge, useExportReviews, useReviewCountsByStatus, useReviewsList } from "#/lib/reviews/queries";
 import { routes } from "#/lib/routes";
 import {
     type FacetColumnMap,
@@ -59,11 +60,12 @@ interface PendingEntry {
 }
 
 const TABLE_ID = "products.reviews";
+/** Module-level so the hook keeps one parser identity across renders. */
+const TABLE_VIEW_OPTIONS = { extras: { q: parseAsString.withDefault("") } };
 const STATUS_TABS: (ReviewStatus | "any")[] = ["any", "pending", "approved", "spam", "trash"];
 
 /**
- * Reviews has NO controller extras (`compileStrict()`), so every server-bound facet must ride the
- * grammar as `filter[]`. `rating` and `product` (→ `product_id`) project onto columns here; the
+ * Every facet rides the grammar as `filter[]`; the search (`q`) is the endpoint's only extra. `rating` and `product` (→ `product_id`) project onto columns here; the
  * status tab and the `verified` toggle are handled inline (status because of the spam/trash split,
  * verified because it's a boolean column toggle).
  */
@@ -83,8 +85,8 @@ const getReviewRowId = (row: AdminReview) => String(row.id);
  * URL-backed pagination/sort/filter via {@link useDataTable}, status tabs, faceted toolbar, an
  * inline Reply/Quick-Edit sub-row, and a bulk-action bar tailored to the active tab.
  *
- * Filters and search that the API doesn't natively support fall back to post-fetch filtering in
- * {@link useReviewsList} — see TODOs in that module.
+ * Filters, search and sort all run on the server, so the tab counts and the CSV export cover the whole
+ * list, not the page on screen.
  */
 export function ReviewsList() {
     const t = useTranslations("Reviews.list");
@@ -95,11 +97,11 @@ export function ReviewsList() {
 
     const { facets, toggles } = useReviewFiltersConfig();
 
-    /** Reviews carries NO server extras, so the URL holds only the grammar (filter[]/sort[]/page/
-     *  limit). `q` (search) is CLIENT-only local state — putting it on the wire would 422. The
-     *  status tab is a real server status (`pending`/`approved`/`spam`/`trash`) in `filter[]`. */
-    const tv = useTableView();
-    const [q, setQ] = useState("");
+    /** The URL holds the grammar (filter[]/sort[]/page/limit) and `q`. The status tab is a real server
+     *  status (`pending`/`approved`/`spam`/`trash`) in `filter[]`. */
+    const tv = useTableView(TABLE_VIEW_OPTIONS);
+    const { q, setQ } = tv;
+    const search = q.length > 0 ? q : undefined;
 
     /**
      * One product's reviews (the product page's rating tile links here): `product_id` naming exactly
@@ -142,7 +144,7 @@ export function ReviewsList() {
 
     const { sort, setSort } = useListSort(tv.query.sort, tv.setSort, "admin/reviews");
 
-    const { data: statusCounts } = useReviewCountsByStatus(tv.query.filter);
+    const { data: statusCounts } = useReviewCountsByStatus(tv.query.filter, search);
 
     /** The toolbar's facets as chips; the product facet is the scope while it names one product. */
     const chipFacets = useMemo(
@@ -171,7 +173,7 @@ export function ReviewsList() {
 
     const { data, isPending, isPlaceholderData, isError, refetch } = useReviewsList({
         query: tv.query,
-        search: q.length > 0 ? q : undefined,
+        search,
         tab: status,
     });
 
@@ -199,13 +201,14 @@ export function ReviewsList() {
             ? status
             : undefined;
 
-    /** Clear every toolbar filter AND the status tab (back to "All") — search is local state, the
-     *  rest is one filter write that keeps only the product scope (the scope bar owns leaving it). */
+    /** Clear every toolbar filter, the search AND the status tab (back to "All"), keeping only the product scope (the scope bar owns leaving it). */
     const filterPanelLabels = useFilterPanelLabels();
 
     const clearAllFilters = useCallback(() => {
-        setQ("");
-        tv.setFilter(tv.query.filter.filter((f) => productScopeId !== null && f.field === "product_id"));
+        tv.patch({
+            query: { filter: tv.query.filter.filter((f) => productScopeId !== null && f.field === "product_id") },
+            extras: { q: "" },
+        });
     }, [tv, productScopeId]);
 
     /**
@@ -479,6 +482,27 @@ export function ReviewsList() {
         [tv],
     );
 
+    const exportReviews = useExportReviews();
+    /** The list on screen, every page of it: its filters, search and sort. */
+    const runExport = async () => {
+        const toastId = toast.add({ title: t("exportRunning"), timeout: 0, data: { tone: "loading" } });
+        try {
+            const count = await exportReviews.mutateAsync({ query: tv.query, search });
+            toast.update(toastId, {
+                title: t("exportDone", { count: formatNumber(count, locale) }),
+                timeout: 3500,
+                data: { tone: "success" },
+            });
+        } catch (error) {
+            const tooLarge = error instanceof ReviewsExportTooLarge;
+            toast.update(toastId, {
+                title: t(tooLarge ? "exportTooLarge" : "exportFailed"),
+                timeout: 6000,
+                data: { tone: "error" },
+            });
+        }
+    };
+
     const headerSubtitle =
         data === undefined ? t("loadingTotal") : t("totalReviews", { count: formatNumber(meta.total, locale) });
 
@@ -495,7 +519,7 @@ export function ReviewsList() {
                 toggleValues,
                 onToggleChange: setToggleValue,
             }),
-        [q, chipFacets, facetValues, setFacetValues, toggles, toggleValues, setToggleValue],
+        [q, chipFacets, facetValues, setFacetValues, toggles, toggleValues, setToggleValue, setQ],
     );
     const productHref = productScopeId === null ? undefined : routes.products.detail.generate({ id: productScopeId });
     /** A product with no reviews at all: say so, and offer the way out (all reviews) and back (the product). */
@@ -524,7 +548,13 @@ export function ReviewsList() {
                             )}
                         />
                         <DropdownMenuContent align="end">
-                            <DropdownMenuItem disabledReason={t("exportSoon")}>{t("export")}</DropdownMenuItem>
+                            <DropdownMenuItem
+                                disabled={exportReviews.isPending}
+                                disabledReason={exportReviews.isPending || meta.total > 0 ? undefined : t("exportEmpty")}
+                                onClick={() => void runExport()}
+                            >
+                                {t("export")}
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => refetch()}>{t("refresh")}</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>

@@ -1,12 +1,13 @@
 "use client";
 
 import type { Locale } from "@raayti/shared/i18n";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { useCallback } from "react";
 
 import { type ProductLookupEntry, productLookupEntry, toAdminReview } from "#/lib/adapters/reviews";
-import { apiGet } from "#/lib/queries/api-client";
+import { fetchCsv, saveCsvResponse } from "#/lib/download-csv";
+import { adminProxyUrl, apiGet } from "#/lib/queries/api-client";
 import { useListQuery } from "#/lib/queries/list-query";
 import { type ReviewListEnvelope, selectReviewsPage } from "#/lib/reviews/select-page";
 import { type TableViewFilter, type TableViewQuery, tableViewQueryToSdkQuery } from "#/lib/table-view";
@@ -23,14 +24,10 @@ interface ProductSummaryEnvelope {
 /**
  * Inputs accepted by {@link useReviewsList}.
  *
- * **Load-bearing constraint:** the reviews controller declares NO extras (`compileStrict()` with an
- * empty extras map) — it accepts ONLY the TableView grammar. So everything server-bound rides in
- * `query` as `filter[]` (status / rating / product_id / verified); `page` / `limit` ride too. The
- * remaining knobs are CLIENT-only and never reach the wire (sending them would 422):
- *
- * - `search` — multi-column free-text the API has no equivalent for (post-filter).
- * - `tab` — only carries the "All excludes trash" rule (status itself is filtered server-side via
- *   `query.filter[]=status:eq:…`); on the "All"/`any` tab the client hides trashed rows.
+ * `query` is the TableView grammar (`filter[]` status / rating / product_id / verified, `sort[]`,
+ * `page`, `limit`); `search` rides beside it as `q` (reviewer, email, title, text, product name).
+ * `tab` stays on the client: it only carries the "All excludes trash" rule, since the status itself is
+ * `query.filter[]=status:eq:…`.
  *
  * Sort is the server's (`sort[]` on `created_at` / `rating` / `likes_count`), so it orders the whole list,
  * not just the page on screen; no sort means the API's default, newest first.
@@ -60,15 +57,14 @@ export function useReviewProductLookup() {
 
 /**
  * Paginated admin reviews list. Status (`pending`/`approved`/`spam`/`trash`) is filtered
- * server-side via `query.filter[]=status:eq:…`, and so is the sort; only free-text search and the
- * "All hides trash" rule are client-side — see {@link ReviewsListParams}.
+ * server-side via `query.filter[]=status:eq:…`, and so are the search and
+ * the sort; only the "All hides trash" rule is client-side — see {@link ReviewsListParams}.
  */
 export function useReviewsList(params: ReviewsListParams = {}) {
     const locale = useLocale() as Locale;
     const query: TableViewQuery = params.query ?? { page: 1, limit: 20, filter: [], filterOr: [], sort: [] };
 
-    /** Reviews has no extras to carry search / tab: those stay client-side. */
-    const sdkQuery = tableViewQueryToSdkQuery(query);
+    const sdkQuery = tableViewQueryToSdkQuery(query, { q: params.search });
 
     /** Stable across renders: TanStack re-runs `select` whenever its identity changes, which an
      *  inline arrow did on every parent render (each resize move, row selection). */
@@ -76,11 +72,10 @@ export function useReviewsList(params: ReviewsListParams = {}) {
         (payload: ReviewListEnvelope) =>
             selectReviewsPage(payload, {
                 tab: params.tab,
-                search: params.search,
                 page: query.page,
                 limit: query.limit,
             }),
-        [params.tab, params.search, query.page, query.limit],
+        [params.tab, query.page, query.limit],
     );
 
     return useListQuery<ReviewListEnvelope, Error, Paginated<AdminReview>>({
@@ -92,11 +87,28 @@ export function useReviewsList(params: ReviewsListParams = {}) {
                 locale,
                 sdkQuery,
                 tab: params.tab,
-                search: params.search ?? "",
             },
         ],
         queryFn: () => apiGet<ReviewListEnvelope>("reviews", { locale, query: sdkQuery }),
         select,
+    });
+}
+
+/** The API's refusal of a list with more reviews than one file holds. */
+export class ReviewsExportTooLarge extends Error {}
+
+/** Downloads the reviews list on screen (its filters, search and sort, every page) as a CSV; resolves to the row count. */
+export function useExportReviews() {
+    const locale = useLocale() as Locale;
+    return useMutation<number, Error, { query: TableViewQuery; search?: string }>({
+        mutationFn: async ({ query, search }) => {
+            const sdkQuery = tableViewQueryToSdkQuery(query, { q: search });
+            const res = await fetchCsv(adminProxyUrl("reviews/export", sdkQuery), locale);
+            if (res.status === 409) throw new ReviewsExportTooLarge();
+            if (!res.ok) throw new Error(`reviews export failed (${res.status})`);
+            await saveCsvResponse(res, "reviews.csv");
+            return Number(res.headers.get("x-export-total") ?? 0);
+        },
     });
 }
 
@@ -135,10 +147,10 @@ export function useReview(id: number | null, initial?: AdminReview) {
  * so a list scoped to one product (`product_id in [12]`) counts that product's reviews per tab, and
  * every tab's count is what the tab would show.
  */
-export function useReviewCountsByStatus(filter: readonly TableViewFilter[] = []) {
+export function useReviewCountsByStatus(filter: readonly TableViewFilter[] = [], search?: string) {
     const locale = useLocale() as Locale;
     const scoped = filter.filter((f) => f.field !== "status");
-    const sdkQuery = tableViewQueryToSdkQuery({ page: 1, limit: 20, filter: scoped, filterOr: [], sort: [] });
+    const sdkQuery = tableViewQueryToSdkQuery({ page: 1, limit: 20, filter: scoped, filterOr: [], sort: [] }, { q: search });
     return useQuery({
         queryKey: ["admin", "review-counts", { locale, sdkQuery }],
         queryFn: async (): Promise<Partial<Record<"any" | ReviewStatus, number>>> => {

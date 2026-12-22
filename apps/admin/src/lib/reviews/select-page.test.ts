@@ -23,7 +23,6 @@ function wire(id: number, overrides: Partial<WireReview> = {}): WireReview {
 const BASE: SelectReviewsPageOptions = {
     products: undefined,
     tab: "any",
-    search: undefined,
     page: 2,
     limit: 5,
 };
@@ -33,13 +32,6 @@ describe("selectReviewsPage", () => {
         const payload = { data: [wire(1), wire(2, { status: "trash" })] };
         expect(selectReviewsPage(payload, BASE).data.map((r) => r.id)).toEqual([1]);
         expect(selectReviewsPage(payload, { ...BASE, tab: "trash" }).data.map((r) => r.id)).toEqual([1, 2]);
-    });
-
-    it("filters by a trimmed, case-insensitive search term across reviewer, email and body", () => {
-        const payload = { data: [wire(1, { reviewer_name: "Sara" }), wire(2, { body: "great SOUND" }), wire(3)] };
-        expect(selectReviewsPage(payload, { ...BASE, search: "  sara " }).data.map((r) => r.id)).toEqual([1]);
-        expect(selectReviewsPage(payload, { ...BASE, search: "sound" }).data.map((r) => r.id)).toEqual([2]);
-        expect(selectReviewsPage(payload, { ...BASE, search: "r3@example" }).data.map((r) => r.id)).toEqual([3]);
     });
 
     it("keeps the server's row order (the API sorts, the client never re-sorts a page)", () => {

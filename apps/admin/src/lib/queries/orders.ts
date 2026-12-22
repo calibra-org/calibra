@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
 import { type SdkAdminOrderListRow, toAdminOrderDetail, toAdminOrderListRow } from "#/lib/adapters/orders";
+import { fetchCsv, saveCsvResponse } from "#/lib/download-csv";
 import type { OrderExportRow } from "#/lib/order-exports/api";
 import { adminProxyUrl, apiGet, apiMutate } from "#/lib/queries/api-client";
 import { useListQuery } from "#/lib/queries/list-query";
@@ -105,9 +106,7 @@ export function useExportOrders() {
                 trashed: params.trashed === true ? true : undefined,
                 country: params.country,
             } satisfies OrdersListExtras);
-            const res = await fetch(adminProxyUrl("orders/export", sdkQuery), {
-                headers: { "accept-language": locale, accept: "text/csv" },
-            });
+            const res = await fetchCsv(adminProxyUrl("orders/export", sdkQuery), locale);
             if (res.status === 409) {
                 const body = (await res.json().catch(() => null)) as QueueRequiredBody | null;
                 const error = body?.errors?.[0];
@@ -120,17 +119,7 @@ export function useExportOrders() {
                 return { mode: "queued", total: Number(error.total ?? queued.data.total_rows), export: queued.data };
             }
             if (!res.ok) throw new Error(`orders export failed (${res.status})`);
-            const blob = await res.blob();
-            const disposition = res.headers.get("content-disposition") ?? "";
-            const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? "orders.csv";
-            const href = URL.createObjectURL(blob);
-            const anchor = document.createElement("a");
-            anchor.href = href;
-            anchor.download = filename;
-            document.body.append(anchor);
-            anchor.click();
-            anchor.remove();
-            setTimeout(() => URL.revokeObjectURL(href), 10_000);
+            await saveCsvResponse(res, "orders.csv");
             return { mode: "downloaded", total: Number(res.headers.get("x-export-total") ?? 0) };
         },
     });
