@@ -1205,6 +1205,69 @@ html:not([lang="fa"]) {
 }
 
 /**
+ * A page being written while its PDF is made (`pdf-making.tsx`): each stroke grows from the line's
+ * start in its turn (`--ink-step`), stays, then the page clears and starts again.
+ */
+@keyframes pdf-ink {
+    0% {
+        clip-path: inset(0 0 0 100%);
+        opacity: 1;
+    }
+    9%,
+    86% {
+        clip-path: inset(0);
+        opacity: 1;
+    }
+    94%,
+    100% {
+        clip-path: inset(0);
+        opacity: 0;
+    }
+}
+
+.pdf-ink {
+    animation: pdf-ink 5s var(--ease-out) calc(var(--ink-step) * 130ms) infinite backwards;
+}
+
+[dir="ltr"] .pdf-ink {
+    animation-name: pdf-ink-ltr;
+}
+
+@keyframes pdf-ink-ltr {
+    0% {
+        clip-path: inset(0 100% 0 0);
+        opacity: 1;
+    }
+    9%,
+    86% {
+        clip-path: inset(0);
+        opacity: 1;
+    }
+    94%,
+    100% {
+        clip-path: inset(0);
+        opacity: 0;
+    }
+}
+
+@keyframes pdf-making-icon {
+    50% {
+        transform: translateY(-2px);
+    }
+}
+
+.pdf-making-icon {
+    animation: pdf-making-icon 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pdf-ink,
+    .pdf-making-icon {
+        animation: none;
+    }
+}
+
+/**
  * Data-grid refetch rail: a slim bar sliding along the header's lower edge while a new view loads
  * over the rows on screen. Fades in after a beat so a fast reload never flashes it; slides toward
  * the inline end (its own keyframes under RTL, where the bar starts at the right); holds still, half-lit, for reduced motion.

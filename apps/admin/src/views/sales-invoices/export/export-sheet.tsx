@@ -21,6 +21,8 @@ import { useShopSlug } from "#/lib/shop/shop-context";
 import { invoiceNumber, invoiceTitle } from "../shared/invoice-display";
 import { salesInvoicePdfSheet } from "../shared/sheets-definition";
 
+import { invoicePdfRevision } from "./use-warm-invoice-pdf";
+
 /** Content of `?sheets=sales-invoices.pdf~<id>`: pick a layout, see the real PDF, then download or print it (§8.7). */
 export function ExportSheet(): ReactNode {
     const params = salesInvoicePdfSheet.useParams();
@@ -54,8 +56,8 @@ function InvoiceExport({ invoice, shopDefault }: { invoice: SalesInvoice; shopDe
             }))}
             value={template}
             onChange={setTemplate}
-            url={salesInvoicePdfUrl(invoice.id, shop, template)}
-            revision={invoice.updated_at ?? String(invoice.version)}
+            urlFor={(value) => salesInvoicePdfUrl(invoice.id, shop, value)}
+            revision={invoicePdfRevision(invoice)}
             filename={`${invoice.kind}-${invoiceNumber(invoice) ?? invoice.id}${template === "official" ? "-official" : ""}.pdf`}
             testId="invoice-pdf"
         />

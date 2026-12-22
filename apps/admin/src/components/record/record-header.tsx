@@ -173,6 +173,8 @@ export interface RecordMenuItem {
     label: ReactNode;
     icon?: ReactNode;
     onSelect?: () => void;
+    /** The pointer or focus reached the row: start what choosing it will need. */
+    onIntent?: () => void;
     /** Renders the row as a link (`render={<a>}`); external links open in a new tab. */
     href?: string;
     external?: boolean;
@@ -229,6 +231,8 @@ export function RecordOverflowMenu({
                     variant={item.tone === "danger" ? "danger" : "default"}
                     disabled={item.disabled}
                     onClick={item.onSelect}
+                    onPointerEnter={item.onIntent}
+                    onFocus={item.onIntent}
                     render={
                         item.href === undefined
                             ? undefined

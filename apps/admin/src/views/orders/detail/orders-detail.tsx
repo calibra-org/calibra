@@ -57,6 +57,7 @@ import { useShippingCarriers } from "#/lib/queries/shipping";
 import { routes } from "#/lib/routes";
 import type { AdminOrder } from "#/lib/types";
 import { orderPdfSheet } from "#/views/orders/pdf/sheet-definition";
+import { useWarmOrderPdf } from "#/views/orders/pdf/use-warm-order-pdf";
 import { useReportMenuItem } from "#/views/support/report-problem";
 
 import {
@@ -215,6 +216,7 @@ function OrderRecord({ order }: { order: AdminOrder }) {
     useTabTitle(titleParts(tTab("order", { number: formatOrderNumber(order.orderNumber, locale) }), tStatus(order.status)));
     const deleteOrder = useDeleteOrder();
     const openPdf = orderPdfSheet.useOpen();
+    const warmPdf = useWarmOrderPdf(order);
     const channel = useChannelLabel();
     const { data: carriers = [] } = useShippingCarriers();
 
@@ -320,12 +322,14 @@ function OrderRecord({ order }: { order: AdminOrder }) {
             id: "invoice",
             label: t("actions.invoice"),
             icon: <FileText aria-hidden="true" />,
+            onIntent: () => warmPdf("invoice"),
             onSelect: () => openPdf({ ids: [order.id], document: "invoice" }),
         },
         {
             id: "packing-slip",
             label: t("actions.packingSlip"),
             icon: <Package aria-hidden="true" />,
+            onIntent: () => warmPdf("packing-slip"),
             onSelect: () => openPdf({ ids: [order.id], document: "packing-slip" }),
         },
     ];

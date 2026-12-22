@@ -12281,7 +12281,12 @@
         "default": "Default",
         "defaultHint": "Change the shop’s default layout in <link>invoice settings</link>.",
         "previewTitle": "{template} layout preview",
-        "loading": "Making the PDF…",
+        "making": {
+            "title": "Making your PDF…",
+            "soon": "It will be ready in a moment.",
+            "normal": "Setting the items, totals and logo on the page.",
+            "long": "This one is taking a little longer; still working on it."
+        },
         "retry": "Try again",
         "noViewer": "The preview could not open in this browser.",
         "openFile": "Open the file",

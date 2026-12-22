@@ -1,18 +1,17 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useSyncExternalStore } from "react";
+import { type ReactNode, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { PdfViewer, preloadPdfViewer } from "#/components/pdf-viewer";
 import { Button } from "#/components/ui/button";
 import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "#/components/ui/sheet";
-import { Skeleton } from "#/components/ui/skeleton";
 import { Download, ExternalLink, FileText, Printer, RefreshCw } from "#/icons";
 import { SheetBackButton, useIsTopSheet } from "#/lib/sheets";
-import { cn } from "#/lib/utils";
 
 import { type PdfLayout } from "./layout-thumb";
 import { type PdfChoice, PdfChoicePicker } from "./pdf-choice-picker";
+import { PdfMaking } from "./pdf-making";
 import { printPdf } from "./print-pdf";
 import { type PdfPreview, usePdfFile } from "./use-pdf-file";
 
@@ -29,8 +28,8 @@ interface PdfExportViewProps<L extends PdfLayout> {
     onChange: (value: L) => void;
     /** Under the choices, from `md` up. */
     note?: ReactNode;
-    /** The proxy URL of the chosen document. */
-    url: string;
+    /** The proxy URL of a choice's document. */
+    urlFor: (value: L) => string;
     /** Changes when the record does, so an edited one is made again. */
     revision: string;
     filename: string;
@@ -43,7 +42,8 @@ interface PdfExportViewProps<L extends PdfLayout> {
  */
 export function PdfExportView<L extends PdfLayout>(props: PdfExportViewProps<L>) {
     const t = useTranslations("PdfExport");
-    const preview = usePdfFile(props.url, props.revision);
+    const url = props.urlFor(props.value);
+    const { preview, prepare } = usePdfFile(url, props.revision);
     const canPrint = useCanPrintPdf();
     const isTop = useIsTopSheet();
     const file = preview.state === "ready" ? preview.url : null;
@@ -90,13 +90,15 @@ export function PdfExportView<L extends PdfLayout>(props: PdfExportViewProps<L>)
                     choices={props.choices}
                     value={props.value}
                     onChange={props.onChange}
+                    onIntent={(value) => prepare(props.urlFor(value))}
                     note={props.note}
                     testId={props.testId}
                 />
                 <div className="flex min-h-80 min-w-0 flex-1 flex-col bg-inset" data-testid={`${props.testId}-preview`}>
                     <PreviewPane
                         preview={preview}
-                        landscape={props.value === "official"}
+                        key={url}
+                        layout={props.value}
                         title={t("previewTitle", { template: chosen?.name ?? "" })}
                         onOpen={openTab}
                     />
@@ -113,7 +115,13 @@ export function PdfExportView<L extends PdfLayout>(props: PdfExportViewProps<L>)
                         {t("print")}
                     </Button>
                 ) : null}
-                <Button variant="primary" disabled={file === null} onClick={download} data-testid={`${props.testId}-download`}>
+                <Button
+                    variant="primary"
+                    isLoading={preview.state === "loading"}
+                    disabled={file === null}
+                    onClick={download}
+                    data-testid={`${props.testId}-download`}
+                >
                     <Download aria-hidden="true" />
                     {t("download")}
                 </Button>
@@ -124,13 +132,17 @@ export function PdfExportView<L extends PdfLayout>(props: PdfExportViewProps<L>)
 
 interface PreviewPaneProps {
     preview: PdfPreview;
-    landscape: boolean;
+    layout: PdfLayout;
     title: string;
     onOpen: () => void;
 }
 
-function PreviewPane({ preview, landscape, title, onOpen }: PreviewPaneProps) {
+function PreviewPane({ preview, layout, title, onOpen }: PreviewPaneProps) {
     const t = useTranslations("PdfExport");
+    /** A file already made opens at once: the page being written would only flash over it. */
+    const [instant] = useState(preview.state === "ready");
+    const [drawn, setDrawn] = useState(false);
+    const onDrawn = useCallback(() => setDrawn(true), []);
     if (preview.state === "failed") {
         return (
             <PreviewNote title={t("failed")} hint={preview.message || t("failedHint")}>
@@ -141,27 +153,26 @@ function PreviewPane({ preview, landscape, title, onOpen }: PreviewPaneProps) {
             </PreviewNote>
         );
     }
-    const placeholder = (
-        <div className="flex min-h-0 flex-1 justify-center overflow-hidden p-4" aria-busy="true">
-            <Skeleton className={cn("w-full max-w-200 self-start", landscape ? "aspect-[297/210]" : "aspect-[210/297]")} />
-            <span className="sr-only">{t("loading")}</span>
-        </div>
-    );
-    if (preview.state === "loading") return placeholder;
     return (
-        <PdfViewer
-            url={preview.url}
-            title={title}
-            placeholder={placeholder}
-            fallback={
-                <PreviewNote title={t("noViewer")}>
-                    <Button size="sm" onClick={onOpen}>
-                        <ExternalLink aria-hidden="true" />
-                        {t("openFile")}
-                    </Button>
-                </PreviewNote>
-            }
-        />
+        <div className="relative flex min-h-0 flex-1 flex-col" aria-busy={!drawn && !instant}>
+            {preview.state === "ready" ? (
+                <PdfViewer
+                    url={preview.url}
+                    title={title}
+                    placeholder={null}
+                    onDrawn={onDrawn}
+                    fallback={
+                        <PreviewNote title={t("noViewer")}>
+                            <Button size="sm" onClick={onOpen}>
+                                <ExternalLink aria-hidden="true" />
+                                {t("openFile")}
+                            </Button>
+                        </PreviewNote>
+                    }
+                />
+            ) : null}
+            {instant ? null : <PdfMaking layout={layout} done={drawn} />}
+        </div>
     );
 }
 

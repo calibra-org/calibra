@@ -24,12 +24,22 @@ interface PdfChoicePickerProps<L extends PdfLayout> {
     choices: readonly PdfChoice<L>[];
     value: L;
     onChange: (value: L) => void;
+    /** The pointer reached a choice: its file can be made before the click. */
+    onIntent: (value: L) => void;
     note?: ReactNode;
     testId: string;
 }
 
 /** The documents or layouts of an export sheet: cards with a miniature beside the preview, names alone on a phone. */
-export function PdfChoicePicker<L extends PdfLayout>({ label, choices, value, onChange, note, testId }: PdfChoicePickerProps<L>) {
+export function PdfChoicePicker<L extends PdfLayout>({
+    label,
+    choices,
+    value,
+    onChange,
+    onIntent,
+    note,
+    testId,
+}: PdfChoicePickerProps<L>) {
     const t = useTranslations("PdfExport");
     const canEditDefault = useRefusal("settings.manage") === null;
     const labelId = `${testId}-choices`;
@@ -48,6 +58,7 @@ export function PdfChoicePicker<L extends PdfLayout>({ label, choices, value, on
                     <RadioCard
                         key={choice.value}
                         value={choice.value}
+                        onPointerEnter={() => onIntent(choice.value)}
                         className="flex-col items-stretch gap-2.5 p-2.5 [&>span:first-child]:hidden"
                         data-testid={`${testId}-${choice.value}`}
                     >

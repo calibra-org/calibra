@@ -34,6 +34,7 @@ import { routes } from "#/lib/routes";
 
 import { InvoiceEditorAside, InvoiceEditorMain, InvoicePhoneBar, useBlockerText, WithReason } from "../editor/editor-parts";
 import { type InvoiceEditor, useInvoiceEditor } from "../editor/use-invoice-editor";
+import { useWarmInvoicePdf } from "../export/use-warm-invoice-pdf";
 import { InvoiceBuyerView, InvoiceLinesView, InvoiceNotesView, InvoiceShippingView } from "../shared/document-view";
 import { InvoiceGatewayWarning } from "../shared/gateway-warning";
 import { invoiceTitle, remainingText } from "../shared/invoice-display";
@@ -338,6 +339,7 @@ function InvoiceMenu({
     const detailT = useTranslations("SalesInvoices.detail");
     const router = useRouter();
     const openPdf = salesInvoicePdfSheet.useOpen();
+    const warmPdf = useWarmInvoicePdf(invoice);
     const copy = useCopyToClipboard();
     const fetchLink = useFetchSalesInvoiceLink();
     const duplicate = useDuplicateSalesInvoice();
@@ -382,6 +384,8 @@ function InvoiceMenu({
             disabled:
                 (state === "draft" ? editor.form.lines.length === 0 : invoice.lines.length === 0) ||
                 (state === "draft" && editor.dirty && editor.saveBlocker !== null),
+            /** An edited draft is saved first, which makes it another document. */
+            onIntent: state === "draft" && editor.dirty ? undefined : warmPdf,
             onSelect: () => void exportPdf(),
         },
         state === "open" && {

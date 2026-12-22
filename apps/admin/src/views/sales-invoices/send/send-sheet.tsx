@@ -34,6 +34,7 @@ import { SheetBackButton, SheetLoading, SheetNotFound, useCloseSheet } from "#/l
 import { normalizePhoneInput } from "../editor/customer-card";
 import { useBlockerText, WithReason } from "../editor/editor-parts";
 import { formFromInvoice, sendBlocker, warningsByLine } from "../editor/sales-invoice-form";
+import { useWarmInvoicePdf } from "../export/use-warm-invoice-pdf";
 import { InvoiceGatewayWarning } from "../shared/gateway-warning";
 import { invoiceTitle } from "../shared/invoice-display";
 import { salesInvoicePdfSheet, salesInvoiceSendSheet } from "../shared/sheets-definition";
@@ -270,6 +271,7 @@ function SentPanel({
     const actionsT = useTranslations("SalesInvoices.actions");
     const close = useCloseSheet();
     const openPdf = salesInvoicePdfSheet.useOpen();
+    const warmPdf = useWarmInvoicePdf(invoice);
     const texted = "delivery_id" in sms;
     const settled = isSmsSettled(invoice.last_sms);
 
@@ -296,7 +298,14 @@ function SentPanel({
                         </p>
                     )}
                 </div>
-                <Button type="button" variant="outline" className="self-start" onClick={() => openPdf({ id: invoice.id })}>
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="self-start"
+                    onPointerEnter={warmPdf}
+                    onFocus={warmPdf}
+                    onClick={() => openPdf({ id: invoice.id })}
+                >
                     <FileDown aria-hidden="true" />
                     {actionsT("exportPdf")}
                 </Button>

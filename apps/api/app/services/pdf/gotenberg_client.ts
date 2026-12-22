@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { recordPdfRender } from "#services/metrics/domain_metrics";
 
 /**
@@ -16,6 +18,10 @@ export const MAX_WAITING_RENDERS = 6;
 export const PDF_BREAKER_THRESHOLD = 3;
 export const PDF_BREAKER_OPEN_MS = 60_000;
 export const PDF_DEFAULT_TIMEOUT_MS = 40_000;
+
+/** How long a finished PDF is reused, and how much of them a process holds. */
+export const PDF_REUSE_MS = 5 * 60_000;
+export const PDF_REUSE_MAX_BYTES = 24 * 1024 * 1024;
 
 /** A file the HTML refers to by its bare name (`<img src="qr.svg">`). */
 export interface PdfFile {
@@ -65,9 +71,13 @@ export interface GotenbergClientOptions {
     /** `GOTENBERG_URL`; `undefined` leaves the client unavailable. */
     url: string | undefined;
     timeoutMs?: number;
+    /** Reuse a finished PDF of the very same document for this long. Default: never. */
+    reuseMs?: number;
     fetch?: typeof fetch;
     now?: () => number;
 }
+
+const CONVERT_PATH = "/forms/chromium/convert/html";
 
 /** The page's own `@page` rule sets the paper, the margins and the page numbers. */
 const PAGE_FIELDS: Readonly<Record<string, string>> = {
@@ -99,6 +109,13 @@ function mergeData(files: readonly Buffer[]): FormData {
     return form;
 }
 
+/** Names a document by everything the service would read, so two equal ones print the same PDF. */
+function fingerprint(document: PdfDocument): string {
+    const hash = createHash("sha256").update(`${document.index.length}:`).update(document.index);
+    for (const { name, content } of document.files) hash.update(`|${name}:${content.length}:`).update(content);
+    return hash.digest("base64");
+}
+
 export class GotenbergClient implements PdfRenderer {
     readonly #url: string | undefined;
     readonly #timeoutMs: number;
@@ -108,10 +125,15 @@ export class GotenbergClient implements PdfRenderer {
     readonly #waiting: Array<() => void> = [];
     #failures = 0;
     #openUntil = 0;
+    readonly #reuseMs: number;
+    /** Renders under way and finished, oldest first. In this process's memory only, never written anywhere. */
+    readonly #made = new Map<string, { pdf: Promise<Buffer>; until: number; bytes: number }>();
+    #busyAt = Number.NEGATIVE_INFINITY;
 
     constructor(options: GotenbergClientOptions) {
         this.#url = options.url?.replace(/\/+$/, "") || undefined;
         this.#timeoutMs = options.timeoutMs ?? PDF_DEFAULT_TIMEOUT_MS;
+        this.#reuseMs = options.reuseMs ?? 0;
         this.#fetch = options.fetch ?? ((...args) => fetch(...args));
         this.#now = options.now ?? Date.now;
     }
@@ -121,7 +143,58 @@ export class GotenbergClient implements PdfRenderer {
     }
 
     render(document: PdfDocument, options: PdfRenderOptions): Promise<Buffer> {
-        return this.#recorded("/forms/chromium/convert/html", () => formData(document), options);
+        const make = () => this.#recorded(CONVERT_PATH, () => formData(document), options);
+        return this.#reuseMs > 0 ? this.#reused(fingerprint(document), make) : make();
+    }
+
+    /**
+     * Prints `document` for nobody, so the next person does not wait. An idle Chromium is swapped out
+     * by the host and its first render then takes about ten seconds instead of half of one. Does nothing
+     * when the service is down, busy, or printed within `idleMs`. A failure is only answered: it says
+     * nothing about a shop's document, so it never counts against the breaker or the metrics.
+     */
+    async warm(document: PdfDocument, idleMs: number): Promise<boolean> {
+        if (!this.available() || this.#running > 0 || this.#now() - this.#busyAt < idleMs) return false;
+        this.#running += 1;
+        try {
+            await this.#convert(CONVERT_PATH, formData(document), { traceId: "warm" }, AbortSignal.timeout(this.#timeoutMs));
+            return true;
+        } catch {
+            return false;
+        } finally {
+            this.#release();
+        }
+    }
+
+    /** The PDF of a document asked for a moment ago, or being made right now, instead of a second render. */
+    #reused(key: string, make: () => Promise<Buffer>): Promise<Buffer> {
+        const now = this.#now();
+        for (const [name, entry] of this.#made) if (entry.until <= now) this.#made.delete(name);
+        const known = this.#made.get(key);
+        if (known) return known.pdf;
+        const entry = { pdf: make(), until: Number.POSITIVE_INFINITY, bytes: 0 };
+        this.#made.set(key, entry);
+        entry.pdf.then(
+            (pdf) => {
+                entry.until = this.#now() + this.#reuseMs;
+                entry.bytes = pdf.length;
+                this.#trim();
+            },
+            () => this.#made.delete(key),
+        );
+        return entry.pdf;
+    }
+
+    /** Drops the oldest finished PDFs past the memory limit. */
+    #trim(): void {
+        let bytes = 0;
+        for (const entry of this.#made.values()) bytes += entry.bytes;
+        for (const [name, entry] of this.#made) {
+            if (bytes <= PDF_REUSE_MAX_BYTES) return;
+            if (entry.bytes === 0) continue;
+            bytes -= entry.bytes;
+            this.#made.delete(name);
+        }
     }
 
     merge(files: readonly Buffer[], options: PdfRenderOptions): Promise<Buffer> {
@@ -211,6 +284,7 @@ export class GotenbergClient implements PdfRenderer {
                 signal,
             });
             body = Buffer.from(await response.arrayBuffer());
+            this.#busyAt = this.#now();
         } catch (error) {
             if (signal.aborted) throw new PdfRenderError("timeout", `no answer in ${this.#timeoutMs} ms`, { cause: error });
             throw new PdfRenderError("error", error instanceof Error ? error.message : String(error), { cause: error });

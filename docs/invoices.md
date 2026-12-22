@@ -791,6 +791,7 @@ What follows is the content every layout carries; §8.7 is how the two layouts l
 
 - PDFs are not stored. Each request renders: admin `GET /:id/pdf` and public `GET /pdf` build the view, render through Gotenberg, and stream the body (`Content-Type: application/pdf`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`).
 - Load is bounded by the client's semaphore and breaker (§8.6) and the per-IP and per-shop PDF limits (§5.2). A typical render is about a second.
+- The client reuses a PDF it made in the last five minutes when the HTML and every file are byte-for-byte the same, and two requests for the same document share one render. It lives in the API process's memory only (at most 24 MB), keyed by a hash of the whole document, so an edit or another shop's document can never match.
 - A stored cache (object storage keyed by a content hash, a lock, a prune job) is a later item, added only if `raayti_pdf_render_total` shows it is needed.
 
 ### 8.4 QR code
@@ -832,6 +833,7 @@ The QR encodes the full link. It is printed on the PDF only, never on the web pa
 ### 8.6 Failure modes
 
 - **Client (`#services/pdf/gotenberg_client`):** native `fetch` with `AbortSignal.timeout`, a `Gotenberg-Trace: <request id>` header, at most 2 concurrent renders per API process (semaphore), and a breaker (3 failures → open 60 s). A waiting request holds its tenant transaction, so at most 6 wait for a slot, the next is refused at once, and one timeout covers the wait and the render. A full queue and a document the service refuses never open the breaker. Metric `raayti_pdf_render_total{result}` and a duration histogram.
+- **Kept warm (`start/pdf_warm.ts`):** on staging the first render after a quiet spell took 9–10 s and the next ones 0.6 s, because the host swaps an idle Chromium out. The API prints a tiny page (both fonts, a table, an SVG) five seconds after boot and every two minutes while nobody else prints. It never waits in the queue, never counts against a shop's budget, the breaker or the metrics.
 - **Unset, open or timing out** → 503 `E_PDF_UNAVAILABLE`:
   - the admin shows a toast «ساخت PDF فعلاً ممکن نیست؛ چند دقیقه دیگر دوباره امتحان کنید»
   - the public page hides the PDF button (`pdf_available = false` while the breaker is open or `GOTENBERG_URL` is unset)
@@ -856,6 +858,8 @@ The QR encodes the full link. It is printed on the PDF only, never on the web pa
   - **Footer:** «دانلود PDF» (primary), «چاپ» (the browser's own viewer in a hidden frame; hidden where it has none, as on most phones) and «باز کردن در زبانهٔ تازه».
   - **The viewer cannot start:** a button opens the file instead.
   - **Default:** settings → «فاکتور» → «قالب PDF» sets it.
+
+**While the file is made** (`pdf-export/pdf-making.tsx`): the chosen layout is written on a blank page, line by line, under a card that says the PDF is being made; the card's second line changes after 3.5 s and 10 s. It stays until the first page is drawn, then fades. Pointing at the row or button that opens the sheet starts the render (`warm-pdf.ts`), and pointing at another layout starts that one, so part of the wait is over by the click.
 
 ### 8.8 Order PDFs: invoice and packing slip
 

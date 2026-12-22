@@ -30,6 +30,10 @@ export function PdfViewer(props: PdfViewerProps) {
             current = false;
         };
     }, []);
+    const { onDrawn } = props;
+    useEffect(() => {
+        if (Pages === "failed") onDrawn?.();
+    }, [Pages, onDrawn]);
     if (Pages === null) return props.placeholder;
     if (Pages === "failed") return props.fallback;
     return <Pages {...props} />;

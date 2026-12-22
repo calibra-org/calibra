@@ -77,7 +77,7 @@ function OrdersExport({ params, shopDefault, order }: OrdersExportProps) {
                     </p>
                 ) : null
             }
-            url={orderPdfUrl(params.ids, layout, shop)}
+            urlFor={(value) => orderPdfUrl(params.ids, value, shop)}
             revision={order?.updatedAt ?? ""}
             filename={`${name}${layout === "official" ? "-official" : ""}.pdf`}
             testId="order-pdf"

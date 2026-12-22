@@ -142,4 +142,56 @@ test.group("Gotenberg client", () => {
         for (const answer of pending) answer(pdf());
         assert.deepEqual(await Promise.all(running), ["ok", "ok"]);
     });
+
+    test("the same document is printed once while it is fresh, a changed one again", async ({ assert }) => {
+        let now = 0;
+        let calls = 0;
+        const client = new GotenbergClient({
+            url: "http://gotenberg:3000",
+            reuseMs: 1_000,
+            now: () => now,
+            fetch: async () => {
+                calls += 1;
+                return pdf();
+            },
+        });
+        await Promise.all([client.render(DOCUMENT, TRACE), client.render(DOCUMENT, TRACE)]);
+        await client.render(DOCUMENT, TRACE);
+        assert.equal(calls, 1);
+        await client.render({ ...DOCUMENT, files: [{ ...DOCUMENT.files[0]!, content: "<svg id='2'/>" }] }, TRACE);
+        assert.equal(calls, 2);
+        now = 1_000;
+        await client.render(DOCUMENT, TRACE);
+        assert.equal(calls, 3);
+    });
+
+    test("a failed render is never reused", async ({ assert }) => {
+        let up = false;
+        const client = new GotenbergClient({
+            url: "http://gotenberg:3000",
+            reuseMs: 1_000,
+            fetch: async () => (up ? pdf() : new Response("down", { status: 503 })),
+        });
+        assert.equal(await failure(client.render(DOCUMENT, TRACE)), "error");
+        up = true;
+        assert.equal(await failure(client.render(DOCUMENT, TRACE)), "ok");
+    });
+
+    test("warming prints only when idle, and its failures never open the breaker", async ({ assert }) => {
+        let now = 0;
+        let up = true;
+        const client = new GotenbergClient({
+            url: "http://gotenberg:3000",
+            now: () => now,
+            fetch: async () => (up ? pdf() : new Response("down", { status: 503 })),
+        });
+        assert.isTrue(await client.warm(DOCUMENT, 60_000));
+        assert.isFalse(await client.warm(DOCUMENT, 60_000), "printed a moment ago");
+        up = false;
+        for (let i = 0; i <= PDF_BREAKER_THRESHOLD; i += 1) {
+            now += 60_000;
+            assert.isFalse(await client.warm(DOCUMENT, 60_000));
+        }
+        assert.isTrue(client.available());
+    });
 });

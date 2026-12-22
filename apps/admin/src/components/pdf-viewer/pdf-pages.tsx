@@ -48,12 +48,14 @@ export interface PdfViewerProps {
     placeholder: ReactNode;
     /** Shown when the file cannot be drawn here. */
     fallback: ReactNode;
+    /** The first page is on screen, or the fallback is. Pass a stable function. */
+    onDrawn?: () => void;
 }
 
 type Opened = { url: string; pdf: OpenedPdf | null };
 
 /** The PDF viewer: every page on canvas, zoomed and panned in place. Load it through `PdfViewer` (`./index`). */
-export function PdfPages({ url, title, placeholder, fallback }: PdfViewerProps) {
+export function PdfPages({ url, title, placeholder, fallback, onDrawn }: PdfViewerProps) {
     const [result, setResult] = useState<Opened | null>(null);
     useEffect(() => {
         let current = true;
@@ -68,9 +70,14 @@ export function PdfPages({ url, title, placeholder, fallback }: PdfViewerProps) 
         };
     }, [url]);
 
+    const unreadable = result !== null && result.url === url && result.pdf === null;
+    useEffect(() => {
+        if (unreadable) onDrawn?.();
+    }, [unreadable, onDrawn]);
+
     if (result === null || result.url !== url) return placeholder;
     if (result.pdf === null) return fallback;
-    return <PdfStage key={url} pdf={result.pdf} title={title} />;
+    return <PdfStage key={url} pdf={result.pdf} title={title} onDrawn={onDrawn} />;
 }
 
 /** The point to hold still through a zoom: a page, and where on it, under a point of the screen. */
@@ -81,7 +88,7 @@ interface Anchor {
     at: Point;
 }
 
-function PdfStage({ pdf, title }: { pdf: OpenedPdf; title: string }) {
+function PdfStage({ pdf, title, onDrawn }: { pdf: OpenedPdf; title: string; onDrawn: (() => void) | undefined }) {
     const t = useTranslations("PdfExport.viewer");
     const locale = useLocale() as Locale;
     const root = useRef<HTMLDivElement>(null);
@@ -256,6 +263,7 @@ function PdfStage({ pdf, title }: { pdf: OpenedPdf; title: string }) {
                                   width={size.width * scale}
                                   height={size.height * scale}
                                   scale={scale}
+                                  onDrawn={index === 0 ? onDrawn : undefined}
                               />
                           ))}
                 </div>
@@ -352,12 +360,14 @@ function PdfPage({
     width,
     height,
     scale,
+    onDrawn,
 }: {
     document: PDFDocumentProxy;
     number: number;
     width: number;
     height: number;
     scale: number;
+    onDrawn: (() => void) | undefined;
 }) {
     const host = useRef<HTMLDivElement>(null);
     const [near, setNear] = useState(false);
@@ -393,15 +403,23 @@ function PdfPage({
             const task = page.render({ canvas, viewport });
             stop = () => task.cancel();
             await task.promise;
-            if (!cancelled) node.replaceChildren(canvas);
+            if (cancelled) return;
+            node.replaceChildren(canvas);
+            onDrawn?.();
         };
-        const timer = setTimeout(() => void draw().catch(() => undefined), node.childElementCount === 0 ? 0 : REDRAW_MS);
+        const timer = setTimeout(
+            () =>
+                void draw().catch(() => {
+                    if (!cancelled) onDrawn?.();
+                }),
+            node.childElementCount === 0 ? 0 : REDRAW_MS,
+        );
         return () => {
             cancelled = true;
             clearTimeout(timer);
             stop();
         };
-    }, [document, number, width, height, scale, near]);
+    }, [document, number, width, height, scale, near, onDrawn]);
 
     return (
         <div
