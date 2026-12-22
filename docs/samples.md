@@ -1,0 +1,65 @@
+# Sample data for new shops
+
+A new shop can open with sample products, orders and customers of its kind, so its storefront and its dashboard are not
+empty on the first day. The person asks for them while creating the shop and can remove them at any time. Nothing about a
+sample may cost the shop a real sale, reach a real person or count as the shop's own activity.
+
+## Creating
+
+Both creation routes (`POST /api/v1/signup`, `POST /api/v1/staff/shops`) take two optional fields:
+
+- `shop_kind`: one of `SHOP_KINDS` (`#services/samples/sample_kinds`). Kept in `tenants.attributes.signup.shop_kind` even
+  when samples are declined. Skipped is `null`, and `null` seeds the `other` pack.
+- `with_samples`: default `false`.
+
+The service puts `sampleStamp(choice)` into the attributes inside its own transaction (`attributes.samples = { kind, version,
+state: "pending", at }`) and calls `SampleDataService.ensure(tenantId)` after the commit, also on a signup replay. `ensure`
+never throws and answers `ready`, `pending` or `none` within 4 seconds, which the response returns as `samples`.
+
+Seeding takes one lock per shop, uploads the photos in parallel (outside any transaction), then writes every row, the
+markers and the `ready` state in one transaction. If it fails or runs out of time, `SeedSamplesJob` finishes it; when the
+job gives up the state is `failed`. A `pending` older than a minute is queued again when somebody reads the status.
+
+The packs are `apps/api/resources/samples/` (`packs.json`, `photos.json`, `photos/`): eight kinds, two categories and eight
+products each. Rebuild them with `apps/api/scripts/build-sample-packs.mjs`.
+
+## What marks a sample
+
+`sample_records` (row level security, one row per seeded product, category, customer, order and media row) is the only
+marker. Products, categories and customers also store a fingerprint of what was seeded.
+
+- **An edit makes it the shop's own.** Every admin write on those three calls `SampleDataService.adoptEdited(kind, ids)` after
+  its rows are saved; when the fingerprint no longer matches, the marker goes. Saving without a change keeps it. **A new
+  admin write path on products, categories or customers must make the same call.** Removal compares again, so a forgotten
+  call never deletes an edited item, it only keeps the badge too long.
+- A write that touches products without editing them (deleting their category) runs inside `keepingUntouched`.
+- `loadSampleFlags(kind, rows)` before transforming gives resources their `is_sample`. Orders need no lookup: theirs is
+  `created_via = 'sample'`.
+
+## Rules
+
+- **Sample customers have no phone and no email.** A shopper who signs in adopts a guest customer by phone.
+- **Sample orders** take the numbers 1 to 7 without touching the counter, so the first real order is still 1000. They are
+  inserted as rows: no event, message, notification or audit entry. They are read-only: `sampleOrderGuard` on the admin
+  order, note and refund route groups answers 409 `E_SAMPLE_ORDER`, and the order state machine refuses them too.
+- **A sample product cannot be ordered**: placing the order answers 422 `E_SAMPLE_PRODUCT`. The product page, the cart and the
+  checkout work up to there. `is_sample` on the storefront product is the signal to keep the page out of search engines.
+- **The first real order retires the sample orders and customers** (`RetireSampleOrdersJob`, after the commit). Real means a
+  shopper placed it and it is paid or to be paid by hand. Sample products stay until the merchant removes them.
+- **Samples show in the shop's own dashboard and lists, and count nowhere else**: platform usage, fleet metrics, health,
+  the signup funnel, the shop switcher and recommendations leave them out. A new query of that sort adds
+  `notSampleOrderSql(alias)` or `notSampleRecordSql(kind, alias)`.
+
+## The starter home
+
+The template's default home shows eight products in six rails. While sample products are in and nothing was published,
+`unpublishedDesign` (`#services/composer/unpublished_design`) serves a short home instead: hero, a banner per category, the
+catalogue, recently viewed. It is computed and has no version (`GET /storefront/design` answers `version: null`), so it does
+not count as a design the merchant made, and it goes with the last sample product. The editor's first draft starts from it.
+
+## Removing
+
+`GET /api/v1/admin/samples` answers the state and what is left; `DELETE` removes it (capability `settings.manage`, dashboard
+only for AI apps). Everything still marked is deleted for good, with stock movements, cart lines, media rows and files. An
+item stays, and is the shop's own from then on, when it was edited, when a real order or a sales invoice names the product,
+or when the category still holds something. The photo files go after the commit. Repeating it is harmless.

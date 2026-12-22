@@ -569,6 +569,16 @@ Ships **closed**: `SIGNUP_MODE` unset is `closed`, so nothing a visitor does can
 - **Owner phone sign-in** (E7) is gone with the cutover: staff sign in through their account (P2-auth), and `audience: "admin"` on the shopper OTP routes is a 422. A staff member's phone at a storefront is a separate shopper identity. Migration `1750044000000` normalised the old owner phones before the conversion moved them onto accounts.
 - **Provisioning errors** shown to a person go through `localizedProvisioningMessage` (`#exceptions/provisioning_errors`), which reads `messages.errors.platform.<code>` in the request locale; the classes' English messages are for logs.
 
+## Sample data of a new shop
+
+A shop created with `with_samples` opens with eight products, seven orders and four customers of its kind (reference [`docs/samples.md`](../../docs/samples.md)). Code in `#services/samples/*`, jobs `seed_samples_job` / `retire_sample_orders_job`, migration `1750051000000`, packs in `resources/samples/`. What other code must respect:
+
+- **Marker**: `sample_records` (plus `orders.created_via = 'sample'`). A write on products, categories or customers from the admin ends with `SampleDataService.adoptEdited(kind, ids)`, which drops the marker when the row really changed; a write that only touches products as a side effect runs in `keepingUntouched`.
+- **Resources**: call `loadSampleFlags(kind, rows)` before transforming a product, category or customer, or `is_sample` reads `false`.
+- **Orders**: a sample order is read-only. New admin routes under `/orders/:id` go in a group with `middleware.sampleOrderGuard()` (`tests/functional/samples/sample_orders.spec.ts` walks the router and fails otherwise).
+- **Metrics**: anything that counts orders, products, customers or media outside the shop's own dashboard (platform, health, funnel, switcher, recommendations) adds `notSampleOrderSql()` / `notSampleRecordSql()`.
+- **Home**: `unpublishedDesign` is the only answer to "what does a shop without a published design show"; do not call `defaultDesign` in the API directly.
+
 ## Audience analytics (first-party visits)
 
 Analytics → Audience in the admin (`/api/v1/admin/reports/audience`, `…/audience/sources`, `…/audience/pages`, `…/audience/vitals`) answers "who visits the shop": visitors, visits, device / OS / browser / screen / language, guest vs member, new vs returning, traffic source, landing pages and conversion per slice, and how fast the shop is for real visitors (Web Vitals). Collection is first-party end to end — no third-party script, tracker or service ever sees a visit.
