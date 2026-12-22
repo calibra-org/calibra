@@ -1,8 +1,8 @@
 /**
  * The in-place writer's own stylesheet, injected by the writer host (so it exists only in the
  * editor's canvas frame). The shop's Tailwind build never scans the editor's folders, so the
- * writer's chrome is styled here, from the shop's theme tokens (with fallbacks for tokens a shop's
- * build did not emit). The text itself carries the template's own classes and needs nothing here:
+ * writer's chrome is styled here. The chrome is the editor's, so it redeclares the colour tokens with
+ * the dashboard's values (`../../tokens.css`; `tokens-sync.test.ts` keeps them equal). The text itself carries the template's own classes and needs nothing here:
  * writing looks exactly like the published page, with no box, tint or ring around it. The caret is
  * the affordance; the chrome is small, quiet and appears only where it is needed.
  */
@@ -39,6 +39,15 @@ export const WRITER_CSS = `
 .cmp-rw-note[data-tone="warning"] { color: var(--color-warning-ink, var(--color-muted-foreground)); }
 .cmp-rw-note[data-tone="danger"] { color: var(--color-danger-ink, var(--color-danger)); }
 
+[data-cmp-rich-chrome] {
+    --color-surface: hsl(0 0% 100%);
+    --color-muted: hsl(240 14% 96%);
+    --color-border: hsl(240 6.4% 90.8%);
+    --color-foreground: hsl(240 7% 16%);
+    --color-muted-foreground: hsl(240 4.4% 31.2%);
+    --color-accent: hsl(254.4 71% 60.8%);
+    --color-accent-ink: hsl(255 48.4% 48.6%);
+}
 [data-cmp-rich-chrome] { font-family: var(--font-sans); font-size: 13px; line-height: 1.4; color: var(--color-foreground); }
 .cmp-rw-bar, .cmp-rw-menu {
     position: fixed;

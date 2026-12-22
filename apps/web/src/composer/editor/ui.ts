@@ -1,7 +1,6 @@
 /**
- * The storefront-side primitives the editor builds with (Base UI underneath, bazaar tokens). The
- * editor imports UI only from here, so the editor's look can diverge from the shop later in one
- * place.
+ * The storefront-side primitives the editor builds with (Base UI underneath). The editor imports
+ * UI only from here; its look is the dashboard's, through the token values in `tokens.css`.
  */
 export { Button, IconButton } from "#/templates/bazaar/ui/button";
 export { Checkbox, Switch, RadioGroup } from "#/templates/bazaar/ui/controls";

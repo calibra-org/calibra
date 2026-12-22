@@ -1,10 +1,11 @@
 /*
  * The Composer editor's stylesheet (imported only by `app/%5F%5Feditor/layout.tsx`). The editor is a
- * storefront-side surface built on the bazaar's primitives and tokens, so it reuses the bazaar
- * stylesheet and additionally scans the editor's own folder. Motion reuses the `--motion-*` tokens;
+ * storefront-side surface built on the bazaar's primitives, so it reuses the bazaar stylesheet and
+ * additionally scans the editor's own folder; its colours are the dashboard's (`tokens.css`). Motion reuses the `--motion-*` tokens;
  * reduced motion turns every editor animation into a short fade.
  */
 @import "../../templates/bazaar/styles.css";
+@import "./tokens.css";
 @source ".";
 
 /* The canvas stage settles in when the preview device changes (no width tween: the frame would reflow every step). */
