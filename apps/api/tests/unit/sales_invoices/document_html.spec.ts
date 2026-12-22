@@ -122,6 +122,16 @@ test.group("sales invoice document HTML: modern", () => {
         assert.include(html, "A4;");
     });
 
+    test("rows carry their product photo; a row without one keeps the indent, and no photos means no column", ({ assert }) => {
+        const view = documentView({ lines: [documentLine({ kind: "product" }), documentLine()] });
+        const assets = documentAssets({ lineImages: ["line-1.webp", null] });
+        const html = page(view, assets);
+        assert.include(html, `<span class="photo"><img class="thumb" src="line-1.webp" alt=""></span>`);
+        assert.include(html, `<span class="photo"></span>`);
+        assert.notInclude(page(view), `class="photo"`);
+        assert.notInclude(page(view, assets, "official"), "line-1.webp");
+    });
+
     test("legal fields print only when filled, a company with its own", ({ assert }) => {
         const view = documentView();
         const person = page(documentView({ buyer: { ...view.buyer, national_code: null } }));

@@ -1,6 +1,6 @@
 import router from "@adonisjs/core/services/router";
 
-import { adminWriteLimiter, salesInvoicePdfIpLimiter } from "#start/limiter";
+import { adminWriteLimiter, salesInvoicePdfDashboardLimiter } from "#start/limiter";
 import { staffGate } from "#start/staff_routes";
 
 const SalesInvoicesController = () => import("#controllers/admin/sales_invoices_controller");
@@ -85,7 +85,7 @@ router
             .get("/sales-invoices/:id/pdf", [SalesInvoicesController, "pdf"])
             .as("admin.sales_invoices.pdf")
             .where("id", ID)
-            .use(salesInvoicePdfIpLimiter);
+            .use(salesInvoicePdfDashboardLimiter);
         router.get("/settings/sales-invoices", [SalesInvoiceSettingsController, "show"]).as("admin.settings.sales_invoices.show");
     })
     .prefix("/api/v1/admin")

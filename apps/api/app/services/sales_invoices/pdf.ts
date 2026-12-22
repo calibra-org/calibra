@@ -25,6 +25,7 @@ import {
 import { displayState } from "#services/sales_invoices/invoice_rules";
 import { salesInvoiceLines } from "#services/sales_invoices/invoice_service";
 import { readSalesInvoiceSettings } from "#services/sales_invoices/invoice_settings";
+import { lineImageUrls } from "#services/sales_invoices/line_images";
 import { revealLinkToken, salesInvoiceLinkUrl } from "#services/sales_invoices/links";
 import { paymentStates } from "#services/sales_invoices/payment_state";
 import { consumePdfBudget, type PdfAudience } from "#services/sales_invoices/pdf_limits";
@@ -98,6 +99,21 @@ async function mediaUrl(id: number | null): Promise<string | null> {
     return id === null ? null : ((await Media.find(id))?.url ?? null);
 }
 
+/**
+ * The rows' photos as files, one per distinct photo, and the file each row shows. A photo that is gone
+ * or slow is left out like any other image.
+ */
+async function lineImageFiles(lines: ContentSnapshot["lines"]): Promise<{ files: PdfFile[]; names: (string | null)[] }> {
+    const urls = await lineImageUrls(lines);
+    const distinct = [...new Set(urls.filter((url): url is string => url !== null))];
+    const files = await Promise.all(distinct.map((url, index) => imageFile(`line-${index + 1}`, url)));
+    const nameOf = new Map(distinct.map((url, index) => [url, files[index]?.name ?? null]));
+    return {
+        files: files.filter((file): file is PdfFile => file !== null),
+        names: urls.map((url) => (url === null ? null : (nameOf.get(url) ?? null))),
+    };
+}
+
 /** The content to print: the stored document, or the snapshot of an earlier version. */
 async function printedContent(invoice: SalesInvoice, version: number | undefined) {
     const id = Number(invoice.id);
@@ -147,16 +163,22 @@ export async function salesInvoicePdf(
     const branding = await loadTenantBranding(shop.name);
     const token = invoice.status === "draft" || superseded ? null : revealLinkToken(invoice.tokenCiphertext);
     const [stampUrl, signatureUrl] = [await mediaUrl(seller.stamp_media_id), await mediaUrl(seller.signature_media_id)];
-    const [logo, stamp, signature, [regular, bold]] = await Promise.all([
+    const [logo, stamp, signature, [regular, bold], photos] = await Promise.all([
         imageFile("logo", seller.show_logo ? branding.logoUrl : null),
         imageFile("stamp", stampUrl),
         imageFile("signature", signatureUrl),
         loadFonts(),
+        template === "modern" ? lineImageFiles(snapshot.lines) : { files: [], names: [] },
     ]);
     const origin = await storefrontUrlFor(shop);
     const qr: PdfFile | null =
         token === null ? null : { name: "qr.svg", content: qrSvg(salesInvoiceLinkUrl(origin, token)), mime: "image/svg+xml" };
-    const files: PdfFile[] = [regular!, bold!, ...[logo, stamp, signature, qr].filter((file): file is PdfFile => file !== null)];
+    const files: PdfFile[] = [
+        regular!,
+        bold!,
+        ...[logo, stamp, signature, qr].filter((file): file is PdfFile => file !== null),
+        ...photos.files,
+    ];
 
     const view = salesInvoiceDocumentView({
         invoice,
@@ -174,6 +196,7 @@ export async function salesInvoicePdf(
             stamp: stamp?.name ?? null,
             signature: signature?.name ?? null,
             qr: qr?.name ?? null,
+            lineImages: photos.names,
             fontRegular: regular!.name,
             fontBold: bold!.name,
             brand: {

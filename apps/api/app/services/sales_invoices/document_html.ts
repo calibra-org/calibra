@@ -33,6 +33,8 @@ export interface SalesInvoiceDocumentAssets {
     signature: string | null;
     /** The QR code of the link; a draft has no link. */
     qr: string | null;
+    /** The product photo of each row, by position; `null` for a row without one. Only «مدرن» prints them. */
+    lineImages: readonly (string | null)[];
     /** The body's font files. */
     fontRegular: string;
     fontBold: string;

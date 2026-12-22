@@ -95,7 +95,14 @@ function buyerCard(view: SalesInvoiceDocumentView): string {
     return rows === "" ? `<p class="empty">—</p>` : rows;
 }
 
-function lineRow(item: DocumentLine, index: number, view: SalesInvoiceDocumentView): string {
+/** `photos`: some row has one, so a row without keeps the same indent and the names stay in one line. */
+function lineRow(
+    item: DocumentLine,
+    index: number,
+    view: SalesInvoiceDocumentView,
+    photo: string | null,
+    photos: boolean,
+): string {
     const amount = (rial: number) => money(rial, view.currencyDisplay);
     const terms = termsText(item);
     const details = [terms ? text(terms) : "", item.sku ? `کد ${code(item.sku)}` : ""].filter(Boolean).join(" · ");
@@ -104,7 +111,7 @@ function lineRow(item: DocumentLine, index: number, view: SalesInvoiceDocumentVi
         view.taxEnabled && item.tax_rate_bp > 0 ? `<span class="rate">٪${percent.format(item.tax_rate_bp / 100)}</span>` : "";
     return `<tr>
 <td class="idx">${number.format(index + 1)}</td>
-<td class="desc"><span class="name">${text(item.name)}</span>${details ? `<span class="sub">${details}</span>` : ""}${item.note ? `<span class="sub note">${escapeHtml(item.note)}</span>` : ""}</td>
+<td class="desc"><div class="item">${photos ? `<span class="photo">${image(photo, "thumb")}</span>` : ""}<div class="about"><span class="name">${text(item.name)}</span>${details ? `<span class="sub">${details}</span>` : ""}${item.note ? `<span class="sub note">${escapeHtml(item.note)}</span>` : ""}</div></div></td>
 <td class="qty">${formatQuantity(item.quantity_milli, "fa-IR")}${item.unit ? `<span class="unit">${text(item.unit)}</span>` : ""}</td>
 <td class="n">${amount(item.unit_price)}</td>
 <td class="n muted">${discount === 0 ? "—" : `${amount(discount)}−`}</td>
@@ -175,6 +182,11 @@ td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top
 tbody tr:nth-child(even) td { background: #fafafa; }
 .idx { color: var(--muted); text-align: center; }
 th.idx { color: var(--text); }
+tbody tr { break-inside: avoid; }
+.item { display: flex; gap: 8px; align-items: flex-start; }
+.photo { flex: none; width: 36px; height: 36px; }
+.thumb { display: block; width: 36px; height: 36px; object-fit: contain; background: #ffffff; border: 1px solid var(--line); border-radius: 6px; padding: 1px; }
+.about { min-width: 0; flex: 1; }
 .desc .name { display: block; font-weight: 700; }
 .sub { display: block; color: var(--muted); font-size: 8.5px; }
 .note { white-space: pre-line; }
@@ -237,6 +249,7 @@ export function renderModernInvoice(view: SalesInvoiceDocumentView, assets: Sale
         ),
     ].join("");
     const website = assets.brand.website;
+    const photos = assets.lineImages.some((name) => name !== null);
 
     return `<!doctype html>
 <html lang="fa" dir="rtl">
@@ -260,7 +273,7 @@ ${paidStamp(view)}
 <colgroup><col style="width:5%"><col style="width:${view.taxEnabled ? 37 : 46}%"><col style="width:10%"><col style="width:13%"><col style="width:11%">${view.taxEnabled ? `<col style="width:10%">` : ""}<col style="width:14%"></colgroup>
 <thead><tr><th class="idx">#</th><th>شرح کالا / خدمت</th><th class="qty">تعداد</th><th class="n">قیمت واحد</th><th class="n">تخفیف</th>${view.taxEnabled ? `<th class="n">مالیات</th>` : ""}<th class="n">جمع (${currency})</th></tr></thead>
 <tbody>
-${view.lines.map((item, position) => lineRow(item, position, view)).join("\n")}
+${view.lines.map((item, position) => lineRow(item, position, view, assets.lineImages[position] ?? null, photos)).join("\n")}
 </tbody>
 </table>
 <div class="summary">

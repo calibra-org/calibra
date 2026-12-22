@@ -95,6 +95,7 @@ export function documentAssets(overrides: Partial<SalesInvoiceDocumentAssets> = 
         stamp: null,
         signature: null,
         qr: "qr.svg",
+        lineImages: [],
         fontRegular: "vazirmatn-regular.ttf",
         fontBold: "vazirmatn-bold.ttf",
         brand: {

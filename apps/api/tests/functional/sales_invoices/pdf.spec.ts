@@ -5,6 +5,7 @@ import type { ApiResponse } from "@japa/api-client";
 import { test } from "@japa/runner";
 
 import Media from "#models/media";
+import ProductImage from "#models/product_image";
 import { MEDIA_DISK, publicUrlForKey } from "#services/media_storage";
 import { type PdfDocument, PdfRenderError, type PdfRenderer } from "#services/pdf/gotenberg_client";
 import { setPdfRenderer } from "#services/pdf/renderer";
@@ -238,6 +239,29 @@ test.group("Sales invoice PDF", (group) => {
         const { token } = await offer(client);
         for (let i = 0; i < 10; i += 1) (await client.get(publicPath(token, "pdf"))).assertStatus(200);
         (await client.get(publicPath(token, "pdf"))).assertStatus(429);
+    });
+
+    test("«مدرن» embeds each product's photo once; «رسمی» and custom rows have none", async ({ client, assert }) => {
+        const { doc, owner, productId } = await offer(client);
+        const key = "tenants/1/media/line-test.webp";
+        await drive.use(MEDIA_DISK).put(key, "webp-bytes");
+        const photo = await Media.create({ filename: key, url: publicUrlForKey(key), kind: "image", mime: "image/webp" });
+        await ProductImage.create({ productId, mediaId: Number(photo.id), position: 0 });
+
+        (await client.get(pdfPath(doc.id, "?template=modern")).loginAs(owner)).assertStatus(200);
+        assert.deepEqual(renderer.files, [...FONTS, "qr.svg", "line-1.webp"]);
+        assert.lengthOf(renderer.html.match(/src="line-1\.webp"/g) ?? [], 1);
+
+        (await client.get(pdfPath(doc.id, "?template=official")).loginAs(owner)).assertStatus(200);
+        assert.deepEqual(renderer.files, [...FONTS, "qr.svg"]);
+
+        await ProductImage.query().where("media_id", Number(photo.id)).delete();
+        await db.from("media").where("id", Number(photo.id)).delete();
+    });
+
+    test("the dashboard has a wider allowance than the link, for its previews", async ({ client }) => {
+        const { doc, owner } = await offer(client);
+        for (let i = 0; i < 12; i += 1) (await client.get(pdfPath(doc.id)).loginAs(owner)).assertStatus(200);
     });
 
     test("unknown links and outages never use up the shop's budget", async ({ client, assert }) => {

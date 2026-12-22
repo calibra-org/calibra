@@ -13,13 +13,17 @@ export type PdfAudience = "dashboard" | "link";
  */
 export const salesInvoicePdfLimit = { requests: 120, duration: "1 hour" };
 
+/** The dashboard previews every layout it exports (§8.7), so a working member renders far more than a customer. */
+export const salesInvoicePdfDashboardLimit = { requests: 400, duration: "1 hour" };
+
 /**
  * Takes one render from the shop's hourly budget; 429 when it is used up. Call it only when a render
  * follows: an unknown link or an outage renders nothing, so it must not cost the shop anything.
  */
 export async function consumePdfBudget(audience: PdfAudience): Promise<void> {
+    const limit = audience === "dashboard" ? salesInvoicePdfDashboardLimit : salesInvoicePdfLimit;
     try {
-        await limiter.use(salesInvoicePdfLimit).consume(`sales_invoice_pdf:${audience}:tenant:${String(currentTenantId())}`);
+        await limiter.use(limit).consume(`sales_invoice_pdf:${audience}:tenant:${String(currentTenantId())}`);
     } catch (error) {
         if (error instanceof limiterErrors.E_TOO_MANY_REQUESTS) recordRateLimitThrottled("sales_invoice_pdf");
         throw error;
