@@ -32,7 +32,7 @@ const SMALL_SIZES = [48, 32, 16] as const;
 const DONTS: { key: "stretch" | "recolour" | "contrast" | "rotate"; file: string; dark?: boolean; style?: CSSProperties }[] = [
     { key: "stretch", file: "raayti-logo", style: { transform: "scale(1, 2.1)" } },
     { key: "recolour", file: "raayti-logo", style: { filter: "hue-rotate(120deg)" } },
-    { key: "contrast", file: "raayti-logo-black", dark: true },
+    { key: "contrast", file: "raayti-logo", dark: true },
     { key: "rotate", file: "raayti-logo", style: { transform: "rotate(-14deg)" } },
 ];
 
