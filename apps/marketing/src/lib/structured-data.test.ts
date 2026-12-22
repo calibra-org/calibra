@@ -16,6 +16,6 @@ describe("the site's JSON-LD (PLAN P6.3)", () => {
     it("states no price or rating the site cannot back, and the brand's own icon as the logo", () => {
         const text = JSON.stringify(graph);
         expect(text).not.toMatch(/"offers"|"Offer"|"price|aggregateRating|SearchAction/);
-        expect(node("Organization")).toHaveProperty("logo", `${node("Organization").url}brand/icon-512-maskable.png`);
+        expect(node("Organization")).toHaveProperty("logo", `${node("Organization")?.url}brand/icon-512-maskable.png`);
     });
 });
