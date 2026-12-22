@@ -6,6 +6,7 @@ import StorefrontDesign from "#models/storefront_design";
 import StorefrontDesignVersion from "#models/storefront_design_version";
 import { CacheKeys, CacheTags } from "#services/cache_keys";
 import { type ResolvedRefs, refIds, resolveRefs } from "#services/composer/ref_resolver";
+import { unpublishedDesign } from "#services/composer/unpublished_design";
 import { currentTenantId } from "#services/tenant_context";
 
 /**
@@ -16,31 +17,38 @@ import { currentTenantId } from "#services/tenant_context";
  * per request after the cache read, so a cached payload never shows a slide past its window.
  */
 export interface PublishedDesignPayload {
-    version: { id: number; number: number; published_at: string };
+    /** `null` for the starter home of a shop with sample products, which nobody published. */
+    version: { id: number; number: number; published_at: string } | null;
     document: DesignDocument;
     refs: ResolvedRefs;
 }
 
+/** The published version, or `null` when the shop never published this template. */
+async function publishedVersionOf(template: string): Promise<StorefrontDesignVersion | null> {
+    const tenantId = String(currentTenantId());
+    const design = await StorefrontDesign.query().where("template_key", template).where("tenant_id", tenantId).first();
+    if (!design || design.publishedVersionId === null) return null;
+    return StorefrontDesignVersion.query().where("id", String(design.publishedVersionId)).where("tenant_id", tenantId).first();
+}
+
+/**
+ * Without a published version the answer is `null` (the storefront has the template's defaults in
+ * code), except while the sample products are in: then it is the starter home, with no version.
+ */
 async function loadUncached(
     template: string,
     manifest: TemplateManifest,
     locale: string,
 ): Promise<PublishedDesignPayload | null> {
-    const tenantId = String(currentTenantId());
-    const design = await StorefrontDesign.query().where("template_key", template).where("tenant_id", tenantId).first();
-    if (!design || design.publishedVersionId === null) return null;
-    const version = await StorefrontDesignVersion.query()
-        .where("id", String(design.publishedVersionId))
-        .where("tenant_id", tenantId)
-        .first();
-    if (!version) return null;
-    const document = normalizeDesign(version.document, manifest);
+    const version = await publishedVersionOf(template);
+    const starter = version === null ? await unpublishedDesign(manifest, "") : null;
+    if (starter && !starter.isStarter) return null;
+    const document = version ? normalizeDesign(version.document, manifest) : starter!.document;
     const { refs } = validateDocument(document, manifest);
-    const resolved = await resolveRefs(refIds(refs), locale, { publicOnly: true });
     return {
-        version: { id: Number(version.id), number: version.number, published_at: version.createdAt.toISO()! },
+        version: version && { id: Number(version.id), number: version.number, published_at: version.createdAt.toISO()! },
         document,
-        refs: resolved,
+        refs: await resolveRefs(refIds(refs), locale, { publicOnly: true }),
     };
 }
 

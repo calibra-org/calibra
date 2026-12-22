@@ -1,5 +1,5 @@
 import type { HttpContext } from "@adonisjs/core/http";
-import { defaultDesign, linkRefKeys, normalizeDesign, validateDocument } from "@raayti/composer";
+import { linkRefKeys, normalizeDesign, validateDocument } from "@raayti/composer";
 import type { DesignDocument } from "@raayti/composer";
 import vine from "@vinejs/vine";
 
@@ -18,7 +18,7 @@ import {
 } from "#services/composer/design_service";
 import { auditComposer, editorOf, requireLock } from "#services/composer/editor_context";
 import { refIds, resolveRefs } from "#services/composer/ref_resolver";
-import { themeFromBranding } from "#services/composer/theme_projection";
+import { unpublishedDesign } from "#services/composer/unpublished_design";
 import { untrimmedBody } from "#services/composer/untrimmed_body";
 import { toVersionSummary } from "#transformers/composer_transformer";
 
@@ -111,7 +111,7 @@ export default class ComposerDesignController {
         const published = await publishedVersion(design);
         const target: DesignDocument = published
             ? normalizeDesign(published.document, manifest)
-            : defaultDesign(manifest, await themeFromBranding(manifest, shopName));
+            : (await unpublishedDesign(manifest, shopName)).document;
         const changed = await writeDraft(design, target, Number(user.id));
         if (changed) await auditComposer(ctx, "composer.draft.discard", design.id, { revision: design.draftRevision });
         return {

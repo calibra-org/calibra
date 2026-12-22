@@ -1,5 +1,5 @@
 import type { HttpContext } from "@adonisjs/core/http";
-import { canonicalJson, defaultDesign, normalizeDesign, validateDesign } from "@raayti/composer";
+import { canonicalJson, normalizeDesign, validateDesign } from "@raayti/composer";
 import type { DesignDocument, Issue, TemplateManifest, ValidateOptions } from "@raayti/composer";
 import { manifestFor } from "@raayti/composer/registry";
 import { DateTime } from "luxon";
@@ -9,8 +9,9 @@ import StorefrontDesign from "#models/storefront_design";
 import StorefrontDesignVersion from "#models/storefront_design_version";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { apiRefResolver } from "#services/composer/ref_resolver";
-import { projectTheme, themeFromBranding } from "#services/composer/theme_projection";
+import { projectTheme } from "#services/composer/theme_projection";
 import { sha256 } from "#services/composer/tokens";
+import { unpublishedDesign } from "#services/composer/unpublished_design";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 import { resolveTenantByRef } from "#services/tenant_resolver";
 
@@ -60,7 +61,7 @@ export async function loadDraft(
     };
     const existing = await find();
     if (existing) return existing;
-    const draft = defaultDesign(manifest, await themeFromBranding(manifest, shopName));
+    const { document: draft } = await unpublishedDesign(manifest, shopName);
     const now = DateTime.utc().toSQL()!;
     await currentTrx()
         .table("storefront_designs")

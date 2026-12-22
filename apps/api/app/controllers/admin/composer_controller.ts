@@ -1,5 +1,5 @@
 import type { HttpContext } from "@adonisjs/core/http";
-import { defaultDesign, normalizeDesign } from "@raayti/composer";
+import { normalizeDesign } from "@raayti/composer";
 import type { DesignDocument } from "@raayti/composer";
 import { manifestFor } from "@raayti/composer/registry";
 import vine from "@vinejs/vine";
@@ -15,6 +15,7 @@ import { HANDOFF_PAGES, mintHandoff } from "#services/composer/handoff_service";
 import { isLive, personName } from "#services/composer/lock_service";
 import { resolveRefs } from "#services/composer/ref_resolver";
 import { themeFromBranding } from "#services/composer/theme_projection";
+import { unpublishedDesign } from "#services/composer/unpublished_design";
 import { deletedAdminsById } from "#services/deleted_admins";
 import { ActorDirectory } from "#services/members/actor_directory";
 import { findEditablePage } from "#services/pages/page_service";
@@ -150,7 +151,9 @@ export default class AdminComposerController {
          * document's, else the template's default composition (what the shop renders unpublished).
          */
         const theme = await themeFromBranding(manifest, tenant.name);
-        const live = version ? normalizeDesign(version.document, manifest) : defaultDesign(manifest, theme);
+        const live = version
+            ? normalizeDesign(version.document, manifest)
+            : (await unpublishedDesign(manifest, tenant.name)).document;
         const logoId = theme.identity.logo?.media_id;
         const logo = logoId
             ? (await resolveRefs({ media: [logoId], collections: [], categories: [] }, ctx.i18n.locale)).media[String(logoId)]
