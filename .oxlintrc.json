@@ -107,7 +107,8 @@
         {
             "files": ["apps/admin/src/**"],
             "rules": {
-                "raayti/one-language-fields": "error"
+                "raayti/one-language-fields": "error",
+                "raayti/disabled-says-why": "error"
             }
         },
         {

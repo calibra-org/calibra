@@ -2,6 +2,7 @@ import bazaarShopLink from "./rules/bazaar-shop-link.js";
 import borrowedColour from "./rules/borrowed-colour.js";
 import composerClientImport from "./rules/composer-client-import.js";
 import composerLazyBoundary from "./rules/composer-lazy-boundary.js";
+import disabledSaysWhy from "./rules/disabled-says-why.js";
 import fieldFontSize from "./rules/field-font-size.js";
 import iconsViaProxy from "./rules/icons-via-proxy.js";
 import logicalUtilities from "./rules/logical-utilities.js";
@@ -90,6 +91,7 @@ import starColour from "./rules/star-colour.js";
  * - `marketing-violet-scope` — on raayti.com violet means action: violet classes only in the CTA,
  *   text-link, logo, mock and hero modules.
  * - `orders-listed-scope` — API queries over `orders` hide the unpaid order of a sales invoice.
+ * - `disabled-says-why` — an unavailable admin button explains itself (`disabledReason`).
  */
 const plugin = {
     meta: { name: "raayti" },
@@ -123,6 +125,7 @@ const plugin = {
         "no-fa-tracking": noFaTracking,
         "marketing-violet-scope": marketingVioletScope,
         "orders-listed-scope": ordersListedScope,
+        "disabled-says-why": disabledSaysWhy,
     },
 };
 
