@@ -887,7 +887,7 @@ docker compose logs --since 30m gotenberg  # each line carries the api's request
 docker compose exec api node -e "fetch('http://gotenberg:3000/health').then(r=>console.log(r.status))"
 ```
 
-**When PDFs fail.** `raayti_pdf_render_total{result}` on the api's `/metrics` says why: `timeout` (20 s,
+**When PDFs fail.** `raayti_pdf_render_total{result}` on the api's `/metrics` says why: `timeout` (40 s,
 `GOTENBERG_TIMEOUT_MS`), `error` (the service is down or crashed), `busy` (more waiting than the api
 queues), `rejected` (it refused one document: a bug, open the logs), `breaker_open`. After 3 failures in
 a row an api process stops asking for 60 s, so allow a minute after a restart. The Prometheus rule

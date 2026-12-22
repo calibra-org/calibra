@@ -238,7 +238,7 @@ services:
             # Sales-invoice PDFs, rendered on request only, so no background process gets this. Set it
             # empty in .env to turn PDFs off (RUNBOOK.md §PDF service).
             GOTENBERG_URL: ${GOTENBERG_URL-http://gotenberg:3000}
-            GOTENBERG_TIMEOUT_MS: ${GOTENBERG_TIMEOUT_MS:-20000}
+            GOTENBERG_TIMEOUT_MS: ${GOTENBERG_TIMEOUT_MS:-40000}
         # `mcp_internal` under the alias `api-mcp`: the only address the MCP server calls, so its
         # requests arrive from MCP_SUBNET (a grant request from anywhere else is refused).
         networks:
@@ -650,13 +650,13 @@ services:
         logging: *logging
         command:
             - gotenberg
-            - --api-timeout=30s
+            - --api-timeout=45s
             - --api-disable-health-check-logging=true
             - --api-disable-download-from=true
             - --log-format=json
             - --chromium-restart-after=50
             - --chromium-max-queue-size=4
-            - --chromium-auto-start=false
+            - --chromium-auto-start=true
             - --chromium-allow-list=^file:///tmp/.*
             - --chromium-disable-javascript=true
             - --libreoffice-disable-routes=true

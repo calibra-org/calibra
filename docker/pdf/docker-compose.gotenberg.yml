@@ -13,13 +13,13 @@ services:
             - "127.0.0.1:${GOTENBERG_PORT}:3000"
         command:
             - gotenberg
-            - --api-timeout=30s
+            - --api-timeout=45s
             - --api-disable-health-check-logging=true
             - --api-disable-download-from=true
             - --log-format=json
             - --chromium-restart-after=50
             - --chromium-max-queue-size=4
-            - --chromium-auto-start=false
+            - --chromium-auto-start=true
             - --chromium-allow-list=^file:///tmp/.*
             - --chromium-disable-javascript=true
             - --libreoffice-disable-routes=true

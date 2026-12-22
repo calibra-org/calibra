@@ -15,7 +15,7 @@ export const MAX_CONCURRENT_RENDERS = 2;
 export const MAX_WAITING_RENDERS = 6;
 export const PDF_BREAKER_THRESHOLD = 3;
 export const PDF_BREAKER_OPEN_MS = 60_000;
-export const PDF_DEFAULT_TIMEOUT_MS = 20_000;
+export const PDF_DEFAULT_TIMEOUT_MS = 40_000;
 
 /** A file the HTML refers to by its bare name (`<img src="qr.svg">`). */
 export interface PdfFile {

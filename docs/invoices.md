@@ -804,8 +804,8 @@ The QR encodes the full link. It is printed on the PDF only, never on the web pa
 
 - **Image:** `gotenberg/gotenberg:8.40.0` (the last 8.x) pinned by digest in both places.
 - **Flags:**
-  - `--api-timeout=30s`, `--api-disable-health-check-logging`, `--log-format=json`
-  - `--chromium-restart-after=50`, `--chromium-max-queue-size=4`, `--chromium-auto-start=false` (Chromium starts on the first render, so an idle shop pays no RAM)
+  - `--api-timeout=45s`, `--api-disable-health-check-logging`, `--log-format=json`
+  - `--chromium-restart-after=50`, `--chromium-max-queue-size=4`, `--chromium-auto-start=true` (Chromium starts with the container, about 250 MB idle: on the 2-vCPU staging host a cold start took over 20 s, so a lazy start failed every first render; the API waits 40 s, `GOTENBERG_TIMEOUT_MS`, so the cold start after each 50-render recycle still fits)
   - `--chromium-allow-list=^file:///tmp/.*` and `--chromium-disable-javascript=true` (Chromium may load only the uploaded files)
   - `--libreoffice-disable-routes=true`, `--webhook-disable=true`
   - `--api-disable-download-from=true`: the API uploads every file, so the service fetches nothing
@@ -813,7 +813,7 @@ The QR encodes the full link. It is printed on the PDF only, never on the web pa
 - **Deploy (`deploy/compose.yaml`):**
   - service `gotenberg`, `mem_limit: 512m`, `read_only: true` + `tmpfs: /tmp:size=256m` with `XDG_CONFIG_HOME` and `XDG_CACHE_HOME` under `/tmp` (without them Chromium cannot create its crash database on the read-only root and every render is a 500, while `/health` stays green), `restart: unless-stopped`, healthcheck `GET /health`
   - on a new **internal** network `pdf` (`internal: true`), joined only by `api`. The queue worker does not render PDFs (rendering is request-only), so it stays off. Never on `edge` and never behind Caddy. No published port.
-  - api env: `GOTENBERG_URL=http://gotenberg:3000`, `GOTENBERG_TIMEOUT_MS=20000`
+  - api env: `GOTENBERG_URL=http://gotenberg:3000`, `GOTENBERG_TIMEOUT_MS=40000`
     (on the `api` service only; `GOTENBERG_URL=` in `.env` turns PDFs off)
   - `deploy.sh` starts it (`pdf_up`) after the release is live and recorded, with a time limit: the image is ~700 MB, and a slow or failed pull must not hold up or fail a release. `bootstrap.sh` leaves it out of its own (fatal) pull for the same reason.
   - RUNBOOK section: "PDF service", covering a restart, the failure metric and the memory cap. Prometheus rule `PdfRendersFailing`.
@@ -824,7 +824,7 @@ The QR encodes the full link. It is printed on the PDF only, never on the web pa
   - Port role `gotenberg` from the overflow pool, published on `127.0.0.1` only (the API runs on the host). `env-render.ts` writes `GOTENBERG_URL`.
   - A real upgrade path: `spin upgrade <slug> --with-pdf` (and `just spin-upgrade --with-pdf`) sets `meta.withPdf`, picks the port, adds the compose file, starts that container alone (the profile stays, nothing else is recreated) and rewrites `apps/api/.env`. A checkout without the compose file is refused. It prints that the API must be restarted to pick up `GOTENBERG_URL` and does not restart it itself.
   - Spin tests: lite without the flag has no gotenberg; with it, the service, the port and the env line exist; `stop` includes the file; upgrade adds it.
-- **Env (`start/env.ts`):** `GOTENBERG_URL` (optional; unset → PDF unavailable), `GOTENBERG_TIMEOUT_MS` (default 20000).
+- **Env (`start/env.ts`):** `GOTENBERG_URL` (optional; unset → PDF unavailable), `GOTENBERG_TIMEOUT_MS` (default 40000).
 
 ### 8.6 Failure modes
 
@@ -992,9 +992,12 @@ All ten slices are built. Each slice corrected the sections above where the buil
 - **Send and PDF budgets are consumed inside the service,** once the send or render is about to happen (§5.1, §5.2).
 - **The order's print route opens the document's PDF,** so every print path (order page, list row, bulk, command palette) gives the same paper (§6.1).
 
-Still to check on staging, because the local spin could not show it:
+Checked on staging (2026-12-22, Volta):
 
-- The gateway's own redirect back to `/i/<token>` on a real shop domain. Locally the same path and query were replayed by hand.
-- A PDF downloaded from the pay page. That page was only run without Gotenberg.
-- The HTTP status of an unknown link in a production build. The dev server shows the shop's 404 page with status 200.
+- A proforma built in the dashboard (a catalog product, a custom row, a 5% document discount) shows the same totals in the editor, on the pay page and in the PDF, and the PDF downloads from the pay page.
+- An unknown link answers **200** in the production build too: the document streams inside a live hole after the shell has been sent, so `notFound()` can no longer set the status. The page is the shop's not-found screen with `X-Robots-Tag: noindex, nofollow` and `Cache-Control: private, no-store`, so nothing is indexed or cached. Accepted.
+
+Still open:
+
+- The gateway's own redirect back to `/i/<token>` on a real shop domain. Staging is a production build, so the mock gateway does not exist there and Volta has no live gateway; locally the same path and query were replayed by hand.
 - The MCP eval tasks for the four tools against a live model. They were only validated offline.

@@ -315,7 +315,7 @@ export default await Env.create(new URL("../", import.meta.url), {
      * The PDF service (Gotenberg), which turns a sales invoice into a PDF (`docs/invoices.md` §8).
      * Unset → PDFs are unavailable: the routes answer 503 and the pay page hides its button. Spins
      * start one with `--with-pdf`; production runs one on the internal `pdf` network.
-     * `GOTENBERG_TIMEOUT_MS` (default 20000) covers the wait for a render slot and the render.
+     * `GOTENBERG_TIMEOUT_MS` (default 40000) covers the wait for a render slot and the render, and a Chromium cold start after a recycle.
      */
     GOTENBERG_URL: Env.schema.string.optional({ format: "url", tld: false }),
     GOTENBERG_TIMEOUT_MS: Env.schema.number.optional(),
