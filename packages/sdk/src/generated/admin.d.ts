@@ -11428,6 +11428,8 @@ export interface components {
             options: {
                 currencies: components["schemas"]["AdminCurrencyOption"][];
                 provinces: {
+                    /** @description The region an address points at (`region_id`). */
+                    id: number;
                     /** @example IR-24 */
                     code: string;
                     name: components["schemas"]["LocalizedName"];
@@ -16393,6 +16395,8 @@ export interface components {
             state: components["schemas"]["SalesInvoiceState"];
             /** @description A payment attempt is live; edits wait for it. */
             paying: boolean;
+            /** @description Paid, and its order was refunded since (the state stays `paid`). */
+            refunded: boolean;
             proforma_number: number | null;
             invoice_number: number | null;
             version: number;
@@ -16444,6 +16448,7 @@ export interface components {
             recipient_name: string;
             recipient_phone?: string | null;
             country?: string;
+            /** @description A region of `country` (422 `E_SALES_INVOICE_REGION_NOT_FOUND` otherwise). */
             region_id?: number | null;
             region_text?: string | null;
             city?: string | null;
@@ -16464,7 +16469,7 @@ export interface components {
         };
         /**
          * SalesInvoiceLineInput
-         * @description One row a write sets. A new `product` row names `product_id` (and `variation_id` for a variable product, else 422 `E_SALES_INVOICE_VARIATION_REQUIRED`); its name, SKU and unit price default from the catalog. A row that sends the `id` of a stored product row of the same product keeps that row's catalog snapshot, so a row whose product was deleted can still be saved. A `custom` row needs a `name`. Ranges and the 10-Rial step are checked by `@raayti/invoicing` (422 `E_SALES_INVOICE_*` with `field`, `line`, `min`, `max`).
+         * @description One row a write sets. A new `product` row names `product_id` (and `variation_id` for a variable product, else 422 `E_SALES_INVOICE_VARIATION_REQUIRED`); its name (the product's, without the variation terms, which show beside it), SKU and unit price (in whole Toman) default from the catalog. A row that sends the `id` of a stored product row of the same product keeps that row's catalog snapshot, so a row whose product was deleted can still be saved. A `custom` row needs a `name`. Ranges and the 10-Rial step are checked by `@raayti/invoicing` (422 `E_SALES_INVOICE_*` with `field`, `line`, `min`, `max`).
          */
         SalesInvoiceLineInput: {
             id?: number;
@@ -16713,6 +16718,8 @@ export interface components {
             state: components["schemas"]["SalesInvoiceState"];
             /** @description A payment attempt is live; edits wait for it. */
             paying: boolean;
+            /** @description Paid, and its order was refunded since (the state stays `paid`). */
+            refunded: boolean;
             proforma_number: number | null;
             invoice_number: number | null;
             version: number;
@@ -16797,7 +16804,7 @@ export interface components {
         };
         /**
          * SalesInvoiceEvent
-         * @description One history entry of a document. A version snapshot (`sent`, `updated`) is not inlined: `has_snapshot` says it exists and `GET …/versions/{version}` reads it. `sent`, `resent` and `renewed` carry `sms`, what really happened to the link SMS (`queued`, `suppressed`, `unavailable`, `not_requested`, `no_recipient`), and `recipient`, the masked number it went to (`null` when none did). An AI app reads neither `recipient` nor a cancel `reason`.
+         * @description One history entry of a document. A version snapshot (`sent`, `updated`) is not inlined: `has_snapshot` says it exists and `GET …/versions/{version}` reads it. `sent`, `resent` and `renewed` carry `sms`, what really happened to the link SMS (`queued`, `suppressed`, `unavailable`, `not_requested`, `no_recipient`), and `recipient`, the masked number it went to (`null` when none did). `pay_started` and `pay_failed` carry `attempt_id` and `gateway_code`, and `pay_failed` the `reason` code, once per attempt whether it could not start or ended unpaid at the bank. An AI app reads neither `recipient` nor a cancel `reason`.
          */
         SalesInvoiceEvent: {
             id: number;
