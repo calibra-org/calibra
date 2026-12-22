@@ -11938,6 +11938,7 @@
             "E_SALES_INVOICE_OUT_OF_RANGE": "Out of the allowed range",
             "E_SALES_INVOICE_QUANTITY_FRACTION": "A product's quantity must be a whole number",
             "E_SALES_INVOICE_TEXT_LENGTH": "The text is too long",
+            "NAME_REQUIRED": "Name the item",
             "E_SALES_INVOICE_TOTAL_TOO_LARGE": "The total is too large",
             "E_SALES_INVOICE_TOTAL_ZERO": "The payable amount is zero"
         },

@@ -11938,6 +11938,7 @@
             "E_SALES_INVOICE_OUT_OF_RANGE": "مقدار خارج از محدودهٔ مجاز است",
             "E_SALES_INVOICE_QUANTITY_FRACTION": "تعداد محصول باید عدد کامل باشد",
             "E_SALES_INVOICE_TEXT_LENGTH": "متن بیش از حد بلند است",
+            "NAME_REQUIRED": "نام ردیف را بنویسید",
             "E_SALES_INVOICE_TOTAL_TOO_LARGE": "مبلغ کل بیش از حد مجاز است",
             "E_SALES_INVOICE_TOTAL_ZERO": "مبلغ قابل پرداخت صفر است"
         },

@@ -179,6 +179,12 @@ interface LineRowProps {
 const CUSTOM_QUANTITY_FORMAT = { maximumFractionDigits: 3 } as const;
 
 /** One row: what it is and its total on top, then quantity, unit, price, discount and tax. */
+/** An empty custom row's name fails the length rule's minimum: say what is missing, not "too long". */
+function issueKey(issue: InvoiceIssue, name: string): string {
+    if (issue.code === "E_SALES_INVOICE_TEXT_LENGTH" && issue.field === "name" && name.trim() === "") return "NAME_REQUIRED";
+    return issue.code;
+}
+
 function LineRow({ line, imageUrl, handle, computed, issue, warnings, taxEnabled, onChange, onRemove }: LineRowProps) {
     const t = useTranslations("SalesInvoices.lines");
     const issuesT = useTranslations("SalesInvoices.issues");
@@ -316,7 +322,7 @@ function LineRow({ line, imageUrl, handle, computed, issue, warnings, taxEnabled
             ) : null}
             {issue === undefined ? null : (
                 <p className="text-danger text-meta sm:ps-7.5" role="alert">
-                    {issuesT(issue.code)}
+                    {issuesT(issueKey(issue, line.name))}
                 </p>
             )}
             {shown.map((warning) => (
