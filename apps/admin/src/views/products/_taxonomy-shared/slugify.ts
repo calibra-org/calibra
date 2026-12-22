@@ -1,4 +1,4 @@
-import { persianToLatin } from "./persian-to-latin";
+import { persianToLatin } from "@raayti/shared/persian-to-latin";
 
 /**
  * Hand-rolled slug-ifier shared by every catalog taxonomy inspector (categories, tags, brands,

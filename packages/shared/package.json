@@ -23,6 +23,14 @@
             "types": "./src/phone.ts",
             "import": "./src/phone.ts"
         },
+        "./persian-to-latin": {
+            "types": "./src/persian-to-latin.ts",
+            "import": "./src/persian-to-latin.ts"
+        },
+        "./shop-slug": {
+            "types": "./src/shop-slug.ts",
+            "import": "./src/shop-slug.ts"
+        },
         "./money": {
             "types": "./src/money.ts",
             "import": "./src/money.ts"

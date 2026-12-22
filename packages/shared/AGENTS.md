@@ -31,6 +31,10 @@ Shared **utilities and types** used by both [`apps/web`](../../apps/web) (storef
 
 - Subpath `@raayti/shared/json-ld` — `jsonLdText(data)`: the JSON text of a JSON-LD `<script>`, every `<` escaped so data cannot close the element. Each app renders its own `<script>` with it (the storefront's `JsonLd`, the marketing site's in P6).
 
+- Subpath `@raayti/shared/persian-to-latin` — `persianToLatin`: Persian words rewritten in Latin letters (a word list for the vocabulary shops use, letter rules for the rest), for identifiers that only take Latin letters: the admin's attribute codes and shop addresses. Add a word to `WORDS` when a common one reads badly.
+
+- Subpath `@raayti/shared/shop-slug` — `suggestShopSlug` (`SHOP_SLUG_MIN` / `SHOP_SLUG_MAX`): a shop address from the shop's name («گل‌فروشی بهار» → `gol-foroushi-bahar`), within the API's 3–30 characters, or "" when the name cannot make one. Used by the site's sign-up and the admin's new-shop form.
+
 - Subpath `@raayti/shared/composer-target` — `parseDesignTarget` / `formatDesignTarget` / `FIXED_DESIGN_PAGES`: what the Composer opens on (`home` | `product` | `listing` | `login`, or a content page `page:<id>` with a positive id, no leading zero, ≤ 18 digits). The admin's launch route and the editor's `/__editor/start` + `/__editor` parse `page` through it; the API's handoff enforces the same shape.
 
 That's it. Everything else stays in the consuming app.
