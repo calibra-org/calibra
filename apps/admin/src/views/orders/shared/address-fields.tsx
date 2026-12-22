@@ -12,6 +12,9 @@ import type { NewOrderAddress } from "./address-value";
 
 const COUNTRY_OPTIONS = ["IR", "TR", "AE", "DE"] as const;
 
+/** What an order's address line holds. */
+const LINE_MAX = 255;
+
 /** The Iranian form's extra parts (the sales-invoice editor); «سفارش جدید» keeps the country select instead. */
 interface IranianParts {
     province: string;
@@ -123,6 +126,7 @@ export function AddressFields<T extends NewOrderAddress>({
             <Field label={t("addressLine1")} htmlFor={id("line1")} span="full" required>
                 <Input
                     id={id("line1")}
+                    maxLength={LINE_MAX}
                     disabled={disabled}
                     value={value.address_line_1}
                     onChange={(e) => set("address_line_1", e.target.value)}
@@ -132,6 +136,7 @@ export function AddressFields<T extends NewOrderAddress>({
                 <Field label={t("addressLine2")} htmlFor={id("line2")} span="full">
                     <Input
                         id={id("line2")}
+                        maxLength={LINE_MAX}
                         disabled={disabled}
                         value={value.address_line_2}
                         onChange={(e) => set("address_line_2", e.target.value)}

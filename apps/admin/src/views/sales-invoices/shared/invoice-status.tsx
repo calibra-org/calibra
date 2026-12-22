@@ -11,8 +11,11 @@ import type { SalesInvoiceState, SalesInvoiceSummary } from "#/lib/queries/sales
 
 import { INVOICE_STATE_TONE, pillState } from "./invoice-display";
 
-/** The document's status pill, plus «در حال پرداخت» while the customer is at the gateway. */
-export function InvoiceStatusBadges({ state }: { state: SalesInvoiceState }) {
+/**
+ * The document's status pill, plus «در حال پرداخت» while the customer is at the gateway and
+ * «بازپرداخت‌شده» once a paid document's order was refunded.
+ */
+export function InvoiceStatusBadges({ state, refunded }: { state: SalesInvoiceState; refunded: boolean }) {
     const t = useTranslations("SalesInvoices.status");
     const shown = pillState(state);
     return (
@@ -21,6 +24,11 @@ export function InvoiceStatusBadges({ state }: { state: SalesInvoiceState }) {
             {state === "paying" && (
                 <StatusBadge tone="warning" dot={false}>
                     {t("paying")}
+                </StatusBadge>
+            )}
+            {refunded && (
+                <StatusBadge tone="neutral" dot={false}>
+                    {t("refunded")}
                 </StatusBadge>
             )}
         </>

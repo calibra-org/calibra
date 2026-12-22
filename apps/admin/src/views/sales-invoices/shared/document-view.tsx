@@ -94,7 +94,7 @@ export function InvoiceShippingView({ content }: { content: InvoiceContent }) {
         address === null
             ? null
             : [
-                  address.region_text,
+                  address.region ?? address.region_text,
                   address.city,
                   address.address_line_1,
                   address.address_line_2,

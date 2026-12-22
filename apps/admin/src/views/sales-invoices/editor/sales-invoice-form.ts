@@ -5,11 +5,13 @@ import {
     type InvoiceIssue,
     QUANTITY_SCALE,
     tryComputeInvoice,
+    wholeTomanPrice,
 } from "@raayti/invoicing";
 import { toEnglishDigits } from "@raayti/shared/digits";
 import { normalizeIranianMobile } from "@raayti/shared/phone";
 
 import type { PickerStock, ProductPick } from "#/lib/products/product-picker";
+import type { AdminGeneralSettings } from "#/lib/queries/general-settings";
 import type {
     SalesInvoice,
     SalesInvoiceKind,
@@ -66,7 +68,7 @@ export interface InvoiceFormBuyer {
 }
 
 export interface InvoiceFormAddress extends NewOrderAddress {
-    /** The saved address's region row; picking another province by name drops it. */
+    /** The province's region row; `null` for one the shop's province list does not name. */
     region_id: number | null;
     province: string;
     plaque: string;
@@ -185,7 +187,7 @@ export function formFromInvoice(invoice: SalesInvoice): InvoiceFormState {
                       postcode: address.postcode ?? "",
                       country: address.country,
                       region_id: address.region_id,
-                      province: address.region_text ?? "",
+                      province: address.region ?? address.region_text ?? "",
                       plaque: address.plaque ?? "",
                       unit: address.unit ?? "",
                   },
@@ -226,7 +228,7 @@ export function formFromInvoice(invoice: SalesInvoice): InvoiceFormState {
     };
 }
 
-/** A new row from the product picker, at the site's live price. */
+/** A new row from the product picker, at the site's live price in whole Toman (the step a document takes). */
 export function lineFromPick({ product, variation }: ProductPick, key: string, taxRateBp: number): InvoiceFormLine {
     const price = variation?.price ?? product.price ?? 0;
     return {
@@ -241,7 +243,7 @@ export function lineFromPick({ product, variation }: ProductPick, key: string, t
         imageUrl: variation?.thumbnailUrl ?? product.thumbnailUrl,
         unit: DEFAULT_UNIT,
         quantityMilli: QUANTITY_SCALE,
-        unitPrice: price,
+        unitPrice: wholeTomanPrice(price),
         discount: { ...NO_DISCOUNT },
         taxRateBp,
         catalogPrice: price,
@@ -305,8 +307,26 @@ export function adoptCustomer(state: InvoiceFormState, customer: AdminCustomer):
     };
 }
 
-/** A saved address of the customer as the editor's address value. */
-export function addressFromCustomer(address: AdminCustomerAddress): InvoiceFormAddress {
+/** The provinces of the general settings: `id` is the region an address points at. */
+export type ProvinceOption = AdminGeneralSettings["options"]["provinces"][number];
+
+/** The province an address names: by its region row, else by the name it carries. */
+export function provinceOf(
+    provinces: readonly ProvinceOption[],
+    address: Pick<InvoiceFormAddress, "region_id" | "province">,
+): ProvinceOption | undefined {
+    return (
+        provinces.find((province) => province.id === address.region_id) ??
+        provinces.find((province) => province.name.fa === address.province)
+    );
+}
+
+/** A saved address of the customer as the editor's address value; most name their province by region only. */
+export function addressFromCustomer(address: AdminCustomerAddress, provinces: readonly ProvinceOption[]): InvoiceFormAddress {
+    const named = {
+        region_id: address.provinceCode === "" ? null : Number(address.provinceCode),
+        province: address.regionText ?? "",
+    };
     return {
         first_name: address.firstName,
         last_name: address.lastName,
@@ -316,8 +336,8 @@ export function addressFromCustomer(address: AdminCustomerAddress): InvoiceFormA
         city: address.city,
         postcode: address.postcode,
         country: address.country || "IR",
-        region_id: address.provinceCode === "" ? null : Number(address.provinceCode),
-        province: address.regionText ?? "",
+        region_id: named.region_id,
+        province: provinceOf(provinces, named)?.name.fa ?? named.province,
         plaque: address.plaque ?? "",
         unit: address.unit ?? "",
     };

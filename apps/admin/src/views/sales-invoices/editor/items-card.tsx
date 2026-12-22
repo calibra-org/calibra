@@ -1,6 +1,12 @@
 "use client";
 
-import { type InvoiceIssue, type InvoiceLineComputation, INVOICE_LIMITS, QUANTITY_SCALE } from "@raayti/invoicing";
+import {
+    type InvoiceIssue,
+    type InvoiceLineComputation,
+    INVOICE_LIMITS,
+    QUANTITY_SCALE,
+    wholeTomanPrice,
+} from "@raayti/invoicing";
 import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -303,9 +309,7 @@ function LineRow({ line, imageUrl, handle, computed, issue, warnings, taxEnabled
                 </div>
             ) : null}
 
-            {isProduct &&
-            line.catalogPrice !== null &&
-            formatMoney(line.catalogPrice, locale) !== formatMoney(line.unitPrice, locale) ? (
+            {isProduct && line.catalogPrice !== null && wholeTomanPrice(line.catalogPrice) !== line.unitPrice ? (
                 <p className="text-meta text-muted-foreground sm:ps-7.5">
                     {t("sitePrice", { price: formatMoney(line.catalogPrice, locale) })}
                 </p>

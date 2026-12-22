@@ -126,7 +126,7 @@ export function buildInvoiceColumns(ctx: InvoiceColumnContext): ColumnDef<SalesI
             enableSorting: false,
             cell: ({ row }) => (
                 <span className="inline-flex min-w-0 items-center gap-1.5">
-                    <InvoiceStatusBadges state={row.original.state} />
+                    <InvoiceStatusBadges state={row.original.state} refunded={row.original.refunded} />
                     <InvoiceSeenMark view={row.original.view} locale={locale} />
                 </span>
             ),

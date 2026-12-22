@@ -1,5 +1,6 @@
 "use client";
 
+import { wholeTomanPrice } from "@raayti/invoicing";
 import type { Locale } from "@raayti/shared/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -26,7 +27,7 @@ import { AddressFields } from "#/views/orders/shared/address-fields";
 import { fetchCustomer } from "#/views/orders/shared/customer-search";
 import { methodLogoCode } from "#/views/store-config/shipping/method-delivery";
 
-import { addressFromCustomer, EMPTY_INVOICE_ADDRESS, type InvoiceFormState } from "./sales-invoice-form";
+import { addressFromCustomer, EMPTY_INVOICE_ADDRESS, type InvoiceFormState, provinceOf } from "./sales-invoice-form";
 import type { InvoiceEditor } from "./use-invoice-editor";
 
 /** The zone that prices a province: the one naming it, else the shop's «everywhere else» zone. */
@@ -38,11 +39,11 @@ export function zoneForProvince(zones: readonly AdminShippingZone[], provinceCod
     return own ?? zones.find((zone) => zone.is_fallback) ?? null;
 }
 
-/** A zone's flat rate for a method, when it has one; free and conditional methods answer `null`. */
+/** A zone's flat rate for a method in whole Toman, when it has one; free and conditional methods answer `null`. */
 export function zoneRate(rows: readonly AdminShippingZoneMethod[] | undefined, code: string | null): number | null {
     const row = rows?.find((entry) => entry.method_code === code && entry.enabled);
     const cost = row?.settings.cost;
-    return typeof cost === "number" ? cost : null;
+    return typeof cost === "number" ? wholeTomanPrice(cost) : null;
 }
 
 /** «ارسال»: how it gets there, what it costs, and the address or who will type it (§6.3). */
@@ -59,7 +60,7 @@ export function InvoiceShippingCard({ editor }: { editor: InvoiceEditor }) {
 
     const { data: methods = [] } = useShippingMethods();
     const { data: zones = [] } = useShippingZones();
-    const provinceCode = provinces.find((province) => province.name.fa === address.province)?.code ?? null;
+    const provinceCode = provinceOf(provinces, address)?.code ?? null;
     const zone = form.addressMode === "entered" ? zoneForProvince(zones, provinceCode) : null;
     const { data: zoneMethods } = useZoneMethods(shipping.mode === "method" && zone !== null ? zone.id : null);
     const rate = zoneRate(zoneMethods, shipping.methodCode);
@@ -189,7 +190,8 @@ export function InvoiceShippingCard({ editor }: { editor: InvoiceEditor }) {
                                     customerId={form.customerId}
                                     onPick={(row) =>
                                         patch({
-                                            address: row === null ? { ...EMPTY_INVOICE_ADDRESS } : addressFromCustomer(row),
+                                            address:
+                                                row === null ? { ...EMPTY_INVOICE_ADDRESS } : addressFromCustomer(row, provinces),
                                             addressEdited: true,
                                         })
                                     }
@@ -203,9 +205,11 @@ export function InvoiceShippingCard({ editor }: { editor: InvoiceEditor }) {
                                 provinces={provinceNames}
                                 cityRequired={false}
                                 onChange={(next) => {
-                                    if (next.province !== address.province) wantsRate.current = true;
+                                    const moved = next.province !== address.province;
+                                    if (moved) wantsRate.current = true;
+                                    const picked = provinces.find((province) => province.name.fa === next.province);
                                     patch({
-                                        address: next.province === address.province ? next : { ...next, region_id: null },
+                                        address: moved ? { ...next, region_id: picked?.id ?? null } : next,
                                         addressEdited: true,
                                     });
                                 }}

@@ -6,6 +6,7 @@ import { SETTINGS, storedInvoice, storedLine } from "../fixtures.test-support";
 
 import { normalizePhoneInput } from "./customer-card";
 import {
+    addressFromCustomer,
     adoptCustomer,
     buyerErrors,
     changedParts,
@@ -17,6 +18,8 @@ import {
     isDirty,
     isNationalCode,
     lineFromPick,
+    type ProvinceOption,
+    provinceOf,
     reapplyParts,
     saveBlocker,
     sendBlocker,
@@ -102,6 +105,13 @@ describe("rows", () => {
         });
     });
 
+    it("start at the nearest whole Toman and remember the site's own price", () => {
+        const offGrid = { ...pick, variation: { ...pick.variation, price: 1_234_567 } } as ProductPick;
+        const line = lineFromPick(offGrid, "k", 1000);
+        expect(line).toMatchObject({ unitPrice: 1_234_570, catalogPrice: 1_234_567 });
+        expect(saveBlocker(ready({ lines: [line] }))).toBeNull();
+    });
+
     it("keep their words and price when they leave the catalog", () => {
         expect(toCustomLine(lineFromPick(pick, "k", 1000))).toMatchObject({
             kind: "custom",
@@ -110,6 +120,60 @@ describe("rows", () => {
             unitPrice: 1000,
             catalogPrice: null,
         });
+    });
+});
+
+describe("the province of an address", () => {
+    const provinces = [
+        { id: 8, code: "IR-23", name: { fa: "تهران", en: "Tehran" } },
+        { id: 4, code: "IR-10", name: { fa: "اصفهان", en: "Isfahan" } },
+    ] as ProvinceOption[];
+
+    it("shows by name when only its region is stored, and is kept by a save", () => {
+        const address = {
+            recipient_name: "سارا محمدی",
+            recipient_phone: null,
+            country: "IR",
+            region_id: 8,
+            region_text: null,
+            region: "تهران",
+            city: null,
+            address_line_1: "خیابان بهار",
+            address_line_2: null,
+            postcode: null,
+            plaque: null,
+            unit: null,
+            source: "customer",
+        } as const;
+        const form = formFromInvoice(storedInvoice({ address }));
+        expect(form.address).toMatchObject({ region_id: 8, province: "تهران" });
+        expect(writeBody({ ...form, addressEdited: true }).address).toMatchObject({ region_id: 8, region_text: "تهران" });
+    });
+
+    it("is found by region first, then by name", () => {
+        expect(provinceOf(provinces, { region_id: 4, province: "تهران" })?.code).toBe("IR-10");
+        expect(provinceOf(provinces, { region_id: null, province: "تهران" })?.code).toBe("IR-23");
+        expect(provinceOf(provinces, { region_id: null, province: "" })).toBeUndefined();
+    });
+
+    it("comes with a saved address that names it by region only", () => {
+        const saved = {
+            firstName: "سارا",
+            lastName: "محمدی",
+            phone: "09125554433",
+            addressLine1: "خیابان بهار",
+            addressLine2: null,
+            city: "اصفهان",
+            postcode: "",
+            country: "IR",
+            provinceCode: "4",
+            regionText: null,
+            plaque: null,
+            unit: null,
+        } as unknown as Parameters<typeof addressFromCustomer>[0];
+        expect(addressFromCustomer(saved, provinces)).toMatchObject({ region_id: 4, province: "اصفهان" });
+        const typed = { ...saved, provinceCode: "", regionText: "کابل" };
+        expect(addressFromCustomer(typed, provinces)).toMatchObject({ region_id: null, province: "کابل" });
     });
 });
 
@@ -211,6 +275,7 @@ describe("the shipping rate", () => {
     it("is null for a method with no flat cost, off, or unknown", () => {
         const row = (enabled: boolean, cost: number | null) => [{ method_code: "post", enabled, settings: { cost } }] as never;
         expect(zoneRate(row(true, 500), "post")).toBe(500);
+        expect(zoneRate(row(true, 450_004), "post")).toBe(450_000);
         expect(zoneRate(row(true, null), "post")).toBeNull();
         expect(zoneRate(row(false, 500), "post")).toBeNull();
         expect(zoneRate(undefined, "post")).toBeNull();

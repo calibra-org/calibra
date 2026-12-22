@@ -94,7 +94,7 @@ function InvoiceRecord({ invoice, settings }: { invoice: SalesInvoice; settings:
                 header={{
                     title: invoiceTitle(invoice, t as never, locale),
                     back: { href: routes.salesInvoices.list.generate(), label: t("editor.back") },
-                    badges: <InvoiceStatusBadges state={invoice.state} />,
+                    badges: <InvoiceStatusBadges state={invoice.state} refunded={invoice.refunded} />,
                     subtitle: <InvoiceFacts invoice={invoice} />,
                     overflow: <InvoiceMenu invoice={invoice} editor={editor} onDialog={setDialog} />,
                     actions: closed ? undefined : <SecondaryActions invoice={invoice} editor={editor} />,
@@ -316,6 +316,16 @@ function SecondaryActions({ invoice, editor }: { invoice: SalesInvoice; editor: 
     );
 }
 
+/** A menu item that is off, with the reason under its name. */
+function ItemWithReason({ label, reason }: { label: string; reason: string }) {
+    return (
+        <span className="flex flex-col whitespace-normal">
+            {label}
+            <span className="text-meta">{reason}</span>
+        </span>
+    );
+}
+
 function InvoiceMenu({
     invoice,
     editor,
@@ -327,7 +337,7 @@ function InvoiceMenu({
 }) {
     const t = useTranslations("SalesInvoices.actions");
     const editorT = useTranslations("SalesInvoices.editor");
-    const payingT = useTranslations("SalesInvoices.detail");
+    const detailT = useTranslations("SalesInvoices.detail");
     const router = useRouter();
     const pdf = useInvoicePdf();
     const copy = useCopyToClipboard();
@@ -375,7 +385,13 @@ function InvoiceMenu({
             disabled: pdf.busy || invoice.lines.length === 0,
             onSelect: () => void pdf.download(invoice.id, `invoice-${invoiceNumber(invoice) ?? invoice.id}.pdf`),
         },
-        state === "open" && { id: "renew", label: t("renew"), icon: <RefreshCw />, onSelect: () => onDialog("renew") },
+        state === "open" && {
+            id: "renew",
+            label: editor.dirty ? <ItemWithReason label={t("renew")} reason={detailT("unsavedReason")} /> : t("renew"),
+            icon: <RefreshCw />,
+            disabled: editor.dirty,
+            onSelect: () => onDialog("renew"),
+        },
         reachable && {
             id: "rotate",
             label: t("rotateLink"),
@@ -386,14 +402,7 @@ function InvoiceMenu({
         { id: "duplicate", label: t("duplicate"), icon: <Copy />, onSelect: () => void makeCopy() },
         (reachable || state === "expired") && {
             id: "cancel",
-            label: paying ? (
-                <span className="flex flex-col whitespace-normal">
-                    {t("cancelInvoice")}
-                    <span className="text-meta">{payingT("payingReason")}</span>
-                </span>
-            ) : (
-                t("cancelInvoice")
-            ),
+            label: paying ? <ItemWithReason label={t("cancelInvoice")} reason={detailT("payingReason")} /> : t("cancelInvoice"),
             icon: <CircleSlash />,
             tone: "danger" as const,
             separatorBefore: true,

@@ -27,8 +27,8 @@ export function InvoicePaymentCard({ invoice }: { invoice: SalesInvoice }) {
         <RecordCard title={t("title")}>
             <p className="text-foreground text-ui">{t(sentence(invoice))}</p>
             <KeyValueList>
-                {payment?.status === "failed" && invoice.state !== "paid" ? (
-                    <KeyValue label={t("lastAttempt")} value={t(`reasons.${payFailureKey(payment.reason)}`)} />
+                {attemptFailed(invoice) && invoice.state !== "paid" ? (
+                    <KeyValue label={t("lastAttempt")} value={t(`reasons.${payFailureKey(payment?.reason)}`)} />
                 ) : null}
                 {gateway === null ? null : (
                     <KeyValue
@@ -69,9 +69,13 @@ export function InvoicePaymentCard({ invoice }: { invoice: SalesInvoice }) {
     );
 }
 
+/** The last attempt ended unpaid: refused, or cancelled at the bank. */
+function attemptFailed({ payment }: SalesInvoice): boolean {
+    return payment?.status === "failed" || payment?.status === "cancelled";
+}
+
 /** The one sentence the card opens with, as a key under `SalesInvoices.payment`. */
 function sentence(invoice: SalesInvoice): string {
-    if (invoice.state === "open" && invoice.payment === null) return "state.waiting";
-    if (invoice.state === "open") return invoice.payment?.status === "failed" ? "state.failed" : "state.waiting";
+    if (invoice.state === "open") return attemptFailed(invoice) ? "state.failed" : "state.waiting";
     return `state.${invoice.state}`;
 }

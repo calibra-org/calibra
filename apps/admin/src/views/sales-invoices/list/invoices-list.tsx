@@ -410,7 +410,7 @@ function InvoiceCard({ row, now }: { row: SalesInvoiceSummary; now: number }) {
                 {row.buyer.phone === null ? null : <BuyerPhone phone={row.buyer.phone} locale={locale} />}
             </span>
             <span className="flex flex-wrap items-center gap-1.5">
-                <InvoiceStatusBadges state={row.state} />
+                <InvoiceStatusBadges state={row.state} refunded={row.refunded} />
                 <InvoiceSeenMark view={row.view} locale={locale} />
                 {row.created_via === "mcp" ? <AiBadge label={t("aiDraft")} /> : null}
                 {deadline === null ? null : <span className="ms-auto text-meta text-muted-foreground">{deadline}</span>}

@@ -11749,7 +11749,8 @@
             "paying": "Paying",
             "expired": "Expired",
             "paid": "Paid",
-            "cancelled": "Cancelled"
+            "cancelled": "Cancelled",
+            "refunded": "Refunded"
         },
         "seen": {
             "tooltip": "Seen {count} times, last {at}",
@@ -12191,7 +12192,8 @@
             "resource": "Invoice",
             "payingBanner": "The customer is paying; the invoice cannot change until that settles.",
             "openBanner": "The customer has this invoice's link; changes show there at once",
-            "payingReason": "The customer is paying; check the payment first"
+            "payingReason": "The customer is paying; check the payment first",
+            "unsavedReason": "You have unsaved changes; save them first"
         },
         "gateway": {
             "title": "The shop has no active payment gateway",
