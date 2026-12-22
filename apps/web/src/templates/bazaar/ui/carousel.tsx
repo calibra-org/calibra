@@ -9,9 +9,9 @@ import { Pause, Play } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Children, type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 
-import { directDrag, warmNeighbours } from "#/templates/bazaar/lib/carousel-drag";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { edgeSafeWatchDrag } from "#/templates/bazaar/lib/touch";
+import { useDirectDrag, warmNeighbours } from "#/templates/bazaar/lib/use-direct-drag";
 
 import { ChevronBack, ChevronForward } from "./layout";
 import { FOCUS_RING, iconButtonClasses } from "./styles";
@@ -144,7 +144,7 @@ export function Carousel({
         if (!reduced && !editing) api.plugins().autoplay?.play();
     }, [api]);
 
-    useEffect(() => (api ? directDrag(api) : undefined), [api]);
+    useDirectDrag(api);
 
     /** The neighbours' pictures, once the page itself has loaded, so a slide never comes in empty. */
     useEffect(() => {

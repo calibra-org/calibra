@@ -1,6 +1,6 @@
 import type { UseEmblaCarouselType } from "embla-carousel-react";
 
-type CarouselApi = NonNullable<UseEmblaCarouselType[1]>;
+export type CarouselApi = NonNullable<UseEmblaCarouselType[1]>;
 
 /**
  * How a dragged carousel feels. Embla eases the track towards the pointer (it trails a moving hand)
@@ -135,17 +135,4 @@ export function directDrag(api: CarouselApi): () => void {
         api.off("reInit", patch);
         unpatch();
     };
-}
-
-/**
- * Loads the pictures of the slides beside the one in view. `loading="lazy"` waits until a slide is
- * already inside the clipped viewport, so a first drag would pull in an empty slide.
- */
-export function warmNeighbours(api: CarouselApi): void {
-    const slides = api.slideNodes();
-    const at = api.selectedScrollSnap();
-    for (const step of [-1, 1]) {
-        const slide = slides[(at + step + slides.length) % slides.length];
-        for (const image of slide?.querySelectorAll<HTMLImageElement>('img[loading="lazy"]') ?? []) image.loading = "eager";
-    }
 }
