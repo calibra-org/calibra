@@ -751,7 +751,7 @@ What this asks of a release:
 ## Rollback
 
 ```sh
-./deploy.sh --rollback          # previous recorded tag
+./deploy.sh --rollback          # previous recorded tag (its images are kept; older ones are removed by every deploy)
 ./deploy.sh <older-sha>         # or any earlier tag still in the registry
 ```
 

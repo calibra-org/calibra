@@ -59,6 +59,17 @@ running_image() { awk -F= -v s="$1" '$1 == s { print $2 }' "$F/running"; }
 if [ "${1:-}" = image ]; then
     case "${2:-}" in
         inspect) has local "$3" && exit 0; exit 1 ;;
+        ls)
+            for a in "$@"; do repo="$a"; done
+            awk -v r="$repo:" 'index($0, r) == 1 { print substr($0, length(r) + 1) }' "$F/local"
+            exit 0 ;;
+        rm)
+            # Like docker without -f: an image a container uses stays.
+            grep -qF "=$3" <(sed 's/$/|/' "$F/running" | grep -F "=$3|") && exit 1
+            tmp="$(mktemp)"
+            grep -vxF "$3" "$F/local" >"$tmp" || true
+            mv "$tmp" "$F/local"
+            exit 0 ;;
         *) exit 0 ;;
     esac
 fi
@@ -268,6 +279,34 @@ publish v1
 echo "GOTENBERG_URL=" >>"$BOX/deploy/.env"
 deploy v1
 check "GOTENBERG_URL= in .env leaves it out" '[ "$RC" = 0 ] && [ -z "$(runs gotenberg)" ] && ! grep -q "the PDF service is not running" <<<"$OUT"'
+
+say "old release images leave the disk, and nothing a release can need does"
+box images
+on_box() { grep -qxF "$REG/raayti-$1:$2" "$BOX/state/local"; }
+for t in v1 v2 v3; do publish "$t"; done
+deploy v1
+echo "$REG/raayti-caddy:v0" >>"$BOX/state/local"
+echo "postgres:17-alpine" >>"$BOX/state/local"
+deploy v2
+check "the second release keeps the first for a rollback" 'on_box api v1 && on_box web v1 && on_box api v2'
+deploy v3
+check "the third drops the first's six images" '[ "$RC" = 0 ] && ! grep -qE "raayti-(api|platform|admin|web|marketing|mcp):v1$" "$BOX/state/local" && grep -q "removed 6 old release image" <<<"$OUT"'
+check "…and keeps the running and the previous release" 'on_box api v2 && on_box mcp v2 && on_box marketing v2 && on_box api v3 && on_box marketing v3'
+check "…and never touches another image" 'on_box caddy v0 && grep -qx "postgres:17-alpine" "$BOX/state/local"'
+deploy --rollback
+check "the rollback still works" '[ "$RC" = 0 ] && [ "$(runs api)" = "$REG/raayti-api:v2" ]'
+publish bad
+break_image api bad
+deploy bad
+publish v4
+deploy v4
+check "a failed release's images go with the next deploy" '[ "$RC" = 0 ] && ! on_box api bad && on_box api v2 && on_box api v4'
+for t in v5 v6 v7; do
+    publish "$t"
+    break_image marketing "$t"
+    deploy "$t"
+done
+check "a landing left on an older tag keeps its image" '[ "$(runs marketing)" = "$REG/raayti-marketing:v4" ] && on_box marketing v4 && ! on_box api v4'
 
 say "a failed migration switches nothing"
 box migrate

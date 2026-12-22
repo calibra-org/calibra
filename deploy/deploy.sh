@@ -352,6 +352,32 @@ landing_gate() {
     die "the landing is unhealthy on raayti-marketing:$now and on raayti-marketing:$before too — api, panels and shops run $release (docker compose logs marketing)"
 }
 
+# Every release leaves about 2.5 GB of images behind, and /health/ready fails on a disk over 80% full,
+# so a forgotten pile of them blocks the next release. drop_old_images removes the release images no
+# release can need: it keeps the running release, the one --rollback returns to, the landing's own tag
+# and the tag being deployed. Only the six images a release is made of are ever looked at (never
+# caddy, postgres, volumes or data), docker itself refuses to remove one a container still uses
+# (no -f), and every removed image can be pulled from the registry again. Never fatal.
+RELEASE_IMAGES="api platform admin web marketing mcp"
+drop_old_images() {
+    local registry keep name tag removed=0
+    registry="$(env_get .env RAAYTI_REGISTRY)"
+    # Without a recorded release there is no telling what is in use: leave everything.
+    [ -n "$registry" ] && [ -s .release ] || return 0
+    keep="$(printf '%s\n' "$(cat .release)" "$(cat .release.previous 2>/dev/null || true)" \
+        "$(env_get .env RAAYTI_TAG)" "$@")"
+    for name in $RELEASE_IMAGES; do
+        while IFS= read -r tag; do
+            [ -n "$tag" ] && [ "$tag" != "<none>" ] || continue
+            grep -qxF -- "$tag" <<<"$keep" && continue
+            [ "$name" = marketing ] && [ "$tag" = "$(marketing_tag)" ] && continue
+            if docker image rm "$registry/raayti-$name:$tag" >/dev/null 2>&1; then removed=$((removed + 1)); fi
+        done < <(docker image ls --format '{{.Tag}}' "$registry/raayti-$name" 2>/dev/null || true)
+    done
+    [ "$removed" = 0 ] || log "removed $removed old release image(s)"
+    docker image prune -f >/dev/null 2>&1 || true
+}
+
 # Storefront page shells are keyed by the build, so a new web image starts with an empty page cache
 # (the tag ledger and the api's own cache stay warm). Render every active shop's home and listing
 # once from inside the web container, so the first shoppers get cached pages. Best effort: never
@@ -402,6 +428,8 @@ fi
 
 tag="${1:?usage: ./deploy.sh <tag> | --rollback}"
 log "deploying $tag (current: ${current:-none})"
+# Before the pull, so what earlier or failed releases left behind cannot fill the disk under this one.
+drop_old_images "$tag"
 set_tag "$tag"
 docker compose pull --quiet api platform admin web
 landing_missing=0
@@ -430,7 +458,7 @@ if [ "$ROLL_FAILED" = 0 ] && health; then
     pdf_up
     landing_gate "$landing_before" "$tag"
     [ "$landing_missing" = 0 ] || die "deployed $tag without its landing: the registry has no $(marketing_image "$tag"), so the apex stays on raayti-marketing:$(marketing_tag)"
-    docker image prune -f >/dev/null
+    drop_old_images
 else
     [ "$ROLL_FAILED" = 1 ] && log "a new container of $tag never became healthy" || log "health check failed for $tag"
     if [ -n "$current" ]; then
