@@ -265,8 +265,14 @@ async function homeBanners(tenantId: number, categories: ReadonlySet<number>): P
 /** Copies the pictures into the shared folder and leaves each media row with its file names only. */
 async function sharePictures(kind: ShopKind, media: SnapshotRow[], log?: (line: string) => void): Promise<number> {
     const disk = drive.use(MEDIA_DISK);
-    const { objects } = await disk.listAll(shopFileKey(kind, ""), { recursive: true });
-    const there = new Set([...objects].filter((entry) => entry.isFile).map((entry) => (entry as { key: string }).key));
+    const there = new Set<string>();
+    /** The bucket answers a thousand names at a time. */
+    let paginationToken: string | undefined;
+    do {
+        const page = await disk.listAll(shopFileKey(kind, ""), { recursive: true, paginationToken });
+        for (const entry of page.objects) if (entry.isFile) there.add((entry as { key: string }).key);
+        paginationToken = page.paginationToken;
+    } while (paginationToken);
     const copies: Array<[from: string, to: string]> = [];
     const share = (url: string): string => {
         const key = keyFromPublicUrl(url);

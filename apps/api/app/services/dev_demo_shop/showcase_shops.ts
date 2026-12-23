@@ -351,7 +351,7 @@ export const SHOWCASE_SHOPS: DemoShopPreset[] = [
         ],
         roots: [
             ...under(g("gifts", "هدیه", "Gifts", "gift"), [
-                ["musical-globe-and-box", "Music Boxes", 7, "music"],
+                ["musical-globe-and-box", "Music Boxes", 7, "eighth-notes"],
                 ["doll", "Soft Toys", 8, "gift"],
                 ["key-holder", "Key Rings", 6, "key-round"],
                 ["candle", "Candles", 7, "flame"],
