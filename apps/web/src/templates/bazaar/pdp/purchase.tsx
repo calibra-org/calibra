@@ -8,7 +8,6 @@ import { usePdpViewer } from "#/lib/client/use-pdp-viewer";
 import type { GalleryImage, PurchaseVariation, VariantAxis } from "#/lib/page-models/product";
 import type { AlertType, AlertViewer } from "#/lib/product-alerts";
 import {
-    availableTerms,
     chooseTerm,
     initialSelection,
     type PurchaseState,
@@ -44,24 +43,28 @@ export interface PurchaseInput {
     suggestions: CardProduct[];
 }
 
+/** One term of one axis. */
+export interface AskedTerm {
+    attributeId: number;
+    termId: number;
+}
+
 interface PurchaseContextValue extends PurchaseInput {
     /** The shopper (from the page's viewer hole; a guest until it streams in). */
     viewer: AlertViewer;
     /** Their live alerts on this product (from the viewer hole). */
     activeAlerts: { type: AlertType; variation_id: number | null }[];
     selection: Selection;
-    choose: (attributeId: number, termId: number | undefined) => void;
+    /** Choose a term (or clear it); `then` is chosen right after, for "switch to the colour that has this size". */
+    choose: (attributeId: number, termId: number | undefined, then?: AskedTerm) => void;
     state: PurchaseState<PurchaseVariation>;
     /** The photo of what is being bought: the chosen variation's own, else the product's first. */
     photo: string | null;
     /** The chosen terms in words, one per axis ("Black", "34-36"). */
     chosen: string[];
-    /** Terms of an axis that go with the other choices. */
-    allowed: (axis: VariantAxis) => Set<number>;
-    /** Terms of an axis that can be bought at all, if need be with other choices. */
-    buyable: (axis: VariantAxis) => Set<number>;
-    /** The axis whose choice the last tap dropped (its term did not go with the new one), until it is chosen again. */
-    reopened: number | null;
+    /** The term the shopper tapped, or just lost, that its axis does not offer with the choices above it. */
+    asked: AskedTerm | null;
+    askAbout: (attributeId: number, termId: number) => void;
     /** The cart line for the current product/variation, once it is in the cart. */
     line: ReturnType<typeof useCartLineFor>;
     add: () => Promise<void>;
@@ -95,7 +98,7 @@ export function PurchaseProvider({ value, children }: { value: PurchaseInput; ch
     const activeAlerts = pdpViewer.activeAlerts;
     const viewer = useMemo<AlertViewer>(() => ({ signedIn: pdpViewer.signedIn, email: pdpViewer.email }), [pdpViewer]);
     const [selection, setSelection] = useState<Selection>(() => initialSelection(axes));
-    const [reopened, setReopened] = useState<number | null>(null);
+    const [asked, setAsked] = useState<AskedTerm | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [addedOpen, setAddedOpen] = useState(false);
     const alertSheet = useOverlay<AlertType>();
@@ -116,20 +119,19 @@ export function PurchaseProvider({ value, children }: { value: PurchaseInput; ch
     const firstMissing = axes.find((axis) => axis.attribute_id === state.missing[0]) ?? null;
 
     const choose = useCallback(
-        (attributeId: number, termId: number | undefined) => {
+        (attributeId: number, termId: number | undefined, then?: AskedTerm) => {
             setError(null);
-            const next = chooseTerm(variations, axes, selection, attributeId, termId);
-            const dropped = axes.find(
+            let next = chooseTerm(variations, axes, selection, attributeId, termId);
+            if (then) next = chooseTerm(variations, axes, next, then.attributeId, then.termId);
+            const lost = axes.find(
                 ({ attribute_id: id }) => id !== attributeId && selection[id] !== undefined && next[id] === undefined,
             );
             setSelection(next);
-            setReopened((open) => dropped?.attribute_id ?? (open !== null && next[open] === undefined ? open : null));
+            setAsked(lost ? { attributeId: lost.attribute_id, termId: selection[lost.attribute_id]! } : null);
         },
         [axes, selection, variations],
     );
-
-    const allowed = useCallback((axis: VariantAxis) => availableTerms(variations, axis, selection), [variations, selection]);
-    const buyable = useCallback((axis: VariantAxis) => availableTerms(variations, axis, {}), [variations]);
+    const askAbout = useCallback((attributeId: number, termId: number) => setAsked({ attributeId, termId }), []);
 
     const add = useCallback(async () => {
         if (state.needsChoice) {
@@ -164,9 +166,8 @@ export function PurchaseProvider({ value, children }: { value: PurchaseInput; ch
             state,
             photo,
             chosen,
-            allowed,
-            buyable,
-            reopened,
+            asked,
+            askAbout,
             line,
             add,
             adding,
@@ -189,9 +190,8 @@ export function PurchaseProvider({ value, children }: { value: PurchaseInput; ch
             state,
             photo,
             chosen,
-            allowed,
-            buyable,
-            reopened,
+            asked,
+            askAbout,
             line,
             add,
             adding,

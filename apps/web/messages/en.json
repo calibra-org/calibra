@@ -130,6 +130,8 @@
         "onBackorder": "Available on backorder",
         "chooseOptions": "Choose options",
         "selectOption": "Choose {name}",
+        "crossedIn": "Crossed-out options aren't available in {within}.",
+        "crossedSoldOut": "Crossed-out options are sold out for now.",
         "unavailable": "Not available in this combination",
         "quantity": "Quantity",
         "decrease": "Decrease quantity",

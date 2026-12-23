@@ -8,6 +8,8 @@ import {
     initialSelection,
     resolvePurchase,
     variationAxes,
+    viewAxis,
+    waysToTerm,
     type VariationLike,
 } from "#/lib/variations";
 
@@ -79,6 +81,37 @@ describe("availableTerms", () => {
 
     it("keeps every term reachable through an 'any' variation", () => {
         assert.deepEqual([...availableTerms(variations, size, { [COLOR]: BLUE })], [S, M]);
+    });
+});
+
+describe("viewAxis", () => {
+    const axes = variationAxes(links);
+    const [color, size] = axes as [(typeof axes)[0], (typeof axes)[0]];
+    const only = (id: number, c: number, s: number): VariationLike => ({
+        id,
+        attribute_pins: [
+            { attribute_id: COLOR, term_id: c },
+            { attribute_id: SIZE, term_id: s },
+        ],
+        stock_status: "in_stock",
+    });
+    const split = [only(1, RED, S), only(2, BLUE, M)];
+    const chosen = { [COLOR]: RED, [SIZE]: S };
+
+    it("never narrows an axis by the ones below it", () => {
+        assert.deepEqual([...viewAxis(split, axes, color, chosen).allowed], [RED, BLUE]);
+    });
+
+    it("narrows an axis by the ones above it, and says which", () => {
+        const view = viewAxis(split, axes, size, chosen);
+        assert.deepEqual([...view.allowed], [S]);
+        assert.deepEqual([...view.buyable], [S, M]);
+        assert.deepEqual(view.within, [COLOR]);
+    });
+
+    it("finds the choice above that has a missing term", () => {
+        assert.deepEqual(waysToTerm(split, axes, size, M, chosen), { attributeId: COLOR, termIds: [BLUE] });
+        assert.equal(waysToTerm([only(1, RED, S)], axes, size, M, chosen), null);
     });
 });
 

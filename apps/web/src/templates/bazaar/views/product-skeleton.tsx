@@ -23,7 +23,7 @@ import type { ProductDetail } from "#/lib/data";
 import { formatNumber } from "#/lib/format";
 import { galleryImages } from "#/lib/page-models/product";
 import type { ReviewStats } from "#/lib/product-detail";
-import { availableTerms, initialSelection, resolvePurchase } from "#/lib/variations";
+import { viewAxis, initialSelection, resolvePurchase } from "#/lib/variations";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import { BAZAAR_KIT } from "../composer/kit";
@@ -58,7 +58,7 @@ import { loadProductSkeleton, type ProductSkeletonModel } from "../pdp/skeleton-
 import { SPEC_PREVIEW, SpecRows } from "../pdp/spec-rows";
 import { OnlyLeft, StockLabel } from "../pdp/stock-label";
 import { DealStrip, KeyFeatures, TitleBlock } from "../pdp/title-block";
-import { AxisRow, VARIANT_AXES } from "../pdp/variant-axis";
+import { AxisRow, choiceWords, VARIANT_AXES } from "../pdp/variant-axis";
 import { HeartButton } from "../product/heart-button";
 import { PriceBlock } from "../product/price-block";
 import { ProductRailSkeleton } from "../product/skeletons";
@@ -184,15 +184,18 @@ function ProductLoading({
                         />
                         {axes.length > 0 ? (
                             <div inert className={VARIANT_AXES}>
-                                {axes.map((axis) => (
-                                    <AxisRow
-                                        key={axis.attribute_id}
-                                        axis={axis}
-                                        chosen={selection[axis.attribute_id]}
-                                        allowed={availableTerms(variations, axis, selection)}
-                                        buyable={availableTerms(variations, axis, {})}
-                                    />
-                                ))}
+                                {axes.map((axis) => {
+                                    const view = viewAxis(variations, axes, axis, selection);
+                                    return (
+                                        <AxisRow
+                                            key={axis.attribute_id}
+                                            axis={axis}
+                                            chosen={selection[axis.attribute_id]}
+                                            view={view}
+                                            within={choiceWords(axes, view.within, (id) => selection[id])}
+                                        />
+                                    );
+                                })}
                             </div>
                         ) : null}
                         {pageSetting(design, "product", "key_features") !== false ? (

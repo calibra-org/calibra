@@ -130,6 +130,8 @@
         "onBackorder": "قابل سفارش (پیش‌خرید)",
         "chooseOptions": "انتخاب گزینه‌ها",
         "selectOption": "انتخاب {name}",
+        "crossedIn": "گزینه‌های خط‌خورده در {within} موجود نیستند.",
+        "crossedSoldOut": "گزینه‌های خط‌خورده فعلاً ناموجودند.",
         "unavailable": "این ترکیب موجود نیست",
         "quantity": "تعداد",
         "decrease": "کم کردن تعداد",

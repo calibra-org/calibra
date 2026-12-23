@@ -18,13 +18,13 @@ import { routes } from "#/lib/routes";
 import { useActionRunner } from "#/lib/use-action";
 import {
     type AttributeLinkLike,
-    availableTerms,
     chooseTerm,
     findVariation,
     initialSelection,
     isPurchasable,
     type Selection,
     variationAxes,
+    viewAxis,
     type VariationLike,
 } from "#/lib/variations";
 
@@ -77,9 +77,9 @@ function StockLine({ status }: { status: StockStatus }) {
 
 /**
  * Price, stock, variation picker, quantity, and add-to-cart for one product. Variation choice is
- * resolved client-side from the detail payload (pins + per-variation price and stock); a term that
- * does not go with the other choices stays tappable and drops the one in its way, and only a term sold
- * out in every combination is disabled and struck through. The cart itself is the API's, reached through
+ * resolved client-side from the detail payload (pins + per-variation price and stock); an axis is
+ * narrowed only by those above it (every colour stays open; choosing one drops a size it does not come
+ * in), and struck-through terms always come with a line that says why. The cart itself is the API's, reached through
  * the `addToCart` server action: success shows a toast with a shortcut to the cart, a refusal
  * (out of stock, only N left, …) shows under the button in the shopper's language. On phones a
  * sticky bar keeps the price and the button in reach while scrolling.
@@ -203,15 +203,20 @@ export function PurchasePanel({
 
             {axes.map((axis) => {
                 const meta = axesMeta.find((m) => m.attributeId === axis.attribute_id);
-                const allowed = availableTerms(variations, axis, selection);
-                const buyable = availableTerms(variations, axis, {});
+                const { allowed, buyable, within } = viewAxis(variations, axes, axis, selection);
+                const missing = axis.term_ids.filter((id) => !allowed.has(id));
+                const inOther = within.length > 0 && missing.some((id) => buyable.has(id));
+                const withinWords = within
+                    .map((id) => axesMeta.find((m) => m.attributeId === id))
+                    .map((m) => `${m?.name} ${m?.terms[selection[m.attributeId] ?? 0]}`)
+                    .join("، ");
                 const chosen = selection[axis.attribute_id];
                 return (
                     <fieldset key={axis.attribute_id} className="space-y-2.5">
                         <legend className="text-sm text-muted-foreground">
                             {meta?.name}
                             {chosen !== undefined && meta?.terms[chosen] ? (
-                                <span className="ms-1.5 font-semibold text-foreground">{meta.terms[chosen]}</span>
+                                <bdi className="ms-1.5 font-semibold text-foreground">{meta.terms[chosen]}</bdi>
                             ) : null}
                         </legend>
                         <div className="flex flex-wrap gap-2">
@@ -219,8 +224,7 @@ export function PurchasePanel({
                                 const termLabel = meta?.terms[termId] ?? String(termId);
                                 const swatch = meta?.displayType === "color_swatch" ? (meta.colors?.[termId] ?? null) : null;
                                 const active = chosen === termId;
-                                const disabled = !buyable.has(termId);
-                                const aside = !disabled && !active && !allowed.has(termId);
+                                const disabled = !allowed.has(termId);
                                 return (
                                     <button
                                         key={termId}
@@ -240,7 +244,6 @@ export function PurchasePanel({
                                             active
                                                 ? "border-accent-ink bg-accent-soft text-accent-ink ring-1 ring-accent-ink"
                                                 : "border-border-strong bg-surface text-foreground hover:border-foreground/40",
-                                            aside && "border-dashed text-muted-foreground",
                                             disabled &&
                                                 "cursor-not-allowed border-dashed bg-muted text-muted-foreground line-through decoration-1 hover:border-border-strong",
                                         )}
@@ -259,6 +262,11 @@ export function PurchasePanel({
                                 );
                             })}
                         </div>
+                        {missing.length > 0 ? (
+                            <p role="status" className="text-sm text-muted-foreground">
+                                {inOther ? t("crossedIn", { within: withinWords }) : t("crossedSoldOut")}
+                            </p>
+                        ) : null}
                     </fieldset>
                 );
             })}

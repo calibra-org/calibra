@@ -50,11 +50,7 @@ export function findVariation(
     return variations.find((variation) => compatible(variation, selection)) ?? null;
 }
 
-/**
- * Terms of one axis that lead to at least one purchasable variation given the other choices. With an
- * empty selection: every term that can be bought at all. A term in the second set only stays
- * tappable ({@link chooseTerm} drops the choices it does not go with); one in neither is sold out.
- */
+/** Terms of one axis that lead to at least one purchasable variation given the choices in `selection`. */
 export function availableTerms(variations: VariationLike[], axis: AttributeLinkLike, selection: Selection): Set<number> {
     const result = new Set<number>();
     for (const term of axis.term_ids) {
@@ -86,6 +82,65 @@ export function chooseTerm(
         if (variations.some((variation) => isPurchasable(variation) && compatible(variation, probe))) next = probe;
     }
     return next;
+}
+
+/** What an axis offers right now ({@link viewAxis}). */
+export interface AxisView {
+    /** Terms that go with the choices on the axes above this one. */
+    allowed: Set<number>;
+    /** Terms that can be bought at all; one missing here is sold out in every combination. */
+    buyable: Set<number>;
+    /** The axes above it that narrow it: chosen, with more than one term to choose from. */
+    within: number[];
+}
+
+/**
+ * An axis is narrowed only by the axes above it, never by the ones below: a colour is always open, and
+ * a size is or is not made in that colour. Narrowing both ways leaves shoppers with options that look
+ * blocked for a reason they cannot see.
+ */
+export function viewAxis(
+    variations: VariationLike[],
+    axes: AttributeLinkLike[],
+    axis: AttributeLinkLike,
+    selection: Selection,
+): AxisView {
+    const chosenAbove = axes
+        .slice(
+            0,
+            axes.findIndex((other) => other.attribute_id === axis.attribute_id),
+        )
+        .filter((other) => selection[other.attribute_id] !== undefined);
+    const above = Object.fromEntries(chosenAbove.map((other) => [other.attribute_id, selection[other.attribute_id]]));
+    return {
+        allowed: availableTerms(variations, axis, above),
+        buyable: availableTerms(variations, axis, {}),
+        within: chosenAbove.filter((other) => other.term_ids.length > 1).map((other) => other.attribute_id),
+    };
+}
+
+/**
+ * For a term its axis does not offer right now: the nearest axis above it where another choice would,
+ * and which terms there do. `null` when no single change is enough.
+ */
+export function waysToTerm(
+    variations: VariationLike[],
+    axes: AttributeLinkLike[],
+    axis: AttributeLinkLike,
+    termId: number,
+    selection: Selection,
+): { attributeId: number; termIds: number[] } | null {
+    const above = axes.slice(
+        0,
+        axes.findIndex((other) => other.attribute_id === axis.attribute_id),
+    );
+    const wanted: Selection = { [axis.attribute_id]: termId };
+    for (const other of above) wanted[other.attribute_id] = selection[other.attribute_id];
+    for (const other of above.reverse()) {
+        const found = availableTerms(variations, other, wanted);
+        if (found.size > 0) return { attributeId: other.attribute_id, termIds: [...found] };
+    }
+    return null;
 }
 
 /** Pre-select every axis that only has one possible term. */
