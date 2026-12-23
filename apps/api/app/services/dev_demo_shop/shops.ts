@@ -1,3 +1,4 @@
+import { SHOWCASE_SHOPS } from "#services/dev_demo_shop/showcase_shops";
 import type { SourceName } from "#services/dev_demo_shop/types";
 import type { BrandingSettingsInput } from "#services/storefront_branding_service";
 
@@ -14,11 +15,33 @@ export interface DemoShopRoot {
     /** Source category code (`/search/category-<code>/`). */
     code: string;
     titleEn: string;
+    /** The menu name when the source's own does not fit (a root that is the rest of a broader category). */
+    titleFa?: string;
     weight: number;
     /** The lucide icon (kebab-case) the shop's menus show for this category; must be a canonical lucide name. */
     icon?: string;
     /** Optional top-level parent (e.g. Men / Women / Kids) the root sits under in the shop's menu. */
     group?: { code: string; titleFa: string; titleEn: string; icon?: string };
+}
+
+/** What a product must have to be picked; a preset without it takes the best sellers as they come. */
+export interface DemoShopQuality {
+    /** Photos the source must have. */
+    minImages: number;
+    /** 0–100, checked only on a product that has ratings. */
+    minRating: number;
+    /** Titles never taken. */
+    exclude: RegExp;
+    /** Share of a root's cheapest candidates left out (0–1): best sellers alone are mostly small change. */
+    skipCheapest: number;
+    /** The main photo is a sharp picture on a plain light ground: the first such photo leads, a product with none is left out. */
+    cleanMainPhoto: boolean;
+    /** How many of the first photos may lead (default 5); 1 where later ones show the packaging. */
+    leadWithin?: number;
+    /** The lead photo's top corners are empty too (no badge). */
+    plainTopCorners?: boolean;
+    /** Products of one root whose titles start alike (one model in many designs). */
+    maxPerLine: number;
 }
 
 export interface DemoShopPreset {
@@ -34,6 +57,11 @@ export interface DemoShopPreset {
     provision: boolean;
     palette: NonNullable<BrandingSettingsInput["palette"]>;
     roots: DemoShopRoot[];
+    quality?: DemoShopQuality;
+    /** Reviews written by us instead of the source's. */
+    ownReviews?: boolean;
+    /** Source ids turned down by eye; the next best product takes the place. */
+    rejected?: readonly number[];
 }
 
 export const DEMO_SHOP_PASSWORD = "Passw0rd1!";
@@ -180,6 +208,8 @@ DEMO_SHOPS.kasra = {
         { code: "kids-apparel", titleEn: "Kids' Clothing & Shoes", weight: 12, icon: "baby", group: KIDS },
     ],
 };
+
+for (const preset of SHOWCASE_SHOPS) DEMO_SHOPS[preset.slug] = preset;
 
 /** Largest-remainder split of `count` over the roots' weights. */
 export function rootQuotas(roots: DemoShopRoot[], count: number): Map<string, number> {

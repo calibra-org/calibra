@@ -64,7 +64,27 @@ const tipax = (tehranCost: number, provincesCost: number): DemoMethod => ({
     provinces: { cost: provincesCost, transit: [2, 4] },
 });
 
+/** Free delivery by post over an amount in Rial. */
+const freeOver = (amount: number): DemoMethod => ({
+    code: "free_shipping",
+    mode: "carrier",
+    carrier: "post_pishtaz",
+    title: { fa: "ارسال رایگان با پست پیشتاز", en: "Free shipping (Iran Post Pishtaz)" },
+    handlingDays: 1,
+    cutoff: "14:00",
+    tehran: { cost: 0, transit: [2, 3] },
+    provinces: { cost: 0, transit: [3, 6] },
+    freeOver: amount,
+});
+
 const DEMO_SHIPPING: Record<string, DemoMethod[]> = {
+    avan: [pishtaz(550_000, 750_000), tipax(950_000, 1_350_000), freeOver(50_000_000)],
+    rozha: [pishtaz(490_000, 690_000), tipax(890_000, 1_250_000), freeOver(30_000_000)],
+    khaneno: [tipax(1_200_000, 1_750_000), pishtaz(690_000, 890_000), freeOver(60_000_000)],
+    banooch: [pishtaz(490_000, 690_000), tipax(850_000, 1_190_000), freeOver(20_000_000)],
+    zarnab: [tipax(1_500_000, 1_900_000)],
+    honarkade: [tipax(1_100_000, 1_600_000), pishtaz(690_000, 890_000), freeOver(50_000_000)],
+    hamechiz: [pishtaz(550_000, 750_000), tipax(950_000, 1_350_000), freeOver(40_000_000)],
     electro: [
         {
             code: "courier",

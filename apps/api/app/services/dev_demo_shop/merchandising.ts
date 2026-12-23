@@ -19,6 +19,167 @@ import { currentTrx } from "#services/tenant_context";
 /** Slugs of the demo collections (replaced on every run). */
 export const DEMO_COLLECTION_SLUGS = ["editors-picks", "under-5m", "big-discounts"] as const;
 
+/** A shop's own themed collections: products of some categories (by their Persian names), narrowed by rules. */
+interface ThemedCollection {
+    slug: string;
+    fa: { title: string; description: string };
+    en: { title: string; description: string };
+    categories: string[];
+    rules?: Record<string, unknown>;
+    home?: boolean;
+}
+
+const THEMED: Record<string, ThemedCollection[]> = {
+    avan: [
+        themed(
+            "winter-wardrobe",
+            "کمد زمستانی",
+            "پالتو، بافت و بوت برای روزهای سرد.",
+            "Winter wardrobe",
+            ["پالتو زنانه", "ژاکت و پلیور مردانه", "کاپشن مردانه", "نیم بوت مردانه"],
+            true,
+        ),
+        themed(
+            "office-style",
+            "استایل محل کار",
+            "پیراهن، شومیز و کفش رسمی برای هر روز کاری.",
+            "Office style",
+            ["شومیز زنانه", "پیراهن مردانه", "کفش رسمی مردانه"],
+            true,
+        ),
+        themed("everyday-basics", "ساده‌های همیشگی", "تی‌شرت، جین و کتانی که با همه چیز جور می‌شوند.", "Everyday basics", [
+            "تی شرت زنانه",
+            "تی شرت مردانه",
+            "شلوار جین مردانه",
+            "کفش روزمره مردانه",
+        ]),
+        themed("finishing-touch", "جزئیاتی که کاملش می‌کند", "کیف، ساعت و عینک.", "The finishing touch", ["کیف", "اکسسوری"]),
+    ],
+    rozha: [
+        themed(
+            "morning-routine",
+            "روتین صبح",
+            "شوینده، تونر، آبرسان و ضدآفتاب، به ترتیب.",
+            "Morning routine",
+            ["مراقبت پوست"],
+            true,
+        ),
+        themed("evening-look", "آرایش مهمانی", "رژ لب، سایه و ریمل برای شب‌های خاص.", "Evening look", ["آرایش"], true),
+        themed("signature-scent", "عطر امضای شما", "عطرهای زنانه و مردانه و بادی اسپلش.", "Your signature scent", ["عطر"]),
+        themed("hair-spa", "اسپای خانگی", "مراقبت مو و بدن با چیزهای ساده.", "Home spa", ["مو و بدن"]),
+    ],
+    khaneno: [
+        themed(
+            "cosy-corner",
+            "یک گوشهٔ دنج",
+            "چراغ، شمع، پتو و شال مبل.",
+            "A cosy corner",
+            ["روشنایی", "شمع", "پتو", "شال مبل و تخت"],
+            true,
+        ),
+        themed("new-kitchen", "آشپزخانهٔ تازه", "قابلمه، ابزار و ظرف‌هایی برای شروع.", "A fresh kitchen", ["پخت‌وپز"], true),
+        themed("guest-table", "میز مهمانی", "لیوان، کاسه و قاشق و چنگال.", "The guest table", ["سرو و پذیرایی"]),
+        themed("home-gifts", "هدیهٔ خانهٔ نو", "گلدان، ساعت و قاب عکس.", "Housewarming gifts", [
+            "گل و گلدان",
+            "ساعت رومیزی",
+            "قاب عکس",
+        ]),
+    ],
+    banooch: [
+        themed("good-morning", "صبحانهٔ کامل", "عسل، ارده، مربا و چای.", "A full breakfast", ["صبحانه", "چای سیاه"], true),
+        themed(
+            "guests-coming",
+            "مهمان داریم",
+            "آجیل، گز و شکلات برای پذیرایی.",
+            "Guests are coming",
+            ["آجیل و خشکبار", "گز، سوهان و پولکی"],
+            true,
+        ),
+        themed("coffee-lovers", "برای عاشقان قهوه", "دانه و پودر، از ملایم تا تلخ.", "For coffee lovers", ["قهوه"]),
+        themed("sweet-gifts", "هدیه‌های شیرین", "شکلات و شیرینی برای هدیه.", "Sweet gifts", ["شکلات و شیرینی"]),
+    ],
+    zarnab: [
+        themed(
+            "everyday-gold",
+            "طلای هر روز",
+            "گوشواره و گردنبند ظریف برای هر روز.",
+            "Everyday gold",
+            ["گوشواره طلا زنانه", "گردنبند طلا زنانه", "زنجیر طلا زنانه"],
+            true,
+        ),
+        themed(
+            "proposal",
+            "برای یک بله",
+            "انگشترهایی برای لحظه‌ای که فراموش نمی‌شود.",
+            "For the big yes",
+            ["انگشتر طلا زنانه"],
+            true,
+        ),
+        themed("silver-love", "نقره‌های خاص", "نقره با قیمت هدیه.", "Special silver", ["نقرهٔ زنانه"]),
+        themed("complete-sets", "ست کامل", "سرویس و نیم‌ست طلا و نقره.", "Complete sets", ["سرویس طلا زنانه", "سرویس نقره زنانه"]),
+    ],
+    honarkade: [
+        themed(
+            "persian-table",
+            "سفرهٔ ایرانی",
+            "سفال، مس و رومیزی.",
+            "The Persian table",
+            ["ظروف سنتی", "محصولات مسی", "رومیزی، رانر و زیربشقابی سنتی"],
+            true,
+        ),
+        themed(
+            "isfahan",
+            "یادگار اصفهان",
+            "میناکاری، خاتم و فیروزه‌کوبی.",
+            "From Isfahan",
+            ["میناکاری", "خاتم کاری", "فیروزه کوبی"],
+            true,
+        ),
+        themed("warm-floors", "گرمای بافته", "گلیم، گبه و کوسن.", "Woven warmth", ["بافته‌ها"]),
+        themed("handmade-gifts", "هدیهٔ دست‌ساز", "کارهای کوچک با امضای هنرمند.", "Handmade gifts", [
+            "دکور دست‌ساز",
+            "سفال، سرامیک و چینی",
+        ]),
+    ],
+    hamechiz: [
+        themed("gift-ideas", "ایدهٔ هدیه", "هدیه‌هایی که یادشان می‌ماند.", "Gift ideas", ["هدیه"], true),
+        themed(
+            "work-anywhere",
+            "کار از هر جا",
+            "هدفون، پاوربانک، دفتر و ماگ.",
+            "Work from anywhere",
+            ["هدفون، هدست و هندزفری", "پاوربانک (شارژر همراه)", "دفتر", "ماگ"],
+            true,
+        ),
+        themed("weekend-trip", "سفر آخر هفته", "کوله، چراغ‌قوه و وسایل کمپ.", "Weekend trip", ["سفر"]),
+        themed("game-night", "شب بازی", "بردگیم و پازل برای دورهمی.", "Game night", ["بازی فکری", "پازل"]),
+    ],
+};
+
+function themed(
+    slug: string,
+    title: string,
+    description: string,
+    titleEn: string,
+    categories: string[],
+    home = false,
+): ThemedCollection {
+    return { slug, fa: { title, description }, en: { title: titleEn, description: titleEn }, categories, home };
+}
+
+/** Ids of the shop's categories with these Persian names, each with everything below it. */
+async function categoryTreeIds(names: string[]): Promise<number[]> {
+    const { rows } = (await currentTrx().rawQuery(
+        `WITH RECURSIVE tree AS (
+             SELECT c.id FROM product_categories c JOIN product_category_translations t ON t.category_id = c.id AND t.locale = 'fa'
+              WHERE t.name = ANY(?)
+             UNION SELECT c.id FROM product_categories c JOIN tree ON c.parent_id = tree.id)
+         SELECT id FROM tree`,
+        [names],
+    )) as { rows: { id: string }[] };
+    return rows.map((row) => Number(row.id));
+}
+
 interface DealPlan {
     percent: number;
     cap: number | null;
@@ -41,6 +202,17 @@ const PLAN: DealPlan[] = [
     { percent: 40, cap: 40, sold: 0, limit: 1, endsInDays: 0, scheduled: true },
 ];
 
+interface CollectionPlan {
+    slug: string;
+    type: "manual" | "rule";
+    showOnHome: boolean;
+    imageMediaId: number | null;
+    fa: { title: string; description: string };
+    en: { title: string; description: string };
+    rules: Record<string, unknown>;
+    items: number[];
+}
+
 export interface DemoMerchandisingResult {
     deals: number;
     collections: number;
@@ -60,7 +232,7 @@ async function pickProducts(count: number): Promise<{ id: number; regular: numbe
                 (SELECT COUNT(*) FROM product_reviews r WHERE r.product_id = p.id) AS reviews
            FROM products p
           WHERE p.status = 'publish' AND p.deleted_at IS NULL AND p.type = 'simple'
-            AND p.regular_price > 1000000 AND p.sale_price IS NULL
+            AND p.regular_price > 300000 AND p.sale_price IS NULL
             AND p.stock_status = 'instock'
           ORDER BY reviews DESC, p.id
           LIMIT 200`,
@@ -81,10 +253,13 @@ async function pickProducts(count: number): Promise<{ id: number; regular: numbe
     }));
 }
 
-export async function seedDemoMerchandising(now: DateTime = DateTime.utc()): Promise<DemoMerchandisingResult> {
+export async function seedDemoMerchandising(
+    shop: { slug: string; name: { fa: string; en: string } },
+    now: DateTime = DateTime.utc(),
+): Promise<DemoMerchandisingResult> {
     await Deal.query().delete();
     await Collection.query()
-        .whereIn("slug", [...DEMO_COLLECTION_SLUGS])
+        .whereIn("slug", [...DEMO_COLLECTION_SLUGS, ...(THEMED[shop.slug] ?? []).map((plan) => plan.slug)])
         .delete();
 
     const products = await pickProducts(PLAN.length + 8);
@@ -113,21 +288,21 @@ export async function seedDemoMerchandising(now: DateTime = DateTime.utc()): Pro
     }
 
     const picks = products.slice(0, 10);
-    const collections = [
+    const collections: CollectionPlan[] = [
         {
             slug: "editors-picks",
             type: "manual" as const,
             showOnHome: true,
             imageMediaId: picks[0]?.mediaId ?? null,
-            fa: { title: "منتخب ولتا", description: "کالاهایی که تیم ولتا این هفته پیشنهاد می‌کند." },
-            en: { title: "Volta picks", description: "What the Volta team recommends this week." },
+            fa: { title: `منتخب ${shop.name.fa}`, description: `کالاهایی که تیم ${shop.name.fa} این هفته پیشنهاد می‌کند.` },
+            en: { title: `${shop.name.en} picks`, description: `What the ${shop.name.en} team recommends this week.` },
             rules: {},
             items: picks.map((p) => p.id),
         },
         {
             slug: "under-5m",
             type: "rule" as const,
-            showOnHome: true,
+            showOnHome: !THEMED[shop.slug],
             imageMediaId: null,
             fa: { title: "زیر ۵ میلیون تومان", description: "کالاهای موجود با قیمت کمتر از ۵ میلیون تومان." },
             en: { title: "Under 5M toman", description: "In-stock products under 5 million toman." },
@@ -145,6 +320,28 @@ export async function seedDemoMerchandising(now: DateTime = DateTime.utc()): Pro
             items: [],
         },
     ];
+    for (const plan of THEMED[shop.slug] ?? []) {
+        const categoryIds = await categoryTreeIds(plan.categories);
+        if (categoryIds.length === 0) continue;
+        const cover = (await currentTrx()
+            .from("product_category_links as l")
+            .join("product_images as i", "i.product_id", "l.product_id")
+            .whereIn("l.category_id", categoryIds)
+            .orderBy("i.position")
+            .orderBy("l.product_id", "desc")
+            .select("i.media_id")
+            .first()) as { media_id: string } | undefined;
+        collections.push({
+            slug: plan.slug,
+            type: "rule",
+            showOnHome: plan.home ?? false,
+            imageMediaId: cover ? Number(cover.media_id) : null,
+            fa: plan.fa,
+            en: plan.en,
+            rules: { category_ids: categoryIds, in_stock: true, sort: "popularity", limit: 48, ...plan.rules },
+            items: [],
+        });
+    }
     for (const [position, plan] of collections.entries()) {
         const collection = await Collection.create({
             slug: plan.slug,

@@ -216,7 +216,10 @@ export async function existingTenantId(slug: string): Promise<number | null> {
 export async function ensureTenant(preset: DemoShopPreset): Promise<number> {
     const admin = db.connection("postgres_admin");
     const existing = await admin.from("tenants").where("slug", preset.slug).whereNull("deleted_at").select("id").first();
-    if (existing) return Number(existing.id);
+    if (existing) {
+        if (preset.provision) await joinDevTeamAccount(Number(existing.id));
+        return Number(existing.id);
+    }
     if (!preset.provision) throw new Error(`Tenant "${preset.slug}" does not exist — seed the dev tenants first (just seed).`);
     const { TenantProvisioningService } = await import("#services/tenant_provisioning_service");
     const result = await new TenantProvisioningService().provision({
@@ -250,19 +253,17 @@ async function joinDevTeamAccount(tenantId: number): Promise<void> {
     const { TEAM_EMAIL, TEAM_PHONE } = await import("#database/seed_modules/dev/demo_tenants_seeder");
     const account = await AccountService.upsertForSeed({ email: TEAM_EMAIL, phone: TEAM_PHONE, password: DEMO_SHOP_PASSWORD });
     const now = new Date();
-    await db
-        .connection("postgres_admin")
-        .table("users")
-        .insert({
-            tenant_id: tenantId,
-            account_id: account.accountId,
-            role: "owner",
-            locale: "fa",
-            created_at: now,
-            updated_at: now,
-        })
-        .onConflict(["tenant_id", "account_id"])
-        .ignore();
+    const admin = db.connection("postgres_admin");
+    const member = await admin.from("users").where({ tenant_id: tenantId, account_id: account.accountId }).select("id").first();
+    if (member) return;
+    await admin.table("users").insert({
+        tenant_id: tenantId,
+        account_id: account.accountId,
+        role: "owner",
+        locale: "fa",
+        created_at: now,
+        updated_at: now,
+    });
 }
 
 /**
@@ -653,7 +654,7 @@ async function buildTaxonomy(preset: DemoShopPreset, crawl: CrawlResult): Promis
     const groupOrder: string[] = [];
     for (const root of preset.roots) if (root.group && !groupOrder.includes(root.group.code)) groupOrder.push(root.group.code);
     for (const [index, root] of preset.roots.entries()) {
-        const titleFa = crawl.roots.find((r) => r.code === root.code)?.titleFa ?? root.titleEn;
+        const titleFa = root.titleFa ?? crawl.roots.find((r) => r.code === root.code)?.titleFa ?? root.titleEn;
         const parentId = root.group
             ? await ensureCategory(
                   root.group.code,

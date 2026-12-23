@@ -167,16 +167,18 @@ export default class DevDemoShop extends BaseCommand {
             return;
         }
 
-        const result = await crawlShop(fetcher, source, {
+        const crawled = await crawlShop(fetcher, source, {
             preset,
             count: this.count,
             limit: this.limit,
-            skipReviews: this.skipReviews,
+            skipReviews: this.skipReviews || preset.ownReviews === true,
             gallery: Math.max(1, this.gallery),
             expertImages: 6,
             productConcurrency: Math.max(2, this.concurrency * 2),
             onProgress: (message) => this.logger.info(message),
         });
+        const { withOwnReviews } = await import("#services/dev_demo_shop/own_reviews");
+        const result = preset.ownReviews ? withOwnReviews(crawled, preset.department) : crawled;
         const manifestPath = await writeManifest(fetcher, preset, result);
         this.logger.info(
             `Fetched ${result.products.length} products in ${Math.round(result.seconds)}s · manifest ${manifestPath}`,

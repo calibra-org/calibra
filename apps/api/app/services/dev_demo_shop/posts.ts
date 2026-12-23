@@ -12,9 +12,11 @@ import { CacheInvalidation } from "#services/cache_invalidation";
 import { importEditorialImages } from "#services/dev_demo_shop/editorial_images";
 import { DEMO_COLLECTION_SLUGS } from "#services/dev_demo_shop/merchandising";
 import type { DemoPicture } from "#services/dev_demo_shop/posts_content/blocks";
+import { SHOWCASE_BLOGS } from "#services/dev_demo_shop/posts_content/showcase";
 import {
     DEMO_TOPICS,
-    type DemoCategorySpec,
+    type DemoBlog,
+    type DemoTagSpec,
     type DemoCover,
     type DemoPostKit,
     type DemoProduct,
@@ -50,6 +52,19 @@ import { currentTenantId, currentTrx } from "#services/tenant_context";
  * second run changes nothing), and `replace` first deletes exactly those rows (posts, then tags,
  * then categories; versions, slugs and taxonomy links go with them by cascade).
  */
+
+const VOLTA_BLOG: DemoBlog = {
+    categories: VOLTA_POST_CATEGORIES,
+    tags: VOLTA_POST_TAGS,
+    posts: VOLTA_POSTS,
+    editorial: VOLTA_EDITORIAL_IMAGES,
+    retired: RETIRED_VOLTA_POST_SLUGS,
+};
+
+/** The blog a shop's demo is written from; Volta's stands on its own in any shop without one. */
+function blogFor(slug: string | undefined): DemoBlog {
+    return (slug === undefined ? undefined : SHOWCASE_BLOGS[slug]) ?? VOLTA_BLOG;
+}
 
 export const DEMO_POST_SLUGS: readonly string[] = VOLTA_POSTS.map((post) => post.slug);
 export const DEMO_POST_CATEGORY_SLUGS: readonly string[] = VOLTA_POST_CATEGORIES.map((category) => category.slug);
@@ -109,19 +124,19 @@ const tenant = () => String(currentTenantId());
  * The demo posts by the demo slug they were seeded under. `shop_post_slugs` holds every slug a
  * post has had (the current one included), so a post a merchant renamed is still found.
  */
-async function demoPostsBySlug(): Promise<Map<string, number>> {
+async function demoPostsBySlug(blog: DemoBlog): Promise<Map<string, number>> {
     const rows = (await currentTrx()
         .from("shop_post_slugs")
         .where("tenant_id", tenant())
-        .whereIn("slug", [...DEMO_POST_SLUGS, ...RETIRED_VOLTA_POST_SLUGS])
+        .whereIn("slug", [...blog.posts.map((post) => post.slug), ...blog.retired])
         .select("slug", "post_id")) as Array<{ slug: string; post_id: number | string }>;
     return new Map(rows.map((row) => [row.slug, Number(row.post_id)]));
 }
 
 /** Deletes the posts of retired demo slugs (content the demo no longer carries); returns how many. */
-async function removeRetiredPosts(): Promise<number> {
-    const retired = new Set<string>(RETIRED_VOLTA_POST_SLUGS);
-    const entries = [...(await demoPostsBySlug()).entries()];
+async function removeRetiredPosts(blog: DemoBlog): Promise<number> {
+    const retired = new Set<string>(blog.retired);
+    const entries = [...(await demoPostsBySlug(blog)).entries()];
     const live = new Set(entries.filter(([slug]) => !retired.has(slug)).map(([, id]) => id));
     const doomed = [...new Set(entries.filter(([slug]) => retired.has(slug)).map(([, id]) => id))].filter((id) => !live.has(id));
     if (doomed.length > 0) await ShopPost.query().whereIn("id", doomed).delete();
@@ -129,19 +144,22 @@ async function removeRetiredPosts(): Promise<number> {
 }
 
 /** Ids of the demo posts (each once). */
-async function demoPostIds(): Promise<number[]> {
-    return [...new Set((await demoPostsBySlug()).values())];
+async function demoPostIds(blog: DemoBlog): Promise<number[]> {
+    return [...new Set((await demoPostsBySlug(blog)).values())];
 }
 
 /**
  * The demo categories by the demo slug they were seeded under, through `shop_post_category_slugs`
  * (every slug a category has had, the current one included), so a renamed one is still found.
  */
-async function demoCategoriesBySlug(): Promise<Map<string, number>> {
+async function demoCategoriesBySlug(blog: DemoBlog): Promise<Map<string, number>> {
     const rows = (await currentTrx()
         .from("shop_post_category_slugs")
         .where("tenant_id", tenant())
-        .whereIn("slug", [...DEMO_POST_CATEGORY_SLUGS])
+        .whereIn(
+            "slug",
+            blog.categories.map((category) => category.slug),
+        )
         .select("slug", "category_id")) as Array<{ slug: string; category_id: number | string }>;
     return new Map(rows.map((row) => [row.slug, Number(row.category_id)]));
 }
@@ -150,13 +168,17 @@ async function demoCategoriesBySlug(): Promise<Map<string, number>> {
  * Deletes the demo posts, tags and categories (only those slugs). A merchant's own category nested
  * under a demo category moves to the top level first, so nothing of theirs is deleted.
  */
-export async function removeDemoPosts(): Promise<{ posts: number; tags: number; categories: number }> {
-    const postIds = await demoPostIds();
+export async function removeDemoPosts(slug?: string): Promise<{ posts: number; tags: number; categories: number }> {
+    const blog = blogFor(slug);
+    const postIds = await demoPostIds(blog);
     if (postIds.length > 0) await ShopPost.query().whereIn("id", postIds).delete();
     const tags = await ShopPostTag.query()
-        .whereIn("slug", [...DEMO_POST_TAG_SLUGS])
+        .whereIn(
+            "slug",
+            blog.tags.map((tag) => tag.slug),
+        )
         .delete();
-    const ids = new Set((await demoCategoriesBySlug()).values());
+    const ids = new Set((await demoCategoriesBySlug(blog)).values());
     const categories = ids.size === 0 ? [] : await ShopPostCategory.query().whereIn("id", [...ids]);
     if (ids.size > 0) {
         await ShopPostCategory.query()
@@ -313,6 +335,13 @@ async function loadKit(
         }
         return found.get(pattern) ?? null;
     };
+    const matching = (pattern: string, count: number): DemoProduct[] => {
+        const matcher = new RegExp(pattern, "iu");
+        return catalog
+            .filter((row) => matcher.test(row.name))
+            .slice(0, count)
+            .map(({ id, name, photos }) => ({ id, name, photos }));
+    };
     const topics = new Map<DemoTopic, TopicProduct[]>();
     for (const topic of DEMO_TOPICS) topics.set(topic, await topicProducts(topic));
     const categories = new Map<DemoTopic, number | null>([
@@ -334,6 +363,7 @@ async function loadKit(
     };
     return {
         find,
+        matching,
         editorial: (image) => editorial.get(image.url) ?? null,
         products: (topic, count, skip = 0) => (topics.get(topic) ?? []).slice(skip, skip + count).map((row) => row.id),
         picture: (topic, index = 0) => pictureOf(photos(topic)[index]),
@@ -360,10 +390,10 @@ async function loadKit(
 }
 
 /** Finds or creates each demo category (parents first); a merchant's later edits to one are kept. */
-async function upsertCategories(specs: DemoCategorySpec[]): Promise<Map<string, number>> {
+async function upsertCategories(blog: DemoBlog): Promise<Map<string, number>> {
     const ids = new Map<string, number>();
-    const seeded = await demoCategoriesBySlug();
-    for (const spec of specs) {
+    const seeded = await demoCategoriesBySlug(blog);
+    for (const spec of blog.categories) {
         const existing = seeded.get(spec.slug);
         if (existing !== undefined) {
             ids.set(spec.slug, existing);
@@ -382,9 +412,9 @@ async function upsertCategories(specs: DemoCategorySpec[]): Promise<Map<string, 
 }
 
 /** Finds or creates each demo tag; a merchant tag with the same folded name is reused (and never deleted by `replace`). */
-async function upsertTags(): Promise<Map<string, number>> {
+async function upsertTags(specs: DemoTagSpec[]): Promise<Map<string, number>> {
     const ids = new Map<string, number>();
-    for (const spec of VOLTA_POST_TAGS) {
+    for (const spec of specs) {
         const existing = await ShopPostTag.query().where("tenant_id", tenant()).where("slug", spec.slug).first();
         if (existing) {
             ids.set(spec.slug, Number(existing.id));
@@ -502,7 +532,7 @@ function coverFor(kit: DemoPostKit, spec: DemoCover, used: Set<number>): DemoPic
         ...(editorial ? [editorial] : []),
         ...own.slice(start),
         ...own.slice(0, start),
-        ...kit.pictures(spec.topic, 12),
+        ...(spec.topic ? kit.pictures(spec.topic, 12) : []),
     ];
     return candidates.find((picture) => !used.has(picture.media_id)) ?? null;
 }
@@ -613,22 +643,23 @@ async function writeBody(
  * public reads at the end.
  */
 export async function seedDemoPosts(
-    options: { replace?: boolean; now?: DateTime; log?: (message: string) => void } = {},
+    options: { slug?: string; replace?: boolean; now?: DateTime; log?: (message: string) => void } = {},
 ): Promise<DemoPostsResult> {
     const now = options.now ?? DateTime.utc();
-    const retired = await removeRetiredPosts();
+    const blog = blogFor(options.slug);
+    const retired = await removeRetiredPosts(blog);
     if (retired > 0) options.log?.(`removed ${retired} retired demo posts`);
-    const removed = options.replace ? (await removeDemoPosts()).posts : 0;
+    const removed = options.replace ? (await removeDemoPosts(options.slug)).posts : 0;
     if (removed > 0) options.log?.(`removed ${removed} demo posts`);
 
-    const categoryIds = await upsertCategories(VOLTA_POST_CATEGORIES);
-    const tagIds = await upsertTags();
+    const categoryIds = await upsertCategories(blog);
+    const tagIds = await upsertTags(blog.tags);
     const authors = await demoAuthors();
     const demoByline = new Map<number | null, boolean>();
     for (const id of [authors.owner, authors.staff]) demoByline.set(id, await needsDemoByline(id));
 
     const existing = new Map<string, ShopPost>();
-    for (const [slug, id] of await demoPostsBySlug()) {
+    for (const [slug, id] of await demoPostsBySlug(blog)) {
         existing.set(slug, await ShopPost.query().where("id", id).firstOrFail());
     }
 
@@ -640,7 +671,7 @@ export async function seedDemoPosts(
         authorId: number | null;
         taxonomy: { categoryIds: number[]; tagIds: number[] };
     }> = [];
-    for (const spec of VOLTA_POSTS) {
+    for (const spec of blog.posts) {
         const authorId = spec.author === "staff" ? (authors.staff ?? authors.owner) : authors.owner;
         const taxonomy = {
             categoryIds: spec.categories.map((slug) => categoryIds.get(slug)).filter((id): id is number => id !== undefined),
@@ -657,9 +688,9 @@ export async function seedDemoPosts(
         postIds.set(spec.slug, Number(post.id));
     }
 
-    const editorial = await importEditorialImages(VOLTA_EDITORIAL_IMAGES, options.log);
+    const editorial = await importEditorialImages(blog.editorial, options.log);
     options.log?.(
-        `editorial photos: ${editorial.size} of ${new Set(VOLTA_EDITORIAL_IMAGES.map((image) => image.url)).size} in the media library`,
+        `editorial photos: ${editorial.size} of ${new Set(blog.editorial.map((image) => image.url)).size} in the media library`,
     );
     const kit = await loadKit(postIds, categoryIds, editorial);
     const usedCovers = new Set<number>();

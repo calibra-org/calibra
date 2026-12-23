@@ -67,7 +67,7 @@ export interface EditorialImage {
 export interface DemoCover {
     find: string;
     photo?: number;
-    topic: DemoTopic;
+    topic?: DemoTopic;
     editorial?: EditorialImage;
 }
 
@@ -78,6 +78,8 @@ export interface DemoPostKit {
      * stock, then the most reviewed, then the cheapest; `null` when the shop does not sell it.
      */
     find(pattern: string): DemoProduct | null;
+    /** Up to `count` products whose Persian names match, in the order {@link find} prefers. */
+    matching(pattern: string, count: number): DemoProduct[];
     /** The imported picture of an editorial photo (`null` when it could not be imported). */
     editorial(image: EditorialImage): DemoPicture | null;
     /** Up to `count` product ids of a topic, skipping the first `skip`. */
@@ -124,4 +126,14 @@ export interface DemoPostSpec {
     body(kit: DemoPostKit): PostBlock[];
     /** The first published version of a post that shows a history (published, then updated). */
     earlier?(kit: DemoPostKit): PostBlock[];
+}
+
+/** Everything one shop's demo blog is made of. */
+export interface DemoBlog {
+    categories: DemoCategorySpec[];
+    tags: DemoTagSpec[];
+    posts: DemoPostSpec[];
+    editorial: readonly EditorialImage[];
+    /** Slugs it used to carry; their posts are deleted on every run. */
+    retired: readonly string[];
 }

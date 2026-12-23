@@ -58,6 +58,7 @@ export default class DevDemoPosts extends BaseCommand {
         const { seedDemoPostComments } = await import("#services/dev_demo_shop/post_comments");
         await forEachTenant(async () => {
             const result = await seedDemoPosts({
+                slug: row.slug,
                 replace: this.replace,
                 log: (message) => this.logger.info(`[${row.slug}] ${message}`),
             });
@@ -69,5 +70,7 @@ export default class DevDemoPosts extends BaseCommand {
                 `[${row.slug}] ${comments.comments} comments on ${comments.posts} posts, ${comments.votes} votes`,
             );
         }, Number(row.id));
+        const { drainStorefrontRevalidation } = await import("#services/storefront_revalidate/notifier");
+        await drainStorefrontRevalidation();
     }
 }

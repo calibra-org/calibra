@@ -3,7 +3,8 @@ import { join } from "node:path";
 
 import { imageCachePath, isImageBody } from "#services/dev_demo_catalog/digikala";
 import { type CrawlFetcher, mapConcurrent, writeFileAtomic } from "#services/dev_demo_catalog/fetcher";
-import { type DemoShopPreset, rootQuotas } from "#services/dev_demo_shop/shops";
+import { firstCleanPhoto, looksLike, photoHash } from "#services/dev_demo_shop/photo_check";
+import { type DemoShopPreset, type DemoShopQuality, rootQuotas } from "#services/dev_demo_shop/shops";
 import type {
     ListingItem,
     ListingPage,
@@ -87,6 +88,32 @@ export function rankCandidates(items: ListingItem[], taken: Set<number>): Listin
         .sort((a, b) => b.ratingCount - a.ratingCount);
 }
 
+/** The first words of a title, which one model's many designs share. */
+export function productLine(title: string): string {
+    return title
+        .replace(/[\u200c،,()-]/g, " ")
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 4)
+        .join(" ");
+}
+
+/** The candidates that pass a preset's title, rating and one-line-of-products limits, in their order. */
+export function qualityCandidates(items: ListingItem[], quality: DemoShopQuality): ListingItem[] {
+    const lines = new Map<string, number>();
+    const prices = items.flatMap((item) => (item.sellingPrice ? [item.sellingPrice] : [])).sort((x, y) => x - y);
+    const floor = prices[Math.floor(prices.length * quality.skipCheapest)] ?? 0;
+    return items.filter((item) => {
+        if (item.sellingPrice !== null && item.sellingPrice < floor) return false;
+        if (quality.exclude.test(item.titleFa)) return false;
+        if (item.ratingCount > 0 && item.ratingRate < quality.minRating) return false;
+        const line = productLine(item.titleFa);
+        const count = lines.get(line) ?? 0;
+        lines.set(line, count + 1);
+        return count < quality.maxPerLine;
+    });
+}
+
 export async function crawlShop(fetcher: CrawlFetcher, source: ShopSource, options: CrawlOptions): Promise<CrawlResult> {
     const started = Date.now();
     const log = (message: string) => options.onProgress?.(message);
@@ -98,7 +125,10 @@ export async function crawlShop(fetcher: CrawlFetcher, source: ShopSource, optio
         const pages: ListingPage[] = [];
         const first = await source.listing(root.code, 1);
         if (first) pages.push(first);
-        const wanted = Math.min(first?.totalPages ?? 1, listingPagesFor(quotas.get(root.code) ?? 0));
+        const wanted = Math.min(
+            first?.totalPages ?? 1,
+            listingPagesFor((quotas.get(root.code) ?? 0) * (options.preset.quality ? 5 : 1)),
+        );
         const rest = await mapConcurrent(
             Array.from({ length: Math.max(0, wanted - 1) }, (_, i) => i + 2),
             4,
@@ -112,13 +142,16 @@ export async function crawlShop(fetcher: CrawlFetcher, source: ShopSource, optio
     );
 
     /** 2. Selection per root, in menu order so an item listed under two roots belongs to the first. */
-    const taken = new Set<number>();
+    /** Lead photos picked so far, shared by every root. */
+    const leadHashes: bigint[] = [];
+    const taken = new Set<number>(options.preset.rejected);
     const queues = new Map<string, ListingItem[]>();
     for (const root of options.preset.roots) {
-        const ranked = rankCandidates(
+        const best = rankCandidates(
             (listings.get(root.code) ?? []).flatMap((page) => page.items),
             taken,
         );
+        const ranked = options.preset.quality ? qualityCandidates(best, options.preset.quality) : best;
         for (const item of ranked) taken.add(item.id);
         queues.set(root.code, ranked);
     }
@@ -136,8 +169,12 @@ export async function crawlShop(fetcher: CrawlFetcher, source: ShopSource, optio
 
     const crawlOne = async (root: string, item: ListingItem): Promise<CrawledProduct | null> => {
         if (fetcher.halted) return null;
-        const product = await source.product(item.id);
-        if (!product || product.variants.length === 0) return null;
+        const found = await source.product(item.id);
+        if (!found || found.variants.length === 0) return null;
+        const quality = options.preset.quality;
+        if (quality && (found.images.length < quality.minImages || quality.exclude.test(found.titleFa))) return null;
+        const product = quality?.cleanMainPhoto ? await leadWithCleanPhoto(fetcher, found, quality, leadHashes) : found;
+        if (!product) return null;
         const imageUrls = [
             ...product.images.slice(0, options.gallery),
             ...product.variants.flatMap((v) => (v.imageUrl ? [v.imageUrl] : [])),
@@ -159,12 +196,14 @@ export async function crawlShop(fetcher: CrawlFetcher, source: ShopSource, optio
         return { root, product, reviews: reviews ?? [], questions: questions ?? [], brand: brand ?? product.brand, files };
     };
 
-    for (let round = 0; round < 5 && crawled.length < target && !fetcher.halted; round += 1) {
+    /** Rounds at each root's own quota; a quality bar turns many candidates down, so it gets more. */
+    const ownRounds = options.preset.quality ? 10 : 3;
+    for (let round = 0; round < ownRounds + 2 && crawled.length < target && !fetcher.halted; round += 1) {
         /**
-         * From round 3 on, a root that ran out of candidates (a small in-stock category) hands its
+         * After its own rounds, a root that ran out of candidates (a small in-stock category) hands its
          * unfilled share to the roots that still have some, so the shop still reaches `count`.
          */
-        if (round >= 3) redistribute(quotas, picked, queues, target - crawled.length);
+        if (round >= ownRounds) redistribute(quotas, picked, queues, target - crawled.length);
         const batch: Array<{ root: string; item: ListingItem }> = [];
         for (const root of options.preset.roots) {
             const quota = quotas.get(root.code) ?? 0;
@@ -176,8 +215,8 @@ export async function crawlShop(fetcher: CrawlFetcher, source: ShopSource, optio
         }
         /** Nothing left under the current quotas: jump to the redistribution rounds (or stop after them). */
         if (batch.length === 0) {
-            if (round >= 3) break;
-            round = 2;
+            if (round >= ownRounds) break;
+            round = ownRounds - 1;
             continue;
         }
         await mapConcurrent(batch, options.productConcurrency, async ({ root, item }) => {
@@ -245,6 +284,29 @@ export function redistribute(
     }
 }
 
+/** The product with its first clean photo in front; `null` without one, or when it looks like a product already picked. */
+async function leadWithCleanPhoto(
+    fetcher: CrawlFetcher,
+    product: ShopProduct,
+    quality: DemoShopQuality,
+    seen: bigint[],
+): Promise<ShopProduct | null> {
+    const photos = product.images.slice(0, quality.leadWithin ?? 5);
+    const lead = await firstCleanPhoto(
+        photos,
+        (url) => fetcher.binary(url, imageCachePath(url), isImageBody),
+        quality.plainTopCorners,
+    );
+    if (lead === null) return null;
+    const file = await fetcher.binary(lead, imageCachePath(lead), isImageBody);
+    const hash = file ? await photoHash(file) : null;
+    if (hash !== null) {
+        if (seen.some((other) => looksLike(hash, other))) return null;
+        seen.push(hash);
+    }
+    return { ...product, images: [lead, ...product.images.filter((url) => url !== lead)] };
+}
+
 async function downloadAll(fetcher: CrawlFetcher, urls: string[]): Promise<Map<string, string>> {
     const files = new Map<string, string>();
     await Promise.all(
@@ -287,6 +349,7 @@ export async function writeManifest(fetcher: CrawlFetcher, preset: DemoShopPrese
                 questions: p.questions.length > 0 ? `api/questions/${p.product.id}/page-1.json` : null,
                 brand: p.brand ? `api/brand/${p.brand.code}.json` : null,
             },
+            lead_image: p.product.images[0] ? imageCachePath(p.product.images[0]) : null,
             images_total: p.product.images.length,
             images_downloaded: p.files.size,
             videos: p.product.videos.map((v) => v.url),
