@@ -7,10 +7,8 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import { LabelSkeleton } from "../ui/feedback";
 
 import { DeliverTo } from "./deliver-to";
-import { deliverToClasses } from "./deliver-to-classes";
+import { deliverToClasses, type DeliverToVariant as Variant } from "./deliver-to-classes";
 import { getShellDeliverTo } from "./load-shell";
-
-type Variant = "chip" | "line";
 
 /** The shopper's deliver-to control: reads the deliver-to cookie and the address book, so it renders per request. */
 async function DeliverToLive({ variant, className }: { variant: Variant; className?: string }) {
@@ -25,6 +23,14 @@ async function DeliverToLive({ variant, className }: { variant: Variant; classNa
  */
 function DeliverToPlaceholder({ variant, className }: { variant: Variant; className?: string }) {
     const t = useTranslations("delivery");
+    if (variant === "tile") {
+        return (
+            <span aria-hidden="true" className={cn(deliverToClasses(variant), "text-muted-foreground", className)}>
+                <MapPin className="size-5.5 shrink-0" />
+                <LabelSkeleton>{t("chooseCityShort")}</LabelSkeleton>
+            </span>
+        );
+    }
     return (
         <span aria-hidden="true" className={cn(deliverToClasses(variant), "text-muted-foreground", className)}>
             <MapPin className="size-4 shrink-0" />

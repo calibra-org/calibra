@@ -1181,6 +1181,7 @@
         },
         "deliverTo": "Deliver to: {place}",
         "chooseAddress": "Choose your address",
+        "chooseCityShort": "Choose city",
         "sheetTitle": "Choose a delivery address",
         "manageAddresses": "Manage addresses",
         "guestHint": "Choose your city to see delivery cost and time.",

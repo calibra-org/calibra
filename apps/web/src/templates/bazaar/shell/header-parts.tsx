@@ -12,7 +12,6 @@ import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
-import { IconLink } from "../ui/button";
 import { LabelSkeleton } from "../ui/feedback";
 import { buttonClasses, iconButtonClasses, localizedCountLabel } from "../ui/styles";
 
@@ -31,8 +30,8 @@ const NAV_PIN_DEPTH = 160;
  * header (`top-(--sticky-top)`) move with it.
  *
  * On phones the header takes no space of its own: `--shell-head` (its height on this page, in
- * `styles.css`) comes off its margin and `<main>` pads by the same amount. The header is taller on
- * the home page and absent on a product page; this way `<main>` starts at the top on all of them,
+ * `styles.css`) comes off its margin and `<main>` pads by the same amount. The header is
+ * absent on a product page; this way `<main>` starts at the top on all of them,
  * so moving between them never shifts it.
  *
  * The header's layout height never changes: the nav row is an overlay hanging under the main row
@@ -203,27 +202,6 @@ export function AccountMenu() {
     }
 
     return <LazyAccountMenu session={session} />;
-}
-
-/**
- * The phone home header's account button: the account area for a signed-in shopper, sign-in for a
- * guest. Reads the session from the query cache (seeded after the cached shell streams), so the
- * header itself stays the same for every shopper.
- */
-export function MobileAccountLink() {
-    const t = useTranslations("bazaar.shell");
-    const { signedIn, known } = useSession();
-    /** Unknown yet: the account link is right for everyone (the proxy sends a guest to the sign-in). */
-    const toAccount = signedIn || !known;
-    return (
-        <IconLink
-            href={toAccount ? routes.account.overview.generate() : routes.login.generate()}
-            label={toAccount ? t("nav.account") : t("signIn")}
-            size="lg"
-        >
-            <UserRound aria-hidden="true" className="size-6" />
-        </IconLink>
-    );
 }
 
 /** The mobile inner-page back button: history back when there is history, else home. */

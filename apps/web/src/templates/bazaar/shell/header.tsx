@@ -12,7 +12,7 @@ import { FOCUS_RING } from "../ui/styles";
 
 import { BrandLink, BrandMark, type ShopBrand } from "./brand";
 import { LazyMegaMenu } from "./desktop-lazy";
-import { AccountMenu, BackButton, CartLink, HeaderFrame, HeaderNavRow, HomeSwitch, MobileAccountLink } from "./header-parts";
+import { AccountMenu, BackButton, CartLink, HeaderFrame, HeaderNavRow, HomeSwitch } from "./header-parts";
 import { SearchOverlay, SearchPanel } from "./search";
 
 /** How many root categories the desktop nav row lists as quick links after the mega menu trigger. */
@@ -26,8 +26,8 @@ const navLink = cn(
 /**
  * The bazaar header.
  *
- * - **Mobile, home:** a full-width search pill with the shop mark inside + account, then the
- *   "deliver to" line. **Mobile, inner pages:** back, a compact search pill, cart. Pages can hide
+ * - **Mobile, home:** a wide search pill with the shop mark inside, and the city orders go to as a
+ *   pin beside it (the account is in the bottom bar). **Mobile, inner pages:** back, a compact search pill, cart. Pages can hide
  *   it (`<ShellHide parts={["mobile-header"]}/>`) to render their own toolbar (the PDP).
  * - **Desktop:** main row (logo, the wide search with its dropdown panel, account menu, cart) and a
  *   nav row (the category mega menu, quick links to top categories and deals, deliver-to) that
@@ -35,19 +35,19 @@ const navLink = cn(
  *
  * It is the same for every shopper of the shop (cached with the page shell): the account button,
  * the cart badge and the account menu read the session from the query cache, and the two deliver-to
- * controls are holes the layout passes in (`deliverTo`: the desktop chip, `deliverToLine`: the phone
- * line under the home search).
+ * controls are holes the layout passes in (`deliverTo`: the desktop chip, `deliverToTile`: the phone
+ * pin beside the home search).
  */
 export function Header({
     brand,
     tree,
     deliverTo,
-    deliverToLine,
+    deliverToTile,
 }: {
     brand: ShopBrand;
     tree: CategoryNode[];
     deliverTo: ReactNode;
-    deliverToLine: ReactNode;
+    deliverToTile: ReactNode;
 }) {
     const t = useTranslations("bazaar.shell");
     return (
@@ -55,16 +55,13 @@ export function Header({
             <div data-shell="mobile-header" className="lg:hidden">
                 <HomeSwitch
                     home={
-                        <div data-shell="home-header" className="flex flex-col gap-1 px-4 pt-2 pb-1.5">
-                            <div className="flex items-center gap-2">
-                                <SearchOverlay
-                                    tree={tree}
-                                    variant="home"
-                                    brandSlot={<BrandMark brand={brand} size="sm" className="max-w-32" />}
-                                />
-                                <MobileAccountLink />
-                            </div>
-                            {deliverToLine}
+                        <div className="flex items-center gap-2 px-4 py-2">
+                            <SearchOverlay
+                                tree={tree}
+                                variant="home"
+                                brandSlot={<BrandMark brand={brand} size="sm" className="max-w-32" />}
+                            />
+                            {deliverToTile}
                         </div>
                     }
                     inner={

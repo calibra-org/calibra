@@ -1181,6 +1181,7 @@
         },
         "deliverTo": "ارسال به: {place}",
         "chooseAddress": "انتخاب آدرس",
+        "chooseCityShort": "انتخاب شهر",
         "sheetTitle": "انتخاب آدرس تحویل",
         "manageAddresses": "مدیریت آدرس‌ها",
         "guestHint": "شهر خود را انتخاب کنید تا هزینه و زمان ارسال را ببینید.",

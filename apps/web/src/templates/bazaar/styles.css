@@ -220,17 +220,14 @@
  * HTML is already right. The bottom nav bar reserves `--bottom-nav-space` below `lg`.
  *
  * `--shell-head` is the phone header's height on this page: `<main>` starts at the top of the
- * document and pads by it (`HeaderFrame`), so it stays put when a navigation swaps the inner pages'
- * header (60px) for the home page's (90px) or for a page's own toolbar (`--header-h` is then that
+ * document and pads by it (`HeaderFrame`), so it stays put when a navigation swaps the
+ * header (60px) for a page's own toolbar (`--header-h` is then that
  * toolbar's height: what sticky bars sit under).
  */
 @media (width < 64rem) {
     :root {
         --bottom-nav-space: 3.8125rem;
         --shell-head: 3.75rem;
-    }
-    :root:has([data-shell="home-header"]) {
-        --shell-head: 5.625rem;
     }
     :root:has([data-shell-hide~="mobile-header"]) {
         --shell-head: 0rem;

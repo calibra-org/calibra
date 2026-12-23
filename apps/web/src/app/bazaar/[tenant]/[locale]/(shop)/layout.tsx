@@ -31,7 +31,7 @@ export default async function ShopLayout({ children, params }: { children: React
                 brand={shell.brand}
                 tree={shell.tree}
                 deliverTo={<DeliverToHole className="ms-auto max-w-72 shrink-0" />}
-                deliverToLine={<DeliverToHole variant="line" />}
+                deliverToTile={<DeliverToHole variant="tile" />}
             />
             <main id="main" className="min-h-dvh pt-(--shell-head) pb-bottom-nav lg:min-h-[calc(100dvh-6.75rem)] lg:pb-0">
                 {children}
