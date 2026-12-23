@@ -30,7 +30,8 @@ import {
 } from "#services/catalog_writer";
 import { scheduleProductAlerts } from "#services/product_alerts";
 import { SampleDataService } from "#services/samples/sample_data_service";
-import { loadSampleFlags } from "#services/samples/sample_flags";
+import { loadSampleFlags, sampleIds } from "#services/samples/sample_flags";
+import { notSampleOrderSql } from "#services/samples/sample_kinds";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 import { adminProductsView } from "#table_views/admin/products";
 import { collection, resource } from "#transformers/api_envelope";
@@ -746,6 +747,7 @@ export default class AdminProductsController {
             });
         }
         await CacheInvalidation.productChanged(currentTenantId(), product.id);
+        await this.refreshStarterHome([Number(product.id)]);
         return ctx.response.status(204);
     }
 
@@ -764,6 +766,7 @@ export default class AdminProductsController {
             entityId: Number(product.id),
         });
         await CacheInvalidation.productChanged(currentTenantId(), product.id);
+        await this.refreshStarterHome([Number(product.id)]);
         const reloaded = await this.reload(product.id);
         return resource(
             ProductTransformer.transform(reloaded!, ctx.i18n.locale, await this.transformerOptions()).useVariant("forAdmin"),
@@ -788,7 +791,13 @@ export default class AdminProductsController {
             await recordAudit({ ctx, action: "product.restore", entityKind: "product", entityId: id });
         }
         await CacheInvalidation.productsChanged(currentTenantId(), restoredIds);
+        await this.refreshStarterHome(restoredIds);
         return { data: { restored: restoredIds } };
+    }
+
+    /** The starter home depends on whether any sample product is on show, so it is rebuilt when one leaves or returns. */
+    private async refreshStarterHome(ids: number[]): Promise<void> {
+        if ((await sampleIds("product", ids)).size > 0) await CacheInvalidation.refsChanged(currentTenantId());
     }
 
     /**
@@ -804,6 +813,7 @@ export default class AdminProductsController {
             .innerJoin("orders", "orders.id", "order_line_items.order_id")
             .where("order_line_items.product_id", productId)
             .whereIn("orders.status", ACTIVE_ORDER_STATUSES as unknown as string[])
+            .whereRaw(notSampleOrderSql("orders"))
             .count("* as count");
         const n = Number((count[0] as { count: string }).count ?? 0);
         if (n === 0) return null;
@@ -973,6 +983,7 @@ export default class AdminProductsController {
             ...deletedIds,
             ...forceDeletedIds,
         ]);
+        await this.refreshStarterHome([...deletedIds, ...forceDeletedIds]);
         await scheduleProductAlerts(updatedIds);
         /** One audit row per item (`docs/mcp.md` §4.9.6). */
         const audited: Array<[string, number[]]> = [

@@ -68,4 +68,4 @@ copying, printing and reporting; everything else is off with its reason.
 `GET /api/v1/admin/samples` answers the state and what is left; `DELETE` removes it (capability `settings.manage`, dashboard
 only for AI apps). Everything still marked is deleted for good, with stock movements, cart lines, media rows and files. An
 item stays, and is the shop's own from then on, when it was edited, when a real order or a sales invoice names the product,
-or when the category still holds something. The photo files go after the commit. Repeating it is harmless.
+when a coupon is limited to it (losing it would widen the coupon to the whole shop), or when the category still holds something. The photo files go after the commit. Repeating it is harmless.

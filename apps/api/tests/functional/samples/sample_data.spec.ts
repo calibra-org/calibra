@@ -2,6 +2,7 @@ import drive from "@adonisjs/drive/services/main";
 import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 
+import { CouponFactory } from "#factories/coupon_factory";
 import { UserFactory } from "#factories/user_factory";
 import type User from "#models/user";
 import { SampleDataService } from "#services/samples/sample_data_service";
@@ -198,6 +199,37 @@ test.group("Samples / seeding and removing", (group) => {
         assert.equal(result.kept.products, 1);
         assert.isNotNull(await db.from("products").where("id", sold).first());
         assert.lengthOf(await db.from("orders").where("tenant_id", TEST_TENANT_ID), 2);
+    });
+
+    test("a product or category a coupon is limited to stays, so the coupon never widens to the whole shop", async ({
+        assert,
+    }) => {
+        await seedSamples();
+        const [productId] = await markedIds("product");
+        const [categoryId] = await markedIds("category");
+        const coupon = await CouponFactory.create();
+        const scope = { tenant_id: TEST_TENANT_ID, coupon_id: String(coupon.id), mode: "include" };
+        await db.table("coupon_product_constraints").insert({ ...scope, product_id: productId });
+        await db.table("coupon_category_constraints").insert({ ...scope, category_id: categoryId });
+        const result = await remove();
+        assert.equal(result.kept.products, 1);
+        assert.lengthOf(await db.from("coupon_product_constraints").where("coupon_id", String(coupon.id)), 1);
+        assert.lengthOf(await db.from("coupon_category_constraints").where("coupon_id", String(coupon.id)), 1);
+        await db.from("coupons").where("id", String(coupon.id)).delete();
+    });
+
+    test("a sample product that only sample orders name can be deleted for good", async ({ client, assert }) => {
+        await seedSamples();
+        const line = await db
+            .from("order_line_items as li")
+            .join("orders as o", "o.id", "li.order_id")
+            .where("o.tenant_id", TEST_TENANT_ID)
+            .where("o.created_via", "sample")
+            .select("li.product_id")
+            .firstOrFail();
+        const res = await client.delete(`/api/v1/admin/products/${line.product_id}?force=1`).loginAs(await owner());
+        res.assertStatus(204);
+        assert.isNull(await db.from("products").where("id", String(line.product_id)).first());
     });
 
     test("removal leaves the merchant's own product alone, even in a sample category", async ({ assert }) => {

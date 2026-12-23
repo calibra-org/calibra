@@ -41,6 +41,28 @@ export async function untouchedSampleIds(
     return { untouched, edited };
 }
 
+const ENTITY_TABLES = { product: "products", category: "product_categories", customer: "customers" } as const;
+
+/**
+ * Locks the marked rows of a kind, then their markers, before anything is compared: an edit that is
+ * being saved right now commits first, so the comparison sees it and keeps the item. The markers are
+ * locked too because a save that only touches translations never writes the entity's own row.
+ */
+async function lockSamples(kind: EditableSampleKind): Promise<void> {
+    const trx = currentTrx();
+    const tenantId = String(currentTenantId());
+    await trx.rawQuery(
+        `SELECT e.id FROM ${ENTITY_TABLES[kind]} e
+          WHERE e.id IN (SELECT entity_id FROM sample_records WHERE tenant_id = ? AND entity_kind = ?)
+          ORDER BY e.id FOR UPDATE`,
+        [tenantId, kind],
+    );
+    await trx.rawQuery(
+        "SELECT entity_id FROM sample_records WHERE tenant_id = ? AND entity_kind = ? ORDER BY entity_id FOR UPDATE",
+        [tenantId, kind],
+    );
+}
+
 /** Hard-deletes every sample order of the current shop. */
 export async function deleteSampleOrders(): Promise<number> {
     const trx = currentTrx();
@@ -68,6 +90,7 @@ export async function deleteSampleOrders(): Promise<number> {
  */
 export async function deleteSampleCustomers(): Promise<number[]> {
     const trx = currentTrx();
+    await lockSamples("customer");
     const { untouched } = await untouchedSampleIds("customer");
     const used = await pluckIds(
         trx,
@@ -89,10 +112,12 @@ export async function deleteSampleCustomers(): Promise<number[]> {
 /**
  * Hard-deletes the sample products nobody edited, trashed ones included (their slugs would stay taken
  * otherwise). One that a real order or a sales document names is kept, so no sale loses its product.
- * A checkout that was never submitted is not a sale: it keeps the name snapshot.
+ * A checkout that was never submitted is not a sale: it keeps the name snapshot. One that a coupon is
+ * limited to is kept too: without it the coupon would apply to the whole shop.
  */
 export async function deleteSampleProducts(): Promise<{ deleted: number[]; kept: number }> {
     const trx = currentTrx();
+    await lockSamples("product");
     const { untouched, edited } = await untouchedSampleIds("product");
     const used = await pluckIds(
         trx,
@@ -101,8 +126,10 @@ export async function deleteSampleProducts(): Promise<{ deleted: number[]; kept:
           WHERE li.product_id = ANY(?::bigint[]) AND o.created_via <> '${SAMPLE_ORDER_SOURCE}'
             AND NOT (o.created_via = 'checkout' AND o.status = 'draft')
          UNION
-         SELECT product_id FROM sales_invoice_lines WHERE product_id = ANY(?::bigint[])`,
-        [bigints(untouched), bigints(untouched)],
+         SELECT product_id FROM sales_invoice_lines WHERE product_id = ANY(?::bigint[])
+         UNION
+         SELECT product_id FROM coupon_product_constraints WHERE mode = 'include' AND product_id = ANY(?::bigint[])`,
+        [bigints(untouched), bigints(untouched), bigints(untouched)],
     );
     const deleted = untouched.filter((id) => !used.has(id));
     if (deleted.length > 0) {
@@ -118,15 +145,17 @@ export async function deleteSampleProducts(): Promise<{ deleted: number[]; kept:
     return { deleted, kept: edited.length + used.size };
 }
 
-/** Hard-deletes the sample categories nobody edited that hold no product and no subcategory any more. */
+/** Hard-deletes the sample categories nobody edited that hold no product or subcategory any more and limit no coupon. */
 export async function deleteSampleCategories(): Promise<{ deleted: number[]; kept: number }> {
     const trx = currentTrx();
+    await lockSamples("category");
     const { untouched, edited } = await untouchedSampleIds("category");
     const used = await pluckIds(
         trx,
         `SELECT c.id FROM product_categories c WHERE c.id = ANY(?::bigint[]) AND (
             EXISTS (SELECT 1 FROM product_category_links l WHERE l.category_id = c.id)
-            OR EXISTS (SELECT 1 FROM product_categories k WHERE k.parent_id = c.id))`,
+            OR EXISTS (SELECT 1 FROM product_categories k WHERE k.parent_id = c.id)
+            OR EXISTS (SELECT 1 FROM coupon_category_constraints q WHERE q.category_id = c.id AND q.mode = 'include'))`,
         [bigints(untouched)],
     );
     const deleted = untouched.filter((id) => !used.has(id));

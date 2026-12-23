@@ -49,13 +49,16 @@ async function hasPublishedDesign(): Promise<boolean> {
     return Boolean(row);
 }
 
-/** Somebody set a price, even zero: a new shop's method has none, and delivers for free by accident. */
+/**
+ * Somebody set a price, even zero, or the amount free delivery starts at: a new shop's method has
+ * neither, and delivers for free by accident.
+ */
 async function hasShippingPrice(): Promise<boolean> {
     const row = await currentTrx()
         .from("shipping_zone_methods")
         .where("tenant_id", String(currentTenantId()))
         .where("enabled", true)
-        .whereRaw("nullif(settings->>'cost', '') IS NOT NULL")
+        .whereRaw("coalesce(nullif(settings->>'cost', ''), nullif(settings->>'min_amount', '')) IS NOT NULL")
         .select("id")
         .first();
     return Boolean(row);

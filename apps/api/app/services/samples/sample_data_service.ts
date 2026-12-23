@@ -246,8 +246,12 @@ export const SampleDataService = {
         /** Every sample was edited or deleted by hand: nothing is left to remove. */
         if (state === "ready" && Object.values(counts).every((count) => count === 0)) state = "removed";
         if (state === "pending" && Date.now() - Date.parse(samples.at) > STALE_PENDING_MS) {
-            await writeState(trx, tenantId, samples, "pending");
-            onCommit(() => queueSeed(tenantId, 0));
+            /** Read again under the lock: the seed or a removal may have finished since the first read. */
+            const { samples: latest } = await readState(trx, tenantId, true);
+            if (latest?.state === "pending" && Date.now() - Date.parse(latest.at) > STALE_PENDING_MS) {
+                await writeState(trx, tenantId, latest, "pending");
+                onCommit(() => queueSeed(tenantId, 0));
+            }
         }
         return { state, kind: shopKind ?? samples.kind, ...counts, edited: 0 };
     },
