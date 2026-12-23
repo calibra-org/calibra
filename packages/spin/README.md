@@ -140,8 +140,13 @@ re-spin to get a fresh block.
 bare `<slug>.raayti.localhost` is this panel). It is off by default because every `next dev` costs
 RAM; without the flag no marketing process starts, even on a spin that ran it before. Its
 `apps/marketing/.env.local` is rendered once the spin has a marketing port (site URL = that Caddy
-host, `API_BASE_URL` = this spin's API, signup closed), so an operator's own file is only replaced
+host, `API_BASE_URL` = this spin's API), so an operator's own file is only replaced
 after the first `--with-marketing`. Without a spin, `pnpm dev:marketing` on :3003 still works.
+
+Signing up works in every spin: the API runs with `SIGNUP_MODE=open` and the `mock` SMS driver, so the
+code a sign-up or a phone sign-in asks for is on the API's own page, `$(just spin-url api)__mock/sms`,
+and nothing is texted. The admin gets the phone sign-in tab and, once the spin has the marketing site,
+a link to its `/signup` (`MARKETING_URL`).
 
 The role was appended at offset 23 and the slot stride grew 23 → 24 (`TOTAL_SLOTS` 43 → 41, so
 41 × 24 = 984 still fits 13xxx). Unlike earlier roles, `marketing` is **not** backfilled from

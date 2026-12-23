@@ -196,7 +196,9 @@ export function renderApiEnv(meta: SpinMeta): string {
         `DB_ADMIN_PASSWORD=${DB_ROLES.admin.password}`,
         `DB_SUPERUSER_USER=${DB_ROLES.superuser.user}`,
         `DB_SUPERUSER_PASSWORD=${DB_ROLES.superuser.password}`,
+        /** Nothing is texted: the api keeps every message, codes included, on its own `/__mock/sms` page. */
         "SMS_DRIVER=mock",
+        "SIGNUP_MODE=open",
         `ALLOWED_ORIGINS=${allowedOrigins}`,
         `ADMIN_ORIGIN=${adminOrigin(meta)}`,
         `SHOP_URL_TEMPLATE=${shopUrlTemplate(meta)}`,
@@ -272,6 +274,7 @@ function observabilityEnv(meta: SpinMeta): string[] {
 
 /** Render `apps/admin/.env.local`. */
 export function renderAdminEnv(meta: SpinMeta): string {
+    const marketing = marketingUrl(meta);
     return [
         envHeader(meta.slug),
         `NEXT_PUBLIC_API_BASE_URL=http://localhost:${meta.ports.api}`,
@@ -279,8 +282,18 @@ export function renderAdminEnv(meta: SpinMeta): string {
         "NEXT_PUBLIC_DEFAULT_LOCALE=fa",
         `NEXT_PUBLIC_ADMIN_ROOT=${adminRoot(meta)}`,
         `NEXT_PUBLIC_CONSOLE_URL=${consoleUrl(meta)}`,
+        "ADMIN_PHONE_LOGIN=true",
+        ...(marketing ? [`MARKETING_URL=${marketing}`] : []),
         "",
     ].join("\n");
+}
+
+/** Where this spin serves raayti.com (the signup), or `null` when it never ran with `--with-marketing`. */
+function marketingUrl(meta: SpinMeta): string | null {
+    const port = effectivePort(meta, "marketing");
+    if (port === null) return null;
+    const httpsPort = effectivePort(meta, "caddyHttps");
+    return httpsPort === null ? `http://localhost:${port}` : caddyBaseUrl(meta, `www.${spinDomain(meta)}`);
 }
 
 /** Render `apps/web/.env.local`. */
@@ -319,10 +332,8 @@ export function renderPlatformEnv(meta: SpinMeta): string | null {
  * `dashboard.www.<slug>…`, which the site-host default would build.
  */
 export function renderMarketingEnv(meta: SpinMeta): string | null {
-    const port = effectivePort(meta, "marketing");
-    if (port === null) return null;
-    const httpsPort = effectivePort(meta, "caddyHttps");
-    const siteUrl = httpsPort === null ? `http://localhost:${port}` : caddyBaseUrl(meta, `www.${spinDomain(meta)}`);
+    const siteUrl = marketingUrl(meta);
+    if (siteUrl === null) return null;
     return [
         envHeader(meta.slug),
         `NEXT_PUBLIC_SITE_URL=${siteUrl}`,

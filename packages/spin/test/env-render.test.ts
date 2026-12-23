@@ -104,6 +104,14 @@ describe("renderApiEnv", () => {
     });
 });
 
+describe("signup in a spin", () => {
+    it("is open, with codes that go nowhere but the mock driver", () => {
+        const env = renderApiEnv(makeMeta()).split("\n");
+        expect(env).toContain("SIGNUP_MODE=open");
+        expect(env).toContain("SMS_DRIVER=mock");
+    });
+});
+
 describe("renderAdminEnv", () => {
     it("names the spin's admin host as the root, so old per-shop hosts redirect to it", () => {
         expect(renderAdminEnv(makeMeta())).toContain("NEXT_PUBLIC_ADMIN_ROOT=admin.demo.raayti.localhost");
@@ -114,6 +122,15 @@ describe("renderAdminEnv", () => {
         delete (meta.ports as Record<string, unknown>).caddyHttps;
         delete (meta.ports as Record<string, unknown>).caddyHttp;
         expect(renderAdminEnv(meta)).toContain("NEXT_PUBLIC_ADMIN_ROOT=admin.localhost");
+    });
+
+    it("offers the phone sign-in, and links to the site's signup only when this spin serves the site", () => {
+        const meta = makeMeta();
+        const env = renderAdminEnv(meta).split("\n");
+        expect(env).toContain("ADMIN_PHONE_LOGIN=true");
+        expect(env).toContain(`MARKETING_URL=https://www.demo.raayti.localhost:${meta.ports.caddyHttps}`);
+        delete meta.ports.marketing;
+        expect(renderAdminEnv(meta)).not.toContain("MARKETING_URL");
     });
 });
 
