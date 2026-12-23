@@ -11,6 +11,7 @@ export {
     Download,
     FileText,
     Info,
+    LoaderCircle,
     Lock,
     Menu,
     Package,
@@ -20,6 +21,8 @@ export {
     Search,
     ShieldCheck,
     ShoppingCart,
+    Sparkles,
+    TriangleAlert,
     X,
     type LucideProps,
 } from "lucide-react";

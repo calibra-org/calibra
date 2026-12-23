@@ -1,0 +1,330 @@
+{
+    "fashion": [
+        {
+            "slot": "hero",
+            "title": "کیف‌های فصل تازه",
+            "subtitle": "طرح‌های تازه با کیفیت ماندگار"
+        },
+        {
+            "slot": "hero",
+            "title": "کفش برای هر قدم",
+            "subtitle": "رسمی، روزمره و راحت"
+        },
+        {
+            "slot": "hero",
+            "title": "بافت و جین",
+            "subtitle": "لایه‌های گرم برای روزهای سرد"
+        },
+        {
+            "slot": "pair",
+            "title": "ساده و همیشگی"
+        },
+        {
+            "slot": "pair",
+            "title": "هدیه و اکسسوری"
+        },
+        {
+            "slot": "tile",
+            "title": "کیف"
+        },
+        {
+            "slot": "tile",
+            "title": "کفش"
+        },
+        {
+            "slot": "tile",
+            "title": "پوشاک"
+        },
+        {
+            "slot": "tile",
+            "title": "اکسسوری"
+        }
+    ],
+    "digital": [
+        {
+            "slot": "hero",
+            "title": "صدا، بدون سیم",
+            "subtitle": "هدفون و هندزفری با صدای شفاف"
+        },
+        {
+            "slot": "hero",
+            "title": "لپ‌تاپ برای کار و درس",
+            "subtitle": "سبک، سریع و آمادهٔ هر روز"
+        },
+        {
+            "slot": "hero",
+            "title": "میز کارتان را نو کنید",
+            "subtitle": "ماوس، میکروفون و هرچه کم دارید"
+        },
+        {
+            "slot": "pair",
+            "title": "موسیقی، هر جا"
+        },
+        {
+            "slot": "pair",
+            "title": "کابل و هاب"
+        },
+        {
+            "slot": "tile",
+            "title": "هدفون"
+        },
+        {
+            "slot": "tile",
+            "title": "لپ‌تاپ"
+        },
+        {
+            "slot": "tile",
+            "title": "ماوس"
+        },
+        {
+            "slot": "tile",
+            "title": "هندزفری"
+        }
+    ],
+    "beauty": [
+        {
+            "slot": "hero",
+            "title": "پوستی که می‌درخشد",
+            "subtitle": "سرم و مراقبت روزانهٔ پوست"
+        },
+        {
+            "slot": "hero",
+            "title": "رژ لب، در هر رنگ",
+            "subtitle": "از ملایم تا پررنگ"
+        },
+        {
+            "slot": "hero",
+            "title": "رطوبت برای هر روز",
+            "subtitle": "کرم‌های سبک برای صورت و بدن"
+        },
+        {
+            "slot": "pair",
+            "title": "عطر شب"
+        },
+        {
+            "slot": "pair",
+            "title": "حمام و بدن"
+        },
+        {
+            "slot": "tile",
+            "title": "پوست"
+        },
+        {
+            "slot": "tile",
+            "title": "آرایش"
+        },
+        {
+            "slot": "tile",
+            "title": "کرم"
+        },
+        {
+            "slot": "tile",
+            "title": "براش"
+        }
+    ],
+    "home": [
+        {
+            "slot": "hero",
+            "title": "خانه‌ای آرام‌تر",
+            "subtitle": "دکور ساده با متریال طبیعی"
+        },
+        {
+            "slot": "hero",
+            "title": "آشپزخانه‌ای برای پختن",
+            "subtitle": "ظرف‌هایی که سال‌ها می‌مانند"
+        },
+        {
+            "slot": "hero",
+            "title": "نور برای هر گوشه",
+            "subtitle": "چراغ‌های رومیزی و مطالعه"
+        },
+        {
+            "slot": "pair",
+            "title": "صبح‌های بی‌عجله"
+        },
+        {
+            "slot": "pair",
+            "title": "حولهٔ تازه"
+        },
+        {
+            "slot": "tile",
+            "title": "دکور"
+        },
+        {
+            "slot": "tile",
+            "title": "پخت‌وپز"
+        },
+        {
+            "slot": "tile",
+            "title": "شمع"
+        },
+        {
+            "slot": "tile",
+            "title": "کوسن"
+        }
+    ],
+    "food": [
+        {
+            "slot": "hero",
+            "title": "آجیل تازهٔ امسال",
+            "subtitle": "پسته و بادام، دست‌چین و تازه"
+        },
+        {
+            "slot": "hero",
+            "title": "عسل خالص",
+            "subtitle": "طلایی، غلیظ و طبیعی"
+        },
+        {
+            "slot": "hero",
+            "title": "قهوهٔ تازه‌رست",
+            "subtitle": "عطری که صبح را شروع می‌کند"
+        },
+        {
+            "slot": "pair",
+            "title": "کنار چای"
+        },
+        {
+            "slot": "pair",
+            "title": "هدیه برای مهمانی"
+        },
+        {
+            "slot": "tile",
+            "title": "آجیل"
+        },
+        {
+            "slot": "tile",
+            "title": "عسل"
+        },
+        {
+            "slot": "tile",
+            "title": "قهوه و چای"
+        },
+        {
+            "slot": "tile",
+            "title": "خرما"
+        }
+    ],
+    "jewellery": [
+        {
+            "slot": "hero",
+            "title": "انگشتری برای همان سؤال",
+            "subtitle": "تک‌نگین، ظریف و ماندگار"
+        },
+        {
+            "slot": "hero",
+            "title": "گردنبندی که می‌ماند",
+            "subtitle": "طلا با طرح گل و قلب"
+        },
+        {
+            "slot": "hero",
+            "title": "دستبند، کار دست",
+            "subtitle": "بافت‌های پهن و ظریف"
+        },
+        {
+            "slot": "pair",
+            "title": "طلای هر روز"
+        },
+        {
+            "slot": "pair",
+            "title": "هدیه در جعبه‌ای کوچک"
+        },
+        {
+            "slot": "tile",
+            "title": "انگشتر"
+        },
+        {
+            "slot": "tile",
+            "title": "گردنبند"
+        },
+        {
+            "slot": "tile",
+            "title": "دستبند"
+        },
+        {
+            "slot": "tile",
+            "title": "گوشواره"
+        }
+    ],
+    "handicraft": [
+        {
+            "slot": "hero",
+            "title": "سفال نقاشی‌شده با دست",
+            "subtitle": "هر ظرف، یک طرح یگانه"
+        },
+        {
+            "slot": "hero",
+            "title": "بافته با حوصله",
+            "subtitle": "گلیم و دست‌بافت"
+        },
+        {
+            "slot": "hero",
+            "title": "سبد برای هر خانه",
+            "subtitle": "بافت طبیعی، سبک و محکم"
+        },
+        {
+            "slot": "pair",
+            "title": "سوزن و نخ"
+        },
+        {
+            "slot": "pair",
+            "title": "برای کوچک‌ترها"
+        },
+        {
+            "slot": "tile",
+            "title": "سفال"
+        },
+        {
+            "slot": "tile",
+            "title": "گلیم"
+        },
+        {
+            "slot": "tile",
+            "title": "دیوارکوب"
+        },
+        {
+            "slot": "tile",
+            "title": "گلدوزی"
+        }
+    ],
+    "other": [
+        {
+            "slot": "hero",
+            "title": "هرچه دنبالش بودید",
+            "subtitle": "خانه، هدیه و چیزهای تازه"
+        },
+        {
+            "slot": "hero",
+            "title": "هدیه‌ای که یادشان می‌ماند",
+            "subtitle": "برای هر سلیقه و هر مناسبت"
+        },
+        {
+            "slot": "hero",
+            "title": "تغییرهای کوچک خانه",
+            "subtitle": "گلدان، شمع و کوسن"
+        },
+        {
+            "slot": "pair",
+            "title": "تازه رسیده"
+        },
+        {
+            "slot": "pair",
+            "title": "پیشنهاد آخر هفته"
+        },
+        {
+            "slot": "tile",
+            "title": "هدیه"
+        },
+        {
+            "slot": "tile",
+            "title": "برای خانه"
+        },
+        {
+            "slot": "tile",
+            "title": "گجت"
+        },
+        {
+            "slot": "tile",
+            "title": "اکسسوری"
+        }
+    ]
+}

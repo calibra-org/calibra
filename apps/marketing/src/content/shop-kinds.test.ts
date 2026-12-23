@@ -39,16 +39,18 @@ describe("the kinds of shop the sign-up offers", () => {
         }
     });
 
-    it("have two categories and four products each, every photo in public/", () => {
+    it("have two categories, six products and nine banners each, every picture in public/", () => {
         for (const kind of previewKinds()) {
             expect(kind.categories).toHaveLength(2);
-            expect(kind.products).toHaveLength(4);
-            for (const product of kind.products) expect(existsSync(path.join(ROOT, "public", product.photo))).toBe(true);
+            expect(kind.products).toHaveLength(6);
+            expect(kind.banners.map((banner) => banner.slot).join()).toBe("hero,hero,hero,pair,pair,tile,tile,tile,tile");
+            for (const file of [...kind.products.map((product) => product.photo), ...kind.banners.map((banner) => banner.art)])
+                expect(existsSync(path.join(ROOT, "public", file)), file).toBe(true);
         }
     });
 
     it("print prices in Persian digits, with the discount only on a product on sale", () => {
-        const [bag, shoes] = previewKinds()[0]!.products;
+        const [bag, , shoes] = previewKinds()[0]!.products;
         expect(bag).toMatchObject({ price: "۱٬۹۸۰٬۰۰۰", was: "۲٬۴۵۰٬۰۰۰", off: "٪۱۹" });
         expect(shoes).toEqual({
             name: "کفش رسمی مردانه مشکی",

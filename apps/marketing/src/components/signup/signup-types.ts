@@ -60,6 +60,13 @@ export interface SignupStrings {
         slugLabel: string;
         slugPlaceholder: string;
         slugHint: string;
+        /** The dialog about a shop's own domain. */
+        domain: Record<"open" | "title" | "lede" | "free" | "own" | "example" | "ask" | "note" | "close", string> & {
+            /** «… <bdi>{record}</bdi> …», raw. */
+            record: string;
+            /** «… <bdi>{secure}</bdi> …», raw. */
+            secure: string;
+        };
         checking: string;
         available: string;
         adjusted: string;

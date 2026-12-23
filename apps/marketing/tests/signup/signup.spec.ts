@@ -205,6 +205,21 @@ test.describe("signup with JavaScript", () => {
         await expect(preview(page)).toHaveAttribute("data-kind", "jewellery");
     });
 
+    test("the own-domain dialog opens beside the address, fits, and closes back to it", async ({ page }, info) => {
+        await toShopStep(page);
+        const open = button(page, "دامنهٔ خودم را دارم");
+        await open.click();
+        const dialog = page.getByRole("dialog");
+        await expect(dialog).toBeVisible();
+        await expect(dialog.getByRole("listitem")).toHaveCount(3);
+        expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+        await expectNoViolations(page, info);
+        await shot(page, info, "shop-domain");
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
+        await expect(open).toBeFocused();
+    });
+
     test("back from the code is the number again, still filled in", async ({ page }) => {
         await openReady(page, "/signup");
         await sendCode(page, "09120000001");
@@ -416,7 +431,7 @@ test.describe("signup with JavaScript", () => {
         await slug.fill("shop");
         await expect(status).toHaveText("این نشانی برای خود رایتی کنار گذاشته شده است.");
         await slug.fill("ab");
-        await expect(status).toHaveText("نشانی دست‌کم ۳ نویسه است.");
+        await expect(status).toHaveText("نشانی دست‌کم ۳ کاراکتر است.");
         await shot(page, info, "signup-err-slug-live");
 
         await create(page, "taken");

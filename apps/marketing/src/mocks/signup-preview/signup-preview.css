@@ -72,8 +72,8 @@
 }
 
 .sp-page {
-    padding-block-end: 2em;
-    font-size: clamp(10px, 1.62cqi, 17px);
+    padding-block-end: 3em;
+    font-size: clamp(8.5px, 1.24cqi, 14px);
     line-height: 1.7;
     color: hsl(var(--foreground));
     white-space: nowrap;
@@ -155,56 +155,150 @@
     color: hsl(var(--muted-foreground));
 }
 
-.sp-hero {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    block-size: 17em;
+.sp-body {
+    display: grid;
+    gap: 1.6em;
     margin: 1.4em 1.8em 0;
-    padding-inline: 2.6em 2em;
-    border-radius: 1.2em;
-    background-image: linear-gradient(to left, var(--sp-accent-strong), var(--sp-accent));
+}
+
+.sp-banner {
+    position: relative;
+    overflow: clip;
+    border-radius: 1em;
+    background-color: hsl(var(--gray-4));
     color: hsl(var(--card));
 }
 
-.sp-pitch {
+.sp-banner[data-slot="hero"] {
+    aspect-ratio: 3.6;
+    border-radius: 1.3em;
+}
+
+.sp-banner[data-slot="tile"] {
+    aspect-ratio: 2;
+}
+
+.sp-banner[data-slot="pair"] {
+    aspect-ratio: 3;
+}
+
+.sp-banner img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+}
+
+/** The storefront's `BannerOverlay`: the scrim, then the words from the start edge. */
+.sp-words {
+    position: absolute;
+    inset: 0;
     display: flex;
-    flex: 1;
-    min-inline-size: 0;
     flex-direction: column;
     align-items: flex-start;
+    justify-content: center;
+    gap: 0.35em;
+    padding-inline-start: 1.6em;
+    background-image: linear-gradient(to left, hsl(0 0% 0% / 0.42), hsl(0 0% 0% / 0.14) 45%, transparent 70%);
+    font-size: 1.05em;
+}
+
+.sp-words strong {
+    font-size: 1.35em;
+    font-weight: 700;
+    line-height: 1.6;
+}
+
+.sp-banner[data-slot="hero"] .sp-words {
+    gap: 0.7em;
+    padding-inline-start: 4.2em;
+    font-size: 1.3em;
+}
+
+.sp-banner[data-slot="hero"] strong {
+    font-size: 2em;
+}
+
+.sp-words em,
+.sp-pitch em {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    margin-block-start: 0.5em;
+    padding: 0.35em 1.2em;
+    border-radius: 999px;
+    background-color: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font-style: normal;
+    font-weight: 700;
+}
+
+.sp-banner[data-slot="pair"] em {
+    margin-block-start: 0.2em;
+    padding: 0.15em 0.9em;
+    font-size: 0.9em;
+}
+
+.sp-hero {
+    position: relative;
+}
+
+.sp-pager {
+    position: absolute;
+    inset-block-end: 0.9em;
+    inset-inline: 0;
+    display: flex;
+    justify-content: center;
     gap: 0.5em;
+}
+
+.sp-pager i {
+    inline-size: 0.55em;
+    block-size: 0.55em;
+    border-radius: 999px;
+    background-color: hsl(var(--card));
+    opacity: 0.55;
+}
+
+.sp-pager i:first-child {
+    inline-size: 1.7em;
+    opacity: 1;
+}
+
+.sp-tiles,
+.sp-pair {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.1em;
+}
+
+.sp-pair {
+    grid-template-columns: 1fr 1fr;
+}
+
+/** Without samples: the template's own hero, the shop's name on its colour. */
+.sp-pitch {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.5em;
+    aspect-ratio: 3.6;
+    padding-inline: 5em;
+    border-radius: 1.3em;
+    background-image: linear-gradient(to left, var(--sp-accent-strong), var(--sp-accent));
+    color: hsl(var(--card));
 }
 
 .sp-pitch strong {
     max-inline-size: 100%;
     overflow: clip;
     text-overflow: ellipsis;
-    font-size: 1.85em;
+    font-size: 2.4em;
     font-weight: 700;
     line-height: 1.5;
 }
 
-.sp-pitch em {
-    display: flex;
-    align-items: center;
-    gap: 0.4em;
-    margin-block-start: 0.7em;
-    padding: 0.55em 1.2em;
-    border-radius: 0.6em;
-    background-color: hsl(var(--card));
-    color: var(--sp-accent-strong);
-    font-style: normal;
-    font-weight: 600;
-}
-
-.sp-stages {
-    display: flex;
-    align-items: center;
-    gap: 0.9em;
-}
-
-.sp-stages .sp-photo {
+.sp-photo {
     inline-size: 8.6em;
     border-radius: 0.9em;
 }
@@ -239,12 +333,19 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 1.6em 1.8em 0.9em;
+    margin-block-end: -0.7em;
 }
 
 .sp-title strong {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
     font-size: 1.2em;
     font-weight: 700;
+}
+
+.sp-title strong svg {
+    color: var(--sp-accent);
 }
 
 .sp-title span {
@@ -256,8 +357,7 @@
 
 .sp-rail {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    margin-inline: 1.8em;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     overflow: clip;
     border: 1px solid hsl(var(--border));
     border-radius: 1em;
@@ -330,50 +430,24 @@
     align-self: flex-end;
 }
 
-.sp-tiles {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1em;
-    margin-inline: 1.8em;
-}
-
-.sp-cat {
-    display: flex;
-    align-items: center;
-    gap: 0.7em;
-    padding: 1em 1.4em;
-    border-radius: 1em;
-    background-color: hsl(var(--gray-3));
-}
-
-.sp-cat strong {
-    flex: 1;
-    font-size: 1.1em;
-    font-weight: 700;
-}
-
-.sp-cat .sp-photo {
-    inline-size: 6.4em;
-}
-
-/** Folded: the phone's strip keeps the address, the shop's name and three products. */
+/** Folded: a phone's page, with the hero, two tiles and three products. */
 @container (max-width: 479px) {
     .sp-page {
-        font-size: 11px;
+        padding-block-end: 1.4em;
+        font-size: 10.5px;
     }
 
     .sp-head {
         block-size: 4em;
-        padding-inline: 1.1em;
+        padding-inline: 1.2em;
     }
 
     .sp-nav,
-    .sp-hero,
     .sp-search,
     .sp-login,
-    .sp-title,
-    .sp-tiles,
-    .sp-card:nth-child(4) {
+    .sp-card:nth-child(n + 4),
+    .sp-tiles > :nth-child(n + 3),
+    .sp-pair {
         display: none;
     }
 
@@ -381,9 +455,36 @@
         margin-inline-start: auto;
     }
 
+    .sp-body {
+        gap: 1.1em;
+        margin: 0 1.2em;
+    }
+
+    .sp-banner[data-slot="hero"],
+    .sp-pitch {
+        aspect-ratio: 2.6;
+    }
+
+    .sp-banner[data-slot="hero"] .sp-words,
+    .sp-pitch {
+        padding-inline-start: 1.6em;
+        font-size: 1em;
+    }
+
+    .sp-banner[data-slot="hero"] strong {
+        font-size: 1.5em;
+    }
+
+    .sp-banner[data-slot="hero"] em {
+        margin-block-start: 0;
+    }
+
+    .sp-tiles {
+        grid-template-columns: 1fr 1fr;
+    }
+
     .sp-rail {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        margin-inline: 1.1em;
     }
 
     .sp-card {
@@ -395,51 +496,10 @@
     }
 }
 
-/** On a phone the building screen has the whole page for the window, so more of the shop unfolds. */
+/** While the shop is being asked for, the strip under the form stays short: no tiles. */
 @container (max-width: 479px) {
-    [data-step="building"] .sp-hero {
-        display: flex;
-        block-size: 12.5em;
-        margin: 0 1.1em 1.1em;
-        padding-inline: 1.4em 1.2em;
-    }
-
-    [data-step="building"] .sp-pitch strong {
-        font-size: 1.5em;
-    }
-
-    [data-step="building"] .sp-stages .sp-photo {
-        inline-size: 9em;
-    }
-
-    [data-step="building"] .sp-stages .sp-photo + .sp-photo {
-        display: none;
-    }
-
-    [data-step="building"] .sp-title {
-        display: flex;
-        padding: 1.3em 1.1em 0.8em;
-    }
-
-    [data-step="building"] .sp-hero + .sp-title {
-        padding-block-start: 0;
-    }
-
-    [data-step="building"] .sp-tiles {
-        display: grid;
-        margin-inline: 1.1em;
-    }
-
-    [data-step="building"] .sp-cat {
-        padding: 0.8em 0.9em;
-        white-space: normal;
-    }
-
-    [data-step="building"] .sp-cat .sp-photo {
-        inline-size: 5em;
-    }
-
-    [data-step="building"] .sp-cat .sp-photo + .sp-photo {
+    .su:not([data-step="building"]) .sp-tiles,
+    .su:not([data-step="building"]) .sp-title {
         display: none;
     }
 }

@@ -10,8 +10,9 @@ export function previewStrings() {
         promise: storefrontString("bazaar/home:hero.catalogEmpty"),
         cta: storefrontString("bazaar/home:hero.brandCta"),
         newest: storefrontString("bazaar/home:newest"),
-        byCategory: storefrontString("bazaar/home:shopByCategory"),
         seeAll: storefrontString("bazaar/common:seeAll"),
+        /** The button on a seeded banner (`BANNER_CTA`, `unpublished_design.ts`). */
+        bannerCta: "مشاهده و خرید",
         currency: "تومان",
     };
 }

@@ -1,6 +1,7 @@
 import { suggestShopSlug } from "@raayti/shared/shop-slug";
 import { useEffect, useRef } from "react";
 
+import { CircleCheck, LoaderCircle, TriangleAlert } from "#/icons";
 import {
     type ShopKind,
     type SignupError,
@@ -10,6 +11,7 @@ import {
     normaliseSlugInput,
 } from "#/lib/signup/flow";
 
+import { DomainInfo } from "./domain-info";
 import { FIELD, FieldError, HINT, LABEL, LINK_BUTTON, Submit, errorText } from "./parts";
 import type { ShopDraft, SignupStrings, StepProps } from "./signup-types";
 import { useSlugCheck } from "./use-slug-check";
@@ -42,6 +44,14 @@ function slugStatus(
     }
     const { reason } = check.verdict;
     return { text: reason ? strings.shop.reasons[reason] : strings.shop.slugHint, tone: reason ? "danger" : "muted" };
+}
+
+/** The address's state as a mark at the end of what was typed; the sentence under the field says it in words. */
+function SlugMark({ checking, tone }: { checking: boolean; tone: keyof typeof TONE }) {
+    if (checking) return <LoaderCircle aria-hidden="true" className="su-spin text-faint" />;
+    if (tone === "success") return <CircleCheck aria-hidden="true" className={TONE.success} />;
+    if (tone === "danger") return <TriangleAlert aria-hidden="true" className={TONE.danger} />;
+    return null;
 }
 
 const TONE = { danger: "text-danger", success: "text-success", muted: "text-faint" } as const;
@@ -110,9 +120,12 @@ export function ShopStep({
             />
             <FieldError id="signup-shopName-error" text={field === "shopName" && error ? errorText(strings, error) : ""} />
 
-            <label htmlFor="signup-slug" className={`${LABEL} mt-5`}>
-                {strings.shop.slugLabel}
-            </label>
+            <div className="mt-4 flex items-center justify-between gap-3">
+                <label htmlFor="signup-slug" className={LABEL}>
+                    {strings.shop.slugLabel}
+                </label>
+                <DomainInfo strings={strings.shop.domain} host={`${draft.slug || strings.shop.slugPlaceholder}.${shopHost}`} />
+            </div>
             <div className="su-address" dir="ltr" data-invalid={invalid ? "" : undefined}>
                 <input
                     id="signup-slug"
@@ -135,6 +148,7 @@ export function ShopStep({
                         onDraft({ slug, slugEdited: slug !== "" });
                     }}
                 />
+                <SlugMark checking={check.checking} tone={status.tone} />
                 <bdi lang="en">.{shopHost}</bdi>
             </div>
             <p id="signup-slug-status" aria-live="polite" className={`mt-2 text-mk-caption ${TONE[status.tone]}`}>

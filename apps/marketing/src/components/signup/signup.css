@@ -173,6 +173,10 @@ form[aria-busy] .su-cells {
 }
 
 @media (hover: hover) and (pointer: fine) {
+    .su-domain-open:hover {
+        color: hsl(var(--foreground));
+    }
+
     .su-kind:hover {
         border-color: hsl(var(--border-strong));
         background-color: hsl(var(--gray-2));
@@ -180,13 +184,11 @@ form[aria-busy] .su-cells {
     }
 }
 
-/** The address: the part the visitor chooses, then the part every shop shares, in one field. */
+/** The address: the part the visitor chooses is the field, the part every shop shares is a fixed label at its end. */
 .su-address {
     display: flex;
     align-items: center;
     block-size: 48px;
-    margin-block-start: 8px;
-    padding-inline-end: 16px;
     border: 1px solid hsl(var(--input));
     border-radius: var(--radius);
     background-color: hsl(var(--field));
@@ -198,20 +200,113 @@ form[aria-busy] .su-cells {
     flex: 1;
     min-inline-size: 0;
     block-size: 100%;
-    padding-inline-start: 16px;
+    padding-inline: 16px 8px;
     border-radius: inherit;
     outline: none;
     background-color: transparent;
     color: hsl(var(--foreground));
-    text-align: end;
+    font-weight: 600;
 }
 
 .su-address input::placeholder {
     color: hsl(var(--faint));
+    font-weight: 400;
+}
+
+.su-address svg {
+    flex: none;
+    inline-size: 18px;
+    block-size: 18px;
+    margin-inline-end: 12px;
 }
 
 .su-address bdi {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    padding-inline: 14px;
+    border-inline-start: 1px solid hsl(var(--input));
+    border-start-end-radius: inherit;
+    border-end-end-radius: inherit;
+    background-color: hsl(var(--gray-4));
     color: hsl(var(--muted-foreground));
+}
+
+.su-domain-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-block-size: 44px;
+    border-radius: 8px;
+    color: hsl(var(--muted-foreground));
+    font-size: var(--text-mk-small);
+}
+
+.su-domain-open svg {
+    inline-size: 16px;
+    block-size: 16px;
+}
+
+.su-dialog {
+    inline-size: min(28rem, 100vw - 32px);
+    margin: auto;
+    border-radius: 20px;
+    background-color: hsl(var(--dialog));
+    box-shadow: var(--mk-shadow-frame);
+    color: hsl(var(--muted-foreground));
+}
+
+.su-dialog::backdrop {
+    background-color: hsl(var(--scrim));
+}
+
+.su-dialog-body {
+    display: grid;
+    gap: 16px;
+    padding: 28px 24px 24px;
+}
+
+.su-dialog h2 {
+    margin-block-end: -8px;
+    color: hsl(var(--foreground));
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.su-move {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 14px;
+    padding: 16px;
+    border-radius: 12px;
+    background-color: hsl(var(--gray-3));
+}
+
+.su-move span {
+    display: grid;
+    gap: 2px;
+    text-align: center;
+}
+
+.su-move bdi {
+    color: hsl(var(--foreground));
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.su-move svg {
+    inline-size: 18px;
+    block-size: 18px;
+}
+
+.su-dialog ol {
+    display: grid;
+    gap: 10px;
+    padding-inline-start: 20px;
+    color: hsl(var(--foreground));
+    list-style: persian;
 }
 
 .su-address:focus-within {
@@ -307,6 +402,16 @@ form[aria-busy] .su-cells {
     }
 }
 
+@media (max-width: 479px) {
+    .su-move {
+        flex-direction: column;
+    }
+
+    .su-move svg {
+        rotate: -90deg;
+    }
+}
+
 @media (max-width: 767px) {
     .su-main {
         padding-block: 20px 24px;
@@ -356,6 +461,14 @@ form[aria-busy] .su-cells {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+    .su-spin {
+        animation: spin 800ms linear infinite;
+    }
+
+    .su-dialog[open] {
+        animation: su-step 200ms var(--mk-ease-entrance);
+    }
+
     .su-step {
         animation: su-step 320ms var(--mk-ease-entrance);
     }
@@ -391,5 +504,11 @@ form[aria-busy] .su-cells {
     from {
         opacity: 0;
         translate: 0 8px;
+    }
+}
+
+@keyframes spin {
+    to {
+        rotate: 1turn;
     }
 }

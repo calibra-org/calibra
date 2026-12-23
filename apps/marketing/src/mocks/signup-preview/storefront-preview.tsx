@@ -1,5 +1,5 @@
-import type { PreviewKind, PreviewProduct } from "#/content/shop-kinds";
-import { ChevronEnd, Lock, Menu, Package, Search, ShoppingCart } from "#/icons";
+import type { PreviewBanner, PreviewKind, PreviewProduct } from "#/content/shop-kinds";
+import { ChevronEnd, Lock, Menu, Package, Search, ShoppingCart, Sparkles } from "#/icons";
 
 import type { PreviewStrings } from "./preview-strings";
 
@@ -58,22 +58,45 @@ function Product({ product, currency }: { product: PreviewProduct | undefined; c
     );
 }
 
+/** A banner's art with the storefront's own overlay: a scrim from the start edge, the words, the button. */
+function Banner({ banner, cta }: { banner: PreviewBanner; cta?: string }) {
+    return (
+        <div className="sp-banner" data-slot={banner.slot}>
+            {/* oxlint-disable-next-line nextjs/no-img-element -- files cut to the width the window draws them at; the optimizer would only add a request */}
+            <img src={banner.art} alt="" decoding="async" />
+            <span className="sp-words">
+                <strong>{banner.title}</strong>
+                {banner.subtitle ? <span>{banner.subtitle}</span> : null}
+                {cta ? (
+                    <em>
+                        {cta}
+                        <ChevronEnd />
+                    </em>
+                ) : null}
+            </span>
+        </div>
+    );
+}
+
 /**
  * The shop being made, beside the sign-up's questions: a browser window on its home page, drawn like
- * the storefront's default template (`apps/web/src/templates/bazaar`: header, category row, the
- * generated brand banner, the newest rail, the category tiles) in the accent every new shop starts
- * with. The products are the ones the shop is really seeded with, so what it shows is what opens.
+ * the storefront's default template (`apps/web/src/templates/bazaar`: header, category row, hero, promo
+ * tiles, the newest rail, the wide pair) at desktop scale. The banners and the products are the ones the
+ * shop is really seeded with (`unpublished_design.ts` in the API lays the same page out), so what it
+ * shows is what opens. Without samples it is the template's own empty home.
  *
  * One tree for every width: `signup-preview.css` sizes it from the window's own width (container
  * units), so the building screen's larger window is the same page, only bigger, and under 480px the
- * window folds to the header and three products. Decorative: hidden from assistive technology and inert.
+ * window folds to a phone's page. Decorative: hidden from assistive technology and inert.
  */
 export function StorefrontPreview({ strings, name, host, kind, samples }: StorefrontPreviewProps) {
-    const products = samples ? kind.products : [];
-    const [first, second, third, fourth] = products;
+    const products: (PreviewProduct | undefined)[] = samples ? kind.products : Array.from({ length: 6 }, () => undefined);
+    const banners = samples ? kind.banners : [];
+    const slot = (key: PreviewBanner["slot"]) => banners.filter((banner) => banner.slot === key);
+    const heroes = slot("hero");
+    const [hero] = heroes;
     /** Remounts what the kind fills, so its fade plays on each change. */
     const pack = samples ? kind.key : "empty";
-    const categories = samples ? kind.categories : [];
     return (
         <div className="sp" data-testid="shop-preview" data-kind={pack} aria-hidden="true" inert>
             <div className="sp-bar">
@@ -107,55 +130,59 @@ export function StorefrontPreview({ strings, name, host, kind, samples }: Storef
                     </span>
                     <span key={pack} className="sp-cats sp-in">
                         <span>{strings.deals}</span>
-                        {categories.map((category) => (
-                            <span key={category}>{category}</span>
-                        ))}
+                        {samples ? kind.categories.map((category) => <span key={category}>{category}</span>) : null}
                     </span>
                 </div>
-                <div className="sp-hero">
-                    <div className="sp-pitch">
-                        <strong>{name}</strong>
-                        <span>{strings.promise}</span>
-                        <em>
-                            {strings.cta}
-                            <ChevronEnd />
-                        </em>
-                    </div>
-                    <div key={pack} className="sp-stages sp-in">
-                        <Photo src={first?.photo} />
-                        <Photo src={second?.photo} />
-                        <Photo src={third?.photo} />
-                    </div>
-                </div>
-                <div className="sp-title">
-                    <strong>{strings.newest}</strong>
-                    <span>
-                        {strings.seeAll}
-                        <ChevronEnd />
-                    </span>
-                </div>
-                <div key={pack} className="sp-rail sp-in">
-                    <Product product={first} currency={strings.currency} />
-                    <Product product={second} currency={strings.currency} />
-                    <Product product={third} currency={strings.currency} />
-                    <Product product={fourth} currency={strings.currency} />
-                </div>
-                {categories.length > 0 ? (
-                    <>
-                        <div className="sp-title">
-                            <strong>{strings.byCategory}</strong>
+                <div key={pack} className="sp-body sp-in">
+                    {hero ? (
+                        <div className="sp-hero">
+                            <Banner banner={hero} cta={strings.bannerCta} />
+                            <span className="sp-pager">
+                                {heroes.map((banner) => (
+                                    <i key={banner.art} />
+                                ))}
+                            </span>
                         </div>
-                        <div key={`${pack}-categories`} className="sp-tiles sp-in">
-                            {categories.map((category, index) => (
-                                <div key={category} className="sp-cat">
-                                    <strong>{category}</strong>
-                                    <Photo src={products[index * 2 + 1]?.photo} />
-                                    <Photo src={products[index * 2]?.photo} />
-                                </div>
+                    ) : (
+                        <div className="sp-pitch">
+                            <strong>{name}</strong>
+                            <span>{strings.promise}</span>
+                            <em>
+                                {strings.cta}
+                                <ChevronEnd />
+                            </em>
+                        </div>
+                    )}
+                    {samples ? (
+                        <div className="sp-tiles">
+                            {slot("tile").map((banner) => (
+                                <Banner key={banner.art} banner={banner} />
                             ))}
                         </div>
-                    </>
-                ) : null}
+                    ) : null}
+                    <div className="sp-title">
+                        <strong>
+                            <Sparkles />
+                            {strings.newest}
+                        </strong>
+                        <span>
+                            {strings.seeAll}
+                            <ChevronEnd />
+                        </span>
+                    </div>
+                    <div className="sp-rail">
+                        {products.map((product, index) => (
+                            <Product key={product?.photo ?? index} product={product} currency={strings.currency} />
+                        ))}
+                    </div>
+                    {samples ? (
+                        <div className="sp-pair">
+                            {slot("pair").map((banner) => (
+                                <Banner key={banner.art} banner={banner} cta={strings.bannerCta} />
+                            ))}
+                        </div>
+                    ) : null}
+                </div>
             </div>
         </div>
     );
