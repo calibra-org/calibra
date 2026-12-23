@@ -29,7 +29,10 @@ export function RemoveSamples({ children, onRemoved }: RemoveSamplesProps) {
     if (samples.data === undefined || (!hasSamples(samples.data) && !open)) return null;
     return (
         <>
-            {children(() => setOpen(true))}
+            {children(() => {
+                setOpen(true);
+                void samples.refetch();
+            })}
             <RemoveSamplesDialog samples={samples.data} open={open} onOpenChange={setOpen} onRemoved={onRemoved} />
         </>
     );
@@ -42,7 +45,7 @@ interface RemoveSamplesDialogProps {
     onRemoved?: () => void;
 }
 
-/** Says exactly what goes and what stays, then removes. The counts are the ones shown when it opened. */
+/** Says exactly what goes and what stays, then removes. The counts are asked again as it opens. */
 function RemoveSamplesDialog({ samples, open, onOpenChange, onRemoved }: RemoveSamplesDialogProps) {
     const t = useTranslations("Samples.remove");
     const locale = useLocale() as Locale;

@@ -7742,7 +7742,7 @@
                 "new": "New email",
                 "invalid": "Enter a valid email.",
                 "taken": "Another account uses this email.",
-                "saved": "Email added to your account",
+                "saved": "Email saved",
                 "unchanged": "This is already your account's email.",
                 "smsProof": "To make sure it is you, we first text a code to your mobile.",
                 "sendCode": "Send code to email"
@@ -12564,7 +12564,7 @@
         "progressLabel": "Setup progress",
         "viewShop": "View shop",
         "hide": "Hide the guide",
-        "hidden": "The guide is hidden. Open it again from the help button at the top.",
+        "hidden": "The guide is hidden. Open it again from the Support button at the top.",
         "hideFailed": "Could not hide the guide.",
         "finished": "Setup is complete. Your shop is ready to sell.",
         "close": "Close",
@@ -12588,7 +12588,7 @@
             },
             "payment": {
                 "title": "Connect online payment",
-                "why": "Customers can only pay on delivery for now. Connect a gateway and they can pay online too.",
+                "why": "There is no online payment yet. Connect a gateway so customers can pay as they order. You need an eNamad to get one.",
                 "action": "Connect a gateway"
             },
             "account": {
@@ -12602,7 +12602,7 @@
             "failed": "The sample products could not be made. You can add your own product right away.",
             "both": "We added {products} sample products and {orders} sample orders. The figures on this page come from those orders.",
             "products": "{products} sample products are still in the shop.",
-            "figures": "The figures on this page come from sample orders. They start over with your first real order."
+            "figures": "The figures on this page come from sample orders. They start over with the first order a customer places in your shop."
         },
         "welcome": {
             "created": "This shop was created with {phone}. Not your number?",
@@ -12615,11 +12615,11 @@
         "label": "Sample",
         "notice": {
             "products": "The sample products are a starting point. Edit one and it becomes your own.",
-            "orders": "These orders are samples. They go away with your first real order.",
-            "customers": "These customers are samples. They go away with your first real order."
+            "orders": "These orders are samples. They go away with the first order a customer places in your shop.",
+            "customers": "These customers are samples. They go away with the first order a customer places in your shop."
         },
         "product": "This is a sample product. The first change you save makes it your own.",
-        "customer": "This is a sample customer. It goes away with your first real order.",
+        "customer": "This is a sample customer. It goes away with the first order a customer places in your shop.",
         "order": "This is a sample order that shows what orders look like. It cannot be changed.",
         "orderReason": "This is a sample order and cannot be changed.",
         "bulkReason": "Sample orders cannot be changed. Take them out of the selection.",
@@ -12627,11 +12627,11 @@
             "trigger": "Remove samples",
             "title": "Remove the samples?",
             "goes": "The sample records will be deleted for good: {list}.",
-            "stays": "Everything you made or edited stays, and so does a sample product that is in a real order or invoice.",
+            "stays": "Everything you made or edited stays, and so does a sample product used in a real order, an invoice or a discount code.",
             "confirm": "Remove samples",
             "cancel": "Cancel",
             "done": "Samples removed",
-            "kept": "{label} stayed, because a real product or order needs it.",
+            "kept": "{label} stayed, because you edited it or something in the shop uses it.",
             "failed": "Could not remove the samples",
             "parts": {
                 "products": "{label} products",

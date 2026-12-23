@@ -70,7 +70,7 @@ export function ZoneMethodsDialog({ open, zone, onClose }: { open: boolean; zone
         const methodId = Number(toAdd);
         if (!methodId) return;
         add.mutate(
-            { method_id: methodId, settings: { cost: 0 } },
+            { method_id: methodId, settings: {} },
             {
                 onSuccess: (res) => {
                     setToAdd("");

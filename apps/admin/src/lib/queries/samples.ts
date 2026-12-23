@@ -11,11 +11,14 @@ import { useCan, useShopSlug } from "#/lib/shop/shop-context";
 export type Samples = AdminSchemas["schemas"]["AdminSamples"];
 export type SamplesRemoval = AdminSchemas["schemas"]["AdminSamplesRemoval"];
 
+const PENDING_POLL_MS = 4000;
+
 const SAMPLES_KEY = ["admin", "samples"] as const;
 
 /**
  * `GET /admin/samples`, for a member who may remove them (`settings.manage`); others get no request.
- * Most shops have none and that never changes by itself, so one answer serves the whole visit.
+ * Never served stale: editing a sample makes it the shop's own, and the removal dialog states these
+ * counts. While the samples are still arriving it asks again every few seconds.
  */
 export function useSamples() {
     const locale = useLocale();
@@ -25,7 +28,8 @@ export function useSamples() {
         queryFn: ({ signal }) => apiGet<{ data: Samples }>("samples", { locale, signal }),
         select: (payload) => payload.data,
         enabled: allowed,
-        staleTime: 5 * 60_000,
+        staleTime: 0,
+        refetchInterval: (query) => (query.state.data?.data.state === "pending" ? PENDING_POLL_MS : false),
     });
 }
 

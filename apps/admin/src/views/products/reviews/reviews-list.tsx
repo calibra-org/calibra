@@ -101,7 +101,7 @@ export function ReviewsList() {
      *  status (`pending`/`approved`/`spam`/`trash`) in `filter[]`. */
     const tv = useTableView(TABLE_VIEW_OPTIONS);
     const { q, setQ } = tv;
-    const search = q.length > 0 ? q : undefined;
+    const search = q.trim().slice(0, 120) || undefined;
 
     /**
      * One product's reviews (the product page's rating tile links here): `product_id` naming exactly
