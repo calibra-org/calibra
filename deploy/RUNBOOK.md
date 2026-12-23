@@ -1208,8 +1208,8 @@ An `.env` older than this section may still say `ADMIN_PHONE_LOGIN=false`: chang
   list the phone of an account that owns a shop you care about (Volta's owner, an operator), not even
   one that is on the account but not yet verified.
 - Any other phone gets "we could not send the code": right while `SMS_DRIVER=log`.
-- Limits hold for test phones too: one code a minute, 3 in 10 minutes and 6 a day per phone; 10 codes
-  and 5 shops an hour (10 shops a day) per IP; 5 shops per account (`ACCOUNT_MAX_SHOPS`, or one
+- Limits hold for test phones too: one code a minute, 3 in 10 minutes and 6 a day per phone; 40 codes
+  and 20 shops an hour (60 shops a day) per IP; 5 shops per account (`ACCOUNT_MAX_SHOPS`, or one
   account's own number in the console). List a few phones instead of waiting.
 - Production ignores `SIGNUP_TEST_PHONES` whatever it says.
 
