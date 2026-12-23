@@ -33,10 +33,11 @@ All commands run on the VPS from `/srv/raayti/deploy` (a checkout of this direct
 13. [Observability and alerting](#observability-and-alerting)
     - [Infrastructure monitoring (console)](#infrastructure-monitoring-console)
 14. [Custom shop domains](#custom-shop-domains)
-15. [MCP server](#mcp-server)
-16. [Scaling notes](#scaling-notes)
-17. [Incident checklist](#incident-checklist)
-18. [Known gaps](#known-gaps)
+15. [Opening signup](#opening-signup)
+16. [MCP server](#mcp-server)
+17. [Scaling notes](#scaling-notes)
+18. [Incident checklist](#incident-checklist)
+19. [Known gaps](#known-gaps)
 
 ## One-shot setup (bootstrap.sh)
 
@@ -189,7 +190,8 @@ Staging is the same stack with `RAAYTI_ENV=staging`:
   (`staging.raayti.com`) serves the landing with `noindex`, as staging should.
 - Mail goes out through the on-box MTA from `no-reply@<staging domain>` (its own SPF / DKIM / DMARC,
   separate from production's), HELO `mail.<staging domain>`. A staging server needs its own PTR
-  like production; until then expect spam folders. SMS stays the `log` driver until you add `SMS_*`.
+  like production; until then expect spam folders. SMS stays the `log` driver until you add `SMS_*`;
+  signup can be tried before that ([Opening signup](#opening-signup)).
 
 ### GitHub staging environment
 
@@ -1167,6 +1169,80 @@ existing server.
 The CA must reach the VPS on :80 or :443 for these. During an international disruption, new custom
 domains will not get certificates. Existing ones keep working until close to expiry. Resolution is
 cached for 60 s, so a just-attached domain may need a minute.
+
+## Opening signup
+
+`https://<domain>/signup` makes a shop: phone, texted code, name, address, and the person lands in the
+new shop's admin. It ships **closed**. Four settings in `.env` decide what a visitor gets; they are read
+at runtime, so no image is rebuilt.
+
+| Setting | Values |
+|---|---|
+| `SIGNUP_MODE` | `closed` (default): the page says signing up is paused. `review`: the shop is made, its storefront stays closed until an operator approves it. `open`: live at once |
+| `SMS_DRIVER` | `log` (default) delivers nothing, so signup answers "we could not send the code" to everybody but a test phone |
+| `SIGNUP_TEST_PHONES` | staging only: `phone:code` pairs that are never texted |
+| `ADMIN_PHONE_LOGIN` | `true` by default. Owners who sign up have a phone and no password: this tab is their way back in, so never open signup with it off |
+
+After any change: `docker compose up -d api worker scheduler admin` (compose recreates only what changed).
+
+### On staging, with test phones
+
+No SMS provider needed. In staging's `.env`:
+
+```sh
+RAAYTI_ENV=staging
+SIGNUP_MODE=open            # or review, to try the approval queue
+SIGNUP_TEST_PHONES=09120000001:11111,09120000002:22222
+ADMIN_PHONE_LOGIN=true
+```
+
+An `.env` older than this section may still say `ADMIN_PHONE_LOGIN=false`: change it. Then:
+
+1. Open `https://<staging domain>/signup`, enter `09120000001` and the code `11111`, and make a shop.
+2. Sign out and sign in again at `https://dashboard.<staging domain>/login` with the same phone. The
+   dashboard's codes have six digits: type the test code with zeros in front, **`011111`**. The same goes
+   for "confirm it is you" and for changing the phone.
+3. Back at `/signup`, the same phone and `11111` offer the shops it already belongs to.
+
+- Use numbers that belong to nobody on the team. A test code is a public password for its phone: never
+  list the phone of an account that owns a shop you care about (Volta's owner, an operator), not even
+  one that is on the account but not yet verified.
+- Any other phone gets "we could not send the code": right while `SMS_DRIVER=log`.
+- Limits hold for test phones too: one code a minute, 3 in 10 minutes and 6 a day per phone; 10 codes
+  and 5 shops an hour (10 shops a day) per IP; 5 shops per account (`ACCOUNT_MAX_SHOPS`, or one
+  account's own number in the console). List a few phones instead of waiting.
+- Production ignores `SIGNUP_TEST_PHONES` whatever it says.
+
+Check from the server (the public `api.` host answers 404 for these on purpose):
+
+```sh
+docker compose exec api printenv RAAYTI_ENV SIGNUP_MODE SIGNUP_TEST_PHONES
+docker compose exec api node -e 'fetch("http://127.0.0.1:3333/api/v1/signup/slug-check?slug=golab").then(async r=>console.log(r.status, await r.text()))'
+```
+
+200 with `available` = signup is on; 503 `E_SIGNUP_PAUSED` = still closed.
+
+### With a real SMS provider
+
+1. Set `SMS_DRIVER`, `SMS_API_KEY`, `SMS_FROM` and `SMS_TEMPLATE_OTP` (see [Environment file](#environment-file)).
+   One approved template serves both codes: five digits at signup, six in the dashboard. End its text
+   with the line `@<domain> #<code>`, or phones do not offer to fill the code in.
+2. Prove it with one real text:
+   `docker compose exec -e SMS_LIVE_CHECK=true api node ace sms:provider-check <driver> --to=09… --template=<template>`.
+3. Set where operators hear about new shops: `OPS_BALE_BOT_TOKEN` + `OPS_BALE_CHAT_ID`, or `OPS_SMS_TO`.
+4. Start with `SIGNUP_MODE=review` and make a shop with your own phone. It waits in the console: Shops →
+   Awaiting review → the shop → **Approve and open**. Its owner can set the shop up meanwhile.
+5. Switch to `SIGNUP_MODE=open` when you no longer want to look at each shop first.
+6. On staging, empty `SIGNUP_TEST_PHONES` if you want its phones texted for real.
+
+Watch `raayti_signup_otp_total`, `raayti_signup_total` (by result) and
+`raayti_rate_limit_throttled_total`. `SIGNUP_SMS_HOURLY_CAP` (300) stops codes for 30 minutes when the
+whole platform passes it: the page then says signing up is paused. If that was a campaign and not an
+attack, raise it.
+
+**Stop at once:** `SIGNUP_MODE=closed`, then `docker compose up -d api`. Existing shops and sign-ins are
+untouched. If only the provider is down, nothing needs switching: signup and phone sign-in say that the
+code could not be sent, and email sign-in keeps working.
 
 ## MCP server
 
