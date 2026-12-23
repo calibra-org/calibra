@@ -237,7 +237,7 @@ export function DomainsTab({ id, shop }: { id: string; shop: TenantDetail }) {
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem
                                                         variant="danger"
-                                                        disabled={d.is_primary}
+                                                        disabled={!custom}
                                                         onClick={() => {
                                                             setDetachTarget(d);
                                                         }}
