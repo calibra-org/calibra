@@ -437,62 +437,62 @@
         {
             "width": 2172,
             "height": 724,
-            "size": 32100,
+            "size": 188176,
             "phone": {
                 "width": 1200,
                 "height": 600,
-                "size": 21570
+                "size": 135326
             }
         },
         {
             "width": 2172,
             "height": 724,
-            "size": 54254,
+            "size": 232328,
             "phone": {
                 "width": 1200,
                 "height": 600,
-                "size": 41618
+                "size": 155024
             }
         },
         {
             "width": 2172,
             "height": 724,
-            "size": 17686,
+            "size": 208936,
             "phone": {
                 "width": 1200,
                 "height": 600,
-                "size": 12256
+                "size": 149860
             }
         },
         {
             "width": 1774,
             "height": 591,
-            "size": 11702
+            "size": 124792
         },
         {
             "width": 1774,
             "height": 591,
-            "size": 12358
+            "size": 192448
         },
         {
             "width": 1200,
             "height": 600,
-            "size": 41450
+            "size": 89252
         },
         {
             "width": 1200,
             "height": 600,
-            "size": 16026
+            "size": 50004
         },
         {
             "width": 1200,
             "height": 600,
-            "size": 11380
+            "size": 69988
         },
         {
             "width": 1200,
             "height": 600,
-            "size": 13368
+            "size": 123658
         }
     ]
 }
