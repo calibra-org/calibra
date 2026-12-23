@@ -4,10 +4,8 @@ import rule from "../rules/personal-read-in-hole.js";
 
 import { ruleTester } from "./helpers.js";
 
-/** A real bazaar page with a `loading.tsx` beside it. */
-const CART_PAGE = fileURLToPath(
-    new URL("../../../apps/web/src/app/bazaar/[tenant]/[locale]/(shop)/cart/page.tsx", import.meta.url),
-);
+/** A real page with a `loading.tsx` beside it (the bazaar's own pages keep their loading state inside `page.tsx`). */
+const CART_PAGE = fileURLToPath(new URL("../../../apps/web/src/app/[locale]/cart/page.tsx", import.meta.url));
 
 ruleTester.run("personal-read-in-hole", rule, {
     valid: [
