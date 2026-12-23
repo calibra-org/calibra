@@ -46,6 +46,20 @@ test.group("GET /api/v1/storefront/regions/:id/cities", (group) => {
         );
     });
 
+    test("lists every city once with its province, in the same order as the province's own list", async ({ client, assert }) => {
+        const tehranProvince = await Region.findByOrFail("code", "IR-24");
+        const all = await client.get("/api/v1/storefront/regions/cities").header("Accept-Language", "fa");
+        all.assertStatus(200);
+        all.assertAgainstApiSpec();
+        const rows = all.body().data as Array<{ id: number; region_id: number; name: string }>;
+        assert.equal(new Set(rows.map((row) => row.id)).size, rows.length);
+        const own = await client.get(`/api/v1/storefront/regions/${tehranProvince.id}/cities`).header("Accept-Language", "fa");
+        assert.deepEqual(
+            rows.filter((row) => row.region_id === Number(tehranProvince.id)).map((row) => row.name),
+            (own.body().data as Array<{ name: string }>).map((row) => row.name),
+        );
+    });
+
     test("an unknown province answers an empty list", async ({ client, assert }) => {
         const response = await client.get("/api/v1/storefront/regions/99999999/cities");
         response.assertStatus(200);

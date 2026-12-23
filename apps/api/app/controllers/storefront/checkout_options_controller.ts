@@ -34,6 +34,17 @@ function earliestSlot(days: SlotDayView[]) {
     return null;
 }
 
+/** A province's cities as the storefront lists them: the capital (`ordering = 0`) first, then by name. */
+function sortCities(rows: Region[], locale: string) {
+    return rows
+        .map((row) => ({ capital: row.ordering === 0, region: toStorefrontRegion(row, locale) }))
+        .sort((a, b) => {
+            if (a.capital !== b.capital) return a.capital ? -1 : 1;
+            return cityNameCollator.compare(a.region.name, b.region.name);
+        })
+        .map((entry) => entry.region);
+}
+
 /**
  * Public lookups a storefront checkout needs before it can place an order: the regions (provinces)
  * an address can point at, and the payment methods the shop has switched on. Both are read-only and
@@ -81,12 +92,30 @@ export default class CheckoutOptionsController {
         const locale = ctx.i18n.locale;
         if (!Number.isSafeInteger(provinceId) || provinceId <= 0) return { data: [] };
         const rows = await Region.query().where("parent_id", provinceId).preload("translations");
-        const entries = rows.map((row) => ({ capital: row.ordering === 0, region: toStorefrontRegion(row, locale) }));
-        entries.sort((a, b) => {
-            if (a.capital !== b.capital) return a.capital ? -1 : 1;
-            return cityNameCollator.compare(a.region.name, b.region.name);
-        });
-        return { data: entries.map((entry) => entry.region) };
+        return { data: sortCities(rows, locale) };
+    }
+
+    /**
+     * `GET /api/v1/storefront/regions/cities`. Every city of Iran in one compact list (id, name and
+     * its province's id), so a picker can find a city by name without asking for its province first.
+     * Within a province the order is that of {@link cities}: the capital, then Persian collation.
+     */
+    async allCities(ctx: HttpContext) {
+        const locale = ctx.i18n.locale;
+        const provinces = await Region.query()
+            .where("country_code", "IR")
+            .whereNull("parent_id")
+            .preload("children", (query) => query.preload("translations"))
+            .orderBy("id", "asc");
+        return {
+            data: provinces.flatMap((province) =>
+                sortCities(province.children, locale).map((city) => ({
+                    id: city.id,
+                    region_id: Number(province.id),
+                    name: city.name,
+                })),
+            ),
+        };
     }
 
     /**

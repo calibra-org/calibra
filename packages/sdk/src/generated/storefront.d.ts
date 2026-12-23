@@ -1676,6 +1676,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefront/regions/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every city (public)
+         * @description Every city of Iran (~1,200) in one compact list, for finding a city by name without choosing its province first. Names resolve from `Accept-Language` with Persian as fallback. Cities of one province come together, its capital first and the rest by name. The `id` is what an address's `city_id` expects, `region_id` its province.
+         */
+        get: operations["storefrontAllCities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storefront/regions/{id}/cities": {
         parameters: {
             query?: never;
@@ -10449,6 +10487,36 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["Region"][];
+                    };
+                };
+            };
+        };
+    };
+    storefrontAllCities: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description City list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: number;
+                            /** @description The city's province. */
+                            region_id: number;
+                            name: string;
+                        }[];
                     };
                 };
             };

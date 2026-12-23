@@ -337,6 +337,11 @@ paths:
             $ref: "./storefront/paths/tenant/regions.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/storefront/regions/cities:
+        get:
+            $ref: "./storefront/paths/tenant/regions-cities.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/storefront/regions/{id}/cities:
         get:
             $ref: "./storefront/paths/tenant/regions-id-cities.get.yaml"
