@@ -6,7 +6,8 @@ import { signupPaused } from "#exceptions/signup_error";
 import { signupConfig } from "#services/platform/signup_config";
 
 /**
- * Self-serve signup for raayti.com/signup (PLAN P8.4): E2 slug-check, E3 otp, E4 verify, E5 create.
+ * Self-serve signup for raayti.com/signup (PLAN P8.4): E2 slug-check, E3 otp, E4 verify, E5 create,
+ * and entering a shop the phone already belongs to.
  * E1 (a public plan catalogue) is deliberately not built: it would publish prices the owner keeps off
  * the site, and E5 starts every shop on the default plan server-side.
  *
@@ -34,6 +35,7 @@ router
         router.post("/otp", [SignupOtpController, "store"]).as("signup.otp.store");
         router.post("/otp/verify", [SignupOtpController, "verify"]).as("signup.otp.verify");
         router.post("/", [SignupController, "store"]).as("signup.store");
+        router.post("/enter", [SignupController, "enter"]).as("signup.enter");
     })
     .prefix("/api/v1/signup")
     .use(signupGate);

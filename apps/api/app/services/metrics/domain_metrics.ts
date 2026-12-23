@@ -370,23 +370,6 @@ export function recordPdfRender(result: PdfRenderResult, durationSeconds: number
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Marketing leads — every submit of the raayti.com lead form, by outcome.     */
-/* -------------------------------------------------------------------------- */
-
-/** `created` / `repeat` were stored; `invalid` got a 422; `honeypot` / `too_fast` were silently dropped. */
-export type LeadOutcome = "created" | "repeat" | "invalid" | "honeypot" | "too_fast" | "throttled_phone";
-
-const leadsTotal = metricsRegistry.counter({
-    name: "raayti_leads_total",
-    help: "Marketing lead form submits by outcome (created, repeat, invalid, honeypot, too_fast, throttled_phone).",
-    labelNames: ["outcome"],
-});
-
-export function recordLeadOutcome(outcome: LeadOutcome): void {
-    leadsTotal.inc({ outcome });
-}
-
-/* -------------------------------------------------------------------------- */
 /*  Self-serve signup — codes sent / dropped / refused, and shop creates.        */
 /* -------------------------------------------------------------------------- */
 
@@ -409,7 +392,7 @@ export function recordSignupOtp(outcome: SignupOtpOutcome): void {
 
 const signupTotal = metricsRegistry.counter({
     name: "raayti_signup_total",
-    help: "Self-serve shop creates by result (`completed`, `replayed`, or the refusal's E_* code).",
+    help: "Self-serve signups by result (`completed`, `replayed`, `entered` an existing shop, or the refusal's E_* code).",
     labelNames: ["result"],
 });
 

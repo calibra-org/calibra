@@ -39,8 +39,8 @@ function applySearch(builder: Scoped, q: string | undefined) {
 }
 
 /**
- * Console → Leads: the list (TableView + `q` + `status`, with per-status counts and the last-24-hours
- * count the overview KPI reads) and the status / note edit. Thin: the write rules (same-value no-op,
+ * Console → Leads: the list of numbers left before raayti.com had signup (TableView + `q` + `status`, with
+ * per-status counts) and the status / note edit. Thin: the write rules (same-value no-op,
  * audit `lead.update`) live in `LeadService`. Guarded by `platformAuth`.
  */
 export default class PlatformLeadsController {
@@ -60,7 +60,7 @@ export default class PlatformLeadsController {
         };
     }
 
-    /** Per-status counts honouring the search, plus leads first seen in the last 24 hours (unfiltered). */
+    /** Per-status counts, honouring the search. */
     private async counts(q: string | undefined) {
         const query = admin().from("platform_leads");
         applySearch(query as unknown as Scoped, q);
@@ -73,12 +73,6 @@ export default class PlatformLeadsController {
                 admin().raw("COUNT(*) FILTER (WHERE status = 'spam')::int AS spam"),
             )
             .first();
-        const recent = await admin()
-            .from("platform_leads")
-            .where("created_at", ">=", admin().raw("now() - interval '24 hours'"))
-            .whereNot("status", "spam")
-            .count("* as n")
-            .first();
         return {
             status_counts: {
                 all: Number(row?.all ?? 0),
@@ -87,7 +81,6 @@ export default class PlatformLeadsController {
                 converted: Number(row?.converted ?? 0),
                 spam: Number(row?.spam ?? 0),
             },
-            new_last_24h: Number(recent?.n ?? 0),
         };
     }
 

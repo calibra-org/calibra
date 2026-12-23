@@ -1,0 +1,108 @@
+operationId: signupEnter
+summary: Enter a shop the proved phone already belongs to
+description: >
+    Instead of making another shop: the person who just verified a phone gets the one-time admin handoff URL
+    (120 s) of a shop that phone's account is a member of, with no second code. The membership is read
+    again. Success spends the verification token; a refusal does not, so the person can still choose
+    another shop or make a new one. Errors: 403 `E_SIGNUP_SHOP_UNAVAILABLE` (not a shop of this phone, or no such
+    shop; + `existing_shops`), 410 `E_VERIFICATION_EXPIRED`, 409 `E_VERIFICATION_USED` (+
+    `existing_shops`), 409 `E_SIGNUP_IN_PROGRESS`. Shares the per-IP budgets of creating a shop (5 an hour,
+    10 a day).
+
+    Signup ships closed: with `SIGNUP_MODE` unset or `closed` every signup route answers 503
+    `E_SIGNUP_PAUSED`. Tenant-less, and called only by the marketing server over the internal network
+    (forwarding the browser IP as `X-Forwarded-For`); the public `api.` host answers 404.
+tags: [Signup]
+security: []
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [verification_token, shop]
+                properties:
+                    verification_token: { type: string, maxLength: 100 }
+                    shop: { type: string, maxLength: 100, description: The slug of one of `existing_shops`. }
+responses:
+    "200":
+        description: Where to send the browser.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data:
+                            type: object
+                            required: [handoff_url]
+                            properties:
+                                handoff_url: { type: string, format: uri }
+    "403":
+        description: Not a shop of this phone (`E_SIGNUP_SHOP_UNAVAILABLE`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../components/schemas/SignupError.yaml" }
+    "409":
+        description: Verification used, or a concurrent request with the same token.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../components/schemas/SignupError.yaml" }
+    "410":
+        description: Verification expired (`E_VERIFICATION_EXPIRED`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../components/schemas/SignupError.yaml" }
+    "422":
+        description: A malformed body.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../components/schemas/SignupError.yaml" }
+    "429":
+        description: Over the per-IP budget (`E_SIGNUP_RATE_LIMITED`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../components/schemas/SignupError.yaml" }
+    "503":
+        description: Signup is closed (`E_SIGNUP_PAUSED`).
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [errors]
+                    properties:
+                        errors:
+                            type: array
+                            items: { $ref: "../../components/schemas/SignupError.yaml" }

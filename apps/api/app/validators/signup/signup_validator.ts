@@ -70,5 +70,13 @@ export const signupCreateValidator = vine.compile(
     }),
 );
 
+/** `POST /api/v1/signup/enter`: `shop` is the slug of one of the verify answer's `existing_shops`. */
+export const signupEnterValidator = vine.compile(
+    vine.object({
+        verification_token: vine.string().trim().minLength(1).maxLength(100),
+        shop: vine.string().trim().minLength(1).maxLength(100),
+    }),
+);
+
 /** The `Idempotency-Key` header: a UUID. */
 export const IDEMPOTENCY_KEY_FORMAT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

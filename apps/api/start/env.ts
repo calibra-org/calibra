@@ -85,24 +85,19 @@ export default await Env.create(new URL("../", import.meta.url), {
      */
     SMS_WEBHOOK_TOKEN: Env.schema.string.optional(),
     /**
-     * Operator alerts for new marketing leads (`#services/platform/operator_notifier`), every channel
-     * off while its keys are unset. `OPS_BALE_BOT_TOKEN` + `OPS_BALE_CHAT_ID` post to Bale's
-     * Telegram-compatible bot API (`OPS_BALE_API_BASE`, default `https://tapi.bale.ai`), which the
-     * Iranian VPS can reach; Telegram's own API is filtered there. `OPS_SMS_TO` texts an ops mobile
-     * through the platform SMS account. `LEAD_AUTOREPLY_SMS=true` also texts the lead a short
-     * confirmation. All of it runs after the response and never fails the request. Both SMS
-     * channels share one global cap, `LEAD_SMS_PER_HOUR` (default 30 an hour across all leads), so
-     * a flood of fresh numbers cannot run up the SMS bill or text strangers; Bale is uncapped.
-     * `LEAD_IP_PER_HOUR` (default 5) is the form's per-IP budget; raise it when carrier CGNAT makes
-     * real visitors share an address.
+     * Operator alerts (`#services/platform/operator_notifier`): a new self-serve shop, an urgent
+     * support ticket. Every channel is off while its keys are unset. `OPS_BALE_BOT_TOKEN` +
+     * `OPS_BALE_CHAT_ID` post to Bale's Telegram-compatible bot API (`OPS_BALE_API_BASE`, default
+     * `https://tapi.bale.ai`), which the Iranian VPS can reach; Telegram's own API is filtered there.
+     * `OPS_SMS_TO` texts an ops mobile through the platform SMS account, at most `OPS_SMS_PER_HOUR`
+     * times an hour (default 30), so a flood of signups cannot run up the SMS bill; Bale is uncapped.
+     * All of it runs after the response and never fails the request.
      */
     OPS_BALE_BOT_TOKEN: Env.schema.string.optional(),
     OPS_BALE_CHAT_ID: Env.schema.string.optional(),
     OPS_BALE_API_BASE: Env.schema.string.optional({ format: "url", tld: false }),
     OPS_SMS_TO: Env.schema.string.optional(),
-    LEAD_AUTOREPLY_SMS: Env.schema.boolean.optional(),
-    LEAD_SMS_PER_HOUR: Env.schema.number.optional(),
-    LEAD_IP_PER_HOUR: Env.schema.number.optional(),
+    OPS_SMS_PER_HOUR: Env.schema.number.optional(),
     /**
      * Self-serve signup on raayti.com/signup (`#services/platform/signup_config`). Ships switched
      * off: `SIGNUP_MODE` unset is `closed`, and every signup endpoint then answers

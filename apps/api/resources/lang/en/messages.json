@@ -319,9 +319,6 @@
             "version_not_found": "Version not found.",
             "seal_unrecognized": "This doesn't look like the seal's official code. Paste the code the provider gave you, or type the identifiers."
         },
-        "lead": {
-            "phone_invalid": "This number doesn't look right. Enter an Iranian mobile number."
-        },
         "signup": {
             "E_SIGNUP_PAUSED": "Signup is paused right now. Check back soon or contact support.",
             "E_SIGNUP_SMS_UNAVAILABLE": "We could not send the code right now. Try again in a few minutes or contact support.",
@@ -331,7 +328,8 @@
             "E_INVALID_OTP": "The code is wrong or has expired.",
             "E_OTP_LOCKED": "Too many wrong codes. Try again later.",
             "E_VERIFICATION_EXPIRED": "Your phone verification expired. Please start again.",
-            "E_VERIFICATION_USED": "A shop was already created with this verification.",
+            "E_VERIFICATION_USED": "This verification was already used.",
+            "E_SIGNUP_SHOP_UNAVAILABLE": "This number does not belong to that shop. Choose one of your shops.",
             "E_IDEMPOTENCY_CONFLICT": "This request doesn't match the signup it belongs to. Refresh the page and try again.",
             "E_IDEMPOTENCY_KEY_REQUIRED": "The request was incomplete. Refresh the page and try again.",
             "E_SIGNUP_IN_PROGRESS": "Your shop is being created. Give it a moment.",
@@ -357,6 +355,7 @@
             "password_unchanged": "The new password must differ from the current one.",
             "reset_token_invalid": "The reset link is invalid or has expired.",
             "code_unavailable": "We cannot send a code right now. Try again later.",
+            "sms_unavailable": "We cannot send codes right now. Try again later or sign in with your email.",
             "not_impersonating": "This session is not a console sign-in."
         },
         "team": {

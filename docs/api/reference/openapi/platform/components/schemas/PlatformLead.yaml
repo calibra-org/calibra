@@ -1,6 +1,6 @@
 title: PlatformLead
 description: >
-    A marketing lead from raayti.com's "leave your number" form, one per phone. `phone` is the full
+    A number left on raayti.com before it had signup, one per phone. `phone` is the full
     normalised number (operators call it back); `phone_masked` is what the list displays.
     `created_at` is the first submit and never moves; repeats bump `submit_count` and
     `last_submitted_at`.

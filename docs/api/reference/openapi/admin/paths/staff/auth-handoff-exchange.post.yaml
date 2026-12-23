@@ -1,10 +1,11 @@
 operationId: staffAuthHandoffExchange
 summary: Exchange a signup handoff code
 description: >
-    Called server-side by the admin's `/api/signup-handoff` route right after self-serve signup. The
-    single-use `sgh_` code (120 seconds) names its shop; the answer signs the new owner in. Unknown →
+    Called server-side by the admin's `/api/signup-handoff` route right after self-serve signup,
+    or after a verified phone chose one of its shops there. The single-use `sgh_` code (120 seconds) names its
+    shop; the answer signs the member in. Unknown →
     404 `E_SIGNUP_HANDOFF_INVALID`, spent or expired → 410 `E_SIGNUP_HANDOFF_EXPIRED`, the membership is
-    no longer owner or admin → 403. A prefetch (`Sec-Purpose: prefetch`) is `204` and spends nothing.
+    gone → 403. A prefetch (`Sec-Purpose: prefetch`) is `204` and spends nothing.
 tags: [Staff]
 security: []
 parameters:

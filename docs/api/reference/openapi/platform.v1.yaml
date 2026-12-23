@@ -52,7 +52,7 @@ tags:
     - name: Platform Health
       description: Per-shop health score (domains & SSL, activity, errors & jobs, plan limits).
     - name: Platform Leads
-      description: Marketing leads from raayti.com's "leave your number" form, with status and notes.
+      description: Numbers people left on raayti.com before it had signup. Nothing writes new ones; status and notes stay editable.
     - name: Platform Support
       description: >
           Raayti Support's operator side: the inbox, ticket page, replies and notes, bulk actions, incidents,

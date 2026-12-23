@@ -17,6 +17,16 @@ export const SIGNUP_DEFAULTS = {
     smsHourlyCap: 300,
 };
 
+/** The places on raayti.com that lead to /signup (`?ref=`), as the site spells them. */
+export const SIGNUP_REFS = ["hero", "header", "menu", "footer", "final", "faq", "contact", "notFound", "login"] as const;
+export type SignupRef = (typeof SIGNUP_REFS)[number];
+
+/** The place a visitor started from, whatever its case; anything the site does not send is null. */
+export function signupRef(ref: string | null | undefined): SignupRef | null {
+    const value = ref?.trim().toLowerCase();
+    return SIGNUP_REFS.find((known) => known.toLowerCase() === value) ?? null;
+}
+
 export interface SignupConfig {
     mode: SignupMode;
     trialDays: number;
@@ -66,6 +76,15 @@ function positive(value: number | undefined, fallback: number): number {
 
 function nonNegative(value: number | undefined, fallback: number): number {
     return value !== undefined && Number.isFinite(value) && value >= 0 ? Math.floor(value) : fallback;
+}
+
+/**
+ * The fixed 6-digit code of a staging test phone for staff sign-in, re-auth and phone change: its signup
+ * code with a zero in front (`11111` signs up, `011111` signs in), so every staff code stays 6 digits.
+ * `null` for any other phone, and always outside `RAAYTI_ENV=staging`.
+ */
+export function staffTestCode(phone: string): string | null {
+    return signupConfig().testPhones.get(phone)?.padStart(6, "0") ?? null;
 }
 
 export function signupConfig(): SignupConfig {

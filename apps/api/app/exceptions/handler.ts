@@ -38,7 +38,6 @@ const LOCALIZED_ORDER_CODES: Record<string, string> = {
     E_RETURN_QUANTITY_EXCEEDS: "messages.errors.returns.quantity_exceeds",
     E_RETURN_ILLEGAL_TRANSITION: "messages.errors.returns.illegal_transition",
     E_RETURN_PHOTO_INVALID: "messages.errors.returns.photo_invalid",
-    E_LEAD_PHONE_INVALID: "messages.errors.lead.phone_invalid",
     E_PHONE_TAKEN: "messages.errors.staff.phone_taken",
     E_CONTACT_UNCHANGED: "messages.errors.staff.contact_unchanged",
     E_CURRENT_PASSWORD_INVALID: "messages.errors.staff.current_password_invalid",

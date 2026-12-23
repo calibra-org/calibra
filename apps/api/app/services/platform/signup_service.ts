@@ -21,14 +21,15 @@ import { lockAccountShops, ShopMembers } from "#services/members/shop_members";
 import { maskRecipient } from "#services/messaging/phone";
 import { recordSignupResult } from "#services/metrics/domain_metrics";
 import { adminOrigin, adminShopUrl } from "#services/platform/admin_url";
-import { leadClientHash, leadSourceRef } from "#services/platform/lead_service";
 import { notifyNewSignupLater } from "#services/platform/operator_notifier";
 import { PlatformAudit } from "#services/platform/platform_audit";
+import { clientHash } from "#services/platform/public_form";
 import { shopUrlFor } from "#services/platform/shop_url";
-import { signupConfig, type SignupMode } from "#services/platform/signup_config";
+import { signupConfig, signupRef, type SignupMode } from "#services/platform/signup_config";
 import { checkSignupSlug, type SignupSlugAvailability } from "#services/platform/signup_slug_policy";
 import {
     existingShopsFor,
+    membershipsOfPhone,
     type PeekedVerification,
     SignupVerificationService,
     verificationTokenHash,
@@ -163,6 +164,16 @@ async function shopCapRefusal(phone: string, usage: AccountShopUsage): Promise<S
     });
 }
 
+/**
+ * 403 `E_SIGNUP_SHOP_UNAVAILABLE`: the phone's account does not belong to that shop (or the shop does not
+ * exist; the answer is the same), with the shops it can enter.
+ */
+async function shopUnavailable(phone: string): Promise<SignupError> {
+    return new SignupError(403, "E_SIGNUP_SHOP_UNAVAILABLE", "This number cannot enter that shop.", {
+        existing_shops: await existingShopsFor(phone),
+    });
+}
+
 /** The cap usage of the account holding `phone` verified; `null` when no account holds it (a new one starts at zero). */
 async function capUsageFor(phone: string): Promise<AccountShopUsage | null> {
     const accountId = await AccountDirectory.verifiedPhoneHolder(phone);
@@ -202,9 +213,9 @@ async function recordFailure(input: SignupCreateInput, phone: string, verificati
                 input.email?.trim() || null,
                 fields.slug,
                 code.slice(0, 48),
-                leadSourceRef(input.ref),
-                leadClientHash("ip", input.ip),
-                leadClientHash("ua", input.userAgent),
+                signupRef(input.ref),
+                clientHash("ip", input.ip),
+                clientHash("ua", input.userAgent),
                 input.utm ? JSON.stringify(input.utm) : null,
                 input.termsVersion ?? null,
             ] as never,
@@ -213,6 +224,21 @@ async function recordFailure(input: SignupCreateInput, phone: string, verificati
         logger.warn({ err: String(error), code }, "signup ledger write failed");
     }
     recordSignupResult(code);
+}
+
+/**
+ * Spends the `svt_` token on `trx`, or answers `false` when another request got there first. Inside the
+ * caller's transaction, so a failure after it leaves the token usable.
+ */
+async function consumeToken(trx: TransactionClientContract, verificationId: number, now: DateTime): Promise<boolean> {
+    const consumed = await trx
+        .from("signup_verifications")
+        .where("id", verificationId)
+        .whereNull("token_consumed_at")
+        .where("token_expires_at", ">", now.toJSDate())
+        .update({ token_consumed_at: now.toJSDate() })
+        .returning(["id"]);
+    return consumed.length > 0;
 }
 
 interface CompletedSignup {
@@ -255,13 +281,55 @@ export async function stampSelfServe(
         .update({ ...patch, attributes: trx.raw("attributes || ?::jsonb", [JSON.stringify(merged)]) });
 }
 
+/** Runs `work` alone for this token: a second concurrent request is 409 `E_SIGNUP_IN_PROGRESS`. */
+async function withTokenLock<T>(token: string, work: () => Promise<T>): Promise<T> {
+    const [acquired, result] = await lock.createLock(`signup:${verificationTokenHash(token)}`, "30s").runImmediately(work);
+    if (!acquired) throw new SignupError(409, "E_SIGNUP_IN_PROGRESS", "Your request is already being processed.");
+    return result as T;
+}
+
 export const SignupService = {
     async create(input: SignupCreateInput, mode: SignupMode = signupConfig().mode): Promise<SignupCreateResult> {
         if (mode === "closed") throw signupPaused();
-        const lockKey = `signup:${verificationTokenHash(input.verificationToken)}`;
-        const [acquired, result] = await lock.createLock(lockKey, "30s").runImmediately(() => this.createLocked(input, mode));
-        if (!acquired) throw new SignupError(409, "E_SIGNUP_IN_PROGRESS", "Your shop is already being created.");
-        return result as SignupCreateResult;
+        return withTokenLock(input.verificationToken, () => this.createLocked(input, mode));
+    },
+
+    /**
+     * `POST /api/v1/signup/enter`: instead of making another shop, the person who just proved a phone
+     * enters one its account already belongs to, without a second code. The token rules are the ones of
+     * {@link create}; the membership is read again on the spending transaction, so a refusal of any
+     * kind leaves the token usable and only a minted handoff spends it.
+     */
+    async enter(input: { verificationToken: string; shop: string }): Promise<{ handoffUrl: string }> {
+        return withTokenLock(input.verificationToken, async () => {
+            try {
+                const handoffUrl = await this.enterLocked(input);
+                recordSignupResult("entered");
+                return { handoffUrl };
+            } catch (error) {
+                if (error instanceof SignupError) recordSignupResult(error.code);
+                throw error;
+            }
+        });
+    },
+
+    async enterLocked(input: { verificationToken: string; shop: string }): Promise<string> {
+        const verification = await SignupVerificationService.peekToken(input.verificationToken);
+        if (!verification) throw expired();
+        if (verification.tokenConsumed) throw await verificationUsed(verification.phone);
+        if (verification.tokenExpired) throw expired();
+
+        const slug = input.shop.trim().toLowerCase();
+        const outcome = await admin().transaction(async (trx) => {
+            const membership = (await membershipsOfPhone(verification.phone, trx)).find((entry) => entry.shop.slug === slug);
+            if (!membership) return "unavailable" as const;
+            if (!(await consumeToken(trx, verification.id, DateTime.utc()))) return "used" as const;
+            return mintHandoff(trx, membership.shop.id, membership.membershipId);
+        });
+        if (outcome === "unavailable") throw await shopUnavailable(verification.phone);
+        if (outcome === "used") throw await verificationUsed(verification.phone);
+        logger.info({ slug, phone: maskRecipient(verification.phone) }, "signup: entered an existing shop");
+        return handoffUrlFor(outcome.code);
     },
 
     async createLocked(input: SignupCreateInput, mode: SignupMode): Promise<SignupCreateResult> {
@@ -352,9 +420,9 @@ export const SignupService = {
         const email = input.email?.trim().toLowerCase() || null;
         const shopName = input.shopName.trim();
         const now = DateTime.utc();
-        const ipHash = leadClientHash("ip", input.ip);
-        const uaHash = leadClientHash("ua", input.userAgent);
-        const ref = leadSourceRef(input.ref);
+        const ipHash = clientHash("ip", input.ip);
+        const uaHash = clientHash("ua", input.userAgent);
+        const ref = signupRef(input.ref);
         const stamp = await sampleStamp(input);
 
         const outcome = await admin().transaction(async (trx) => {
@@ -373,14 +441,7 @@ export const SignupService = {
             const usage = await AccountDirectory.shopUsage(account.accountId, trx);
             if (usage.used >= usage.max) throw await shopCapRefusal(verification.phone, usage);
 
-            const consumed = await trx
-                .from("signup_verifications")
-                .where("id", verification.id)
-                .whereNull("token_consumed_at")
-                .where("token_expires_at", ">", now.toJSDate())
-                .update({ token_consumed_at: now.toJSDate() })
-                .returning(["id"]);
-            if (consumed.length === 0) throw await verificationUsed(verification.phone);
+            if (!(await consumeToken(trx, verification.id, now))) throw await verificationUsed(verification.phone);
 
             const provisioned = await new TenantProvisioningService().provisionInTrx(trx, {
                 slug,

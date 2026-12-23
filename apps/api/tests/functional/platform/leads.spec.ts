@@ -49,7 +49,6 @@ test.group("Platform leads", (group) => {
         assert.equal(row.phone_masked, "0912****002");
         assert.notProperty(row, "ip_hash");
         assert.deepEqual(body.meta.status_counts, { all: 4, new: 2, contacted: 1, converted: 0, spam: 1 });
-        assert.equal(body.meta.new_last_24h, 2, "spam and the 3-day-old lead are left out");
     });
 
     test("filters by status and searches phone digits (Persian too) or shop name", async ({ client, assert }) => {

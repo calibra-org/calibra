@@ -59,7 +59,9 @@ requestBody:
                     ref:
                         type: [string, "null"]
                         maxLength: 32
-                        description: The CTA that brought the visitor; unknown values are stored as null.
+                        description: >
+                            The place on the site that brought the visitor (`hero`, `header`, `menu`, `footer`, `final`,
+                            `faq`, `contact`, `notFound`, `login`); any other value is stored as null.
                     utm:
                         type: [object, "null"]
                         properties:

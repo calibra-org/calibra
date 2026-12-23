@@ -108,7 +108,6 @@ export default class TenantContextMiddleware {
             path.startsWith("/api/v1/platform") ||
             path.startsWith("/api/v1/staff/") ||
             path.startsWith("/api/v1/oauth/") ||
-            path === "/api/v1/leads" ||
             path === "/api/v1/signup" ||
             path.startsWith("/api/v1/signup/") ||
             path.startsWith("/health") ||

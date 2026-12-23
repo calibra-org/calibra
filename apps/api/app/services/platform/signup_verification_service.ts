@@ -1,18 +1,19 @@
 import logger from "@adonisjs/core/services/logger";
 import { errors as limiterErrors, type Limiter } from "@adonisjs/limiter";
 import db from "@adonisjs/lucid/services/db";
+import type { QueryClientContract } from "@adonisjs/lucid/types/database";
 import { DateTime } from "luxon";
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
 import { SignupError, signupPaused } from "#exceptions/signup_error";
-import { AccountDirectory } from "#services/accounts/account_directory";
+import { AccountDirectory, type AccountMembership } from "#services/accounts/account_directory";
 import type { SmsProvider } from "#services/messaging/contracts";
 import { maskRecipient, normalizeIranianMobile, toLatinDigits } from "#services/messaging/phone";
 import { smsProvider } from "#services/messaging/sms_registry";
 import { recordRateLimitThrottled, recordSignupOtp } from "#services/metrics/domain_metrics";
 import { adminShopUrl } from "#services/platform/admin_url";
 import { platformDomain } from "#services/platform/domain_suffixes";
-import { leadClientHash, leadDropReason } from "#services/platform/lead_service";
+import { clientHash, formDropReason } from "#services/platform/public_form";
 import { signupConfig } from "#services/platform/signup_config";
 import env from "#start/env";
 import { signupBuckets, signupSmsBreaker } from "#start/limiter";
@@ -190,15 +191,22 @@ export interface PeekedVerification {
     tokenExpired: boolean;
 }
 
+/** The live memberships of the live account that holds this phone **verified**; empty for any other phone. */
+export async function membershipsOfPhone(phone: string, client?: QueryClientContract): Promise<AccountMembership[]> {
+    const conn = client ?? admin();
+    const accountId = await AccountDirectory.verifiedPhoneHolder(phone, conn);
+    if (accountId === null) return [];
+    const live = await conn.from("accounts").where("id", accountId).whereNull("deactivated_at").select("id").first();
+    return live ? AccountDirectory.memberships(accountId, { client: conn }) : [];
+}
+
 /**
  * The shops the account holding this phone **verified** belongs to (live memberships on live,
  * non-archived shops), for the "you already have a shop" choice. Only ever shown after the phone
  * proved itself; an account holding the phone unverified has no shops here.
  */
 export async function existingShopsFor(phone: string): Promise<ExistingShop[]> {
-    const accountId = await AccountDirectory.verifiedPhoneHolder(phone);
-    if (accountId === null) return [];
-    const memberships = await AccountDirectory.memberships(accountId);
+    const memberships = await membershipsOfPhone(phone);
     return memberships.map(({ shop }) => ({ slug: shop.slug, name: shop.name, admin_url: adminShopUrl(shop.slug) }));
 }
 
@@ -212,7 +220,7 @@ export const SignupVerificationService = {
      */
     async requestCode(input: RequestCodeInput): Promise<RequestCodeResult> {
         const answer = { expiresIn: SIGNUP_CODE_TTL_SECONDS, resendIn: SIGNUP_RESEND_SECONDS };
-        const drop = leadDropReason(input);
+        const drop = formDropReason(input);
         if (drop) {
             recordSignupOtp(drop);
             return { ...answer, dropped: true };
@@ -289,7 +297,7 @@ export const SignupVerificationService = {
                 code_hash: signupCodeHash(phone, code),
                 attempts: 0,
                 expires_at: DateTime.utc().plus({ seconds: SIGNUP_CODE_TTL_SECONDS }).toJSDate(),
-                ip_hash: leadClientHash("ip", ip),
+                ip_hash: clientHash("ip", ip),
             })
             .returning(["id"]);
         return Number(rows[0].id);

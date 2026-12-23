@@ -6,7 +6,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { truncatePhase03Tables } from "#tests/helpers/db";
 import { createMember } from "#tests/helpers/members";
 import { dropStaffShops, ensureShop, STAFF_SHOPS } from "#tests/helpers/staff";
-import { TEST_TENANT_ID, TEST_TENANT_SLUG } from "#tests/helpers/tenant";
+import { TEST_TENANT_SLUG } from "#tests/helpers/tenant";
 
 const EXCHANGE = "/api/v1/staff/auth/handoff/exchange";
 const admin = () => db.connection("postgres_admin");
@@ -54,6 +54,7 @@ test.group("staff auth / signup handoff", (group) => {
         const data = res.body().data;
         assert.match(data.token.value, /^act_/);
         assert.equal(data.shop.slug, STAFF_SHOPS.a.slug);
+        assert.isTrue(data.new_shop);
         assert.include(data.owner_phone_masked, "*");
         assert.sameMembers(
             data.memberships.map((m: { shop: { slug: string } }) => m.shop.slug),
@@ -88,10 +89,19 @@ test.group("staff auth / signup handoff", (group) => {
         (await client.post(EXCHANGE).json({ code })).assertStatus(200);
     });
 
-    test("a membership demoted to staff, removed, or on a deactivated account is refused", async ({ client }) => {
-        const staff = await createMember({ email: "s@handoff.test", tenantId: TEST_TENANT_ID, role: "staff" });
-        (await client.post(EXCHANGE).json({ code: await seedCode(TEST_TENANT_ID, Number(staff.id)) })).assertStatus(403);
+    test("a staff member enters an older shop, which is not announced as new", async ({ client, assert }) => {
+        const staff = await createMember({ email: "s@handoff.test", tenantId: STAFF_SHOPS.a.id, role: "staff" });
+        await admin()
+            .from("tenants")
+            .where("id", STAFF_SHOPS.a.id)
+            .update({ created_at: new Date(Date.now() - 3_600_000) });
+        const res = await client.post(EXCHANGE).json({ code: await seedCode(STAFF_SHOPS.a.id, Number(staff.id)) });
+        res.assertStatus(200);
+        res.assertAgainstApiSpec();
+        assert.isFalse(res.body().data.new_shop);
+    });
 
+    test("a membership that was removed, or is on a deactivated account, is refused", async ({ client }) => {
         const removed = await createMember({ email: "r@handoff.test", tenantId: STAFF_SHOPS.a.id });
         await admin().from("users").where("id", Number(removed.id)).update({ deleted_at: new Date() });
         (await client.post(EXCHANGE).json({ code: await seedCode(STAFF_SHOPS.a.id, Number(removed.id)) })).assertStatus(403);

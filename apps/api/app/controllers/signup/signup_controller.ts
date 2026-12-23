@@ -3,7 +3,7 @@ import type { HttpContext } from "@adonisjs/core/http";
 import { SignupError } from "#exceptions/signup_error";
 import { SignupService } from "#services/platform/signup_service";
 import { spendSignupBucket } from "#services/platform/signup_verification_service";
-import { IDEMPOTENCY_KEY_FORMAT, signupCreateValidator } from "#validators/signup/signup_validator";
+import { IDEMPOTENCY_KEY_FORMAT, signupCreateValidator, signupEnterValidator } from "#validators/signup/signup_validator";
 
 /** The UTM fields that carry a value, or null when none does. */
 function cleanUtm(utm: Record<string, string | null | undefined> | null | undefined): Record<string, string> | null {
@@ -62,5 +62,20 @@ export default class SignupController {
                 samples: result.samples,
             },
         };
+    }
+
+    /**
+     * `POST /api/v1/signup/enter`: the proved phone enters a shop it already belongs to. Answers the
+     * one-time handoff URL; shares the create budgets, since both spend the same token.
+     */
+    async enter(ctx: HttpContext) {
+        const payload = await ctx.request.validateUsing(signupEnterValidator);
+        await spendSignupBucket("signupCreate", ctx.request.ip());
+        await spendSignupBucket("signupCreateDay", ctx.request.ip());
+        const { handoffUrl } = await SignupService.enter({
+            verificationToken: payload.verification_token,
+            shop: payload.shop,
+        });
+        return { data: { handoff_url: handoffUrl } };
     }
 }
