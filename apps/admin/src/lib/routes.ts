@@ -126,6 +126,10 @@ export const routes = {
         salesInvoices: defineRoute("/settings/invoices"),
         /** Members, roles and invitations. */
         team: defineRoute("/settings/team"),
+        /** The shop's addresses: its Raayti one and its own domains. */
+        domains: defineRoute("/settings/domains"),
+        /** What the shop uses of its plan's limits. Paying for the plan is `subscription`. */
+        plan: defineRoute("/settings/plan"),
     },
     /** AI apps connected to the shop over MCP (`docs/mcp.md` §2.4). */
     ai: {
@@ -166,6 +170,8 @@ export const accountRoutes = {
     forgotPassword: defineRoute("/forgot-password"),
     resetPassword: defineRoute("/reset-password"),
     invite: defineRoute("/invite"),
+    /** Where a new shop's owner lands while signed in as someone else: go on as the new account or stay. */
+    signup: defineRoute("/signup"),
     shops: defineRoute("/shops"),
     shopsNew: defineRoute("/shops/new"),
     account: defineRoute("/account"),

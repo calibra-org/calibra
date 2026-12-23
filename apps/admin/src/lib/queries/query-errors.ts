@@ -96,6 +96,25 @@ let failedRequests: FailedRequest[] = [];
 /** The same-origin proxy prefix (`/api/admin/<shop>`) a path loses before it is remembered. */
 const PROXY_PREFIX = /^\/api\/admin\/[^/]+/;
 
+/** The API's refusals once a plan is full: `E_PLAN_PRODUCTS`, `E_PLAN_STORAGE`. */
+const PLAN_REFUSAL = /^E_PLAN_(PRODUCTS|STORAGE)$/;
+
+let onPlanRefusal: ((message: string) => void) | null = null;
+
+/** The shell shows one notice for every screen that can meet a plan limit; returns how to stop listening. */
+export function listenForPlanRefusals(listener: (message: string) => void): () => void {
+    onPlanRefusal = listener;
+    return () => {
+        if (onPlanRefusal === listener) onPlanRefusal = null;
+    };
+}
+
+function reportPlanRefusal(body: unknown): void {
+    if (!PLAN_REFUSAL.test(errorCodeOf({ body }) ?? "")) return;
+    const message = (body as { errors?: { message?: unknown }[] }).errors?.[0]?.message;
+    if (typeof message === "string") onPlanRefusal?.(message);
+}
+
 /** Remembers a failed call (newest last); 401s and aborted requests are not problems to report. */
 export function recordFailedRequest(entry: {
     url: string;
@@ -105,6 +124,7 @@ export function recordFailedRequest(entry: {
     requestId?: string | null;
 }): void {
     if (entry.status === 401 || entry.status === 0) return;
+    reportPlanRefusal(entry.body);
     let path: string | null = null;
     try {
         path = new URL(entry.url, "http://local").pathname.replace(PROXY_PREFIX, "") || "/";

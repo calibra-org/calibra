@@ -1,20 +1,19 @@
 // oxlint-disable-next-line raayti/no-direct-sdk-imports -- no session exists yet: the exchange mints the bearer, so `apiServer()` has nothing to read; locale is pinned to fa explicitly
 import { BackendError, createApiClient } from "@raayti/sdk";
-import { getTranslations } from "next-intl/server";
 import type { NextRequest } from "next/server";
 import { randomUUID } from "node:crypto";
 
 import { apiOrigin, clientIpHeaders } from "#/lib/api-origin";
 import { CSRF_COOKIE, getSession } from "#/lib/auth";
 import { publicOrigin } from "#/lib/public-origin";
-import { type HandoffSession, type InterstitialCopy, signupHandoffResponse } from "#/lib/signup-handoff";
+import { type HandoffSession, signupHandoffResponse } from "#/lib/signup-handoff";
 
 /**
  * Signup handoff: lands a brand-new owner signed in on their shop's dashboard. The marketing page
  * sends the browser here with a one-time `sgh_` code; this handler exchanges it server-side
  * (`POST /api/v1/staff/auth/handoff/exchange`, global: the answer is an account token plus the new
- * shop). The decision, including the confirm page a signed-in browser gets first, lives in
- * `#/lib/signup-handoff` (unit tested); this file wires the API, the cookies and the copy.
+ * shop). The decision, including the confirm page a signed-in browser is sent to first, lives in
+ * `#/lib/signup-handoff` (unit tested); this file wires the API and the cookies.
  *
  * Root-level and outside the locale tree, so it can set httpOnly cookies and redirect in one response.
  */
@@ -49,11 +48,6 @@ function exchangeWith(request: NextRequest) {
     };
 }
 
-async function copy(): Promise<InterstitialCopy> {
-    const t = await getTranslations({ locale: "fa", namespace: "SignupHandoff" });
-    return { lang: "fa", dir: "rtl", title: t("title"), body: t("body"), proceed: t("proceed"), cancel: t("cancel") };
-}
-
 export async function GET(request: NextRequest) {
     return signupHandoffResponse({
         method: "GET",
@@ -65,7 +59,6 @@ export async function GET(request: NextRequest) {
         csrfCookie: request.cookies.get(CSRF_COOKIE)?.value ?? null,
         csrfForm: null,
         csrfToken: randomUUID(),
-        copy: await copy(),
     });
 }
 
@@ -86,6 +79,5 @@ export async function POST(request: NextRequest) {
         csrfCookie: request.cookies.get(CSRF_COOKIE)?.value ?? null,
         csrfForm: field("csrf"),
         csrfToken: randomUUID(),
-        copy: await copy(),
     });
 }

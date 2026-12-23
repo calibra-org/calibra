@@ -2,6 +2,8 @@ import {
     Banknote,
     Bell,
     CalendarDays,
+    Gauge,
+    Globe,
     ImageIcon,
     Inbox,
     type LucideIcon,
@@ -130,6 +132,20 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
         labelKey: "team",
         icon: Users,
         capability: "team.manage",
+    },
+    {
+        href: routes.settings.domains.generate(),
+        match: routes.settings.domains.generate(),
+        labelKey: "domains",
+        icon: Globe,
+        capability: "domains.manage",
+    },
+    {
+        href: routes.settings.plan.generate(),
+        match: routes.settings.plan.generate(),
+        labelKey: "plan",
+        icon: Gauge,
+        capability: "billing.view",
     },
 ];
 

@@ -210,7 +210,7 @@ function SendForm({ invoice, onSent }: { invoice: SalesInvoice; onSent: (result:
     );
 }
 
-/** The SMS exactly as it goes out, with what it costs («۱۲۳ نویسه · ۲ پیامک»). */
+/** The SMS exactly as it goes out, with what it costs («۱۲۳ کاراکتر · ۲ پیامک»). */
 export function SmsPreview({ preview }: { preview: NonNullable<SalesInvoice["sms_preview"]> }) {
     const t = useTranslations("SalesInvoices.send");
     const locale = useLocale() as Locale;

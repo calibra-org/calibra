@@ -13,6 +13,7 @@ import { ImpersonationBanner } from "#/components/ImpersonationBanner";
 import { MainScrollReset } from "#/components/nav/main-scroll-reset";
 import { NavCollapseProvider } from "#/components/nav/nav-collapse-provider";
 import { NAV_STATE_COOKIE, parseNavCookie } from "#/components/nav/nav-state";
+import { PlanLimitNotice } from "#/components/PlanLimitNotice";
 import { SheetsHost } from "#/components/sheets-host";
 import { Sidebar } from "#/components/Sidebar";
 import { TabNews } from "#/components/tab-news";
@@ -185,6 +186,7 @@ export default async function ShopShellLayout({ children, params }: LayoutProps)
                                             <SheetsHost />
                                             <Toaster />
                                             <TabNews />
+                                            <PlanLimitNotice />
                                             {/** Dev-only: warns when a view shows more than one primary button (design-system spec §7.2). */}
                                             <PrimaryActionAudit />
                                         </NavCollapseProvider>

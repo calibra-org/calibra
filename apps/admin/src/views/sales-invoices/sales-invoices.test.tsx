@@ -146,7 +146,7 @@ describe("the SMS preview", () => {
         await render(<SmsPreview preview={{ text: "سلام", characters: 130, parts: 2, exact: true } as never} />);
         const preview = host.querySelector('[data-testid="sms-preview"]');
         expect(preview?.textContent).toContain("سلام");
-        expect(preview?.textContent).toContain("۱۳۰ نویسه · ۲ پیامک");
+        expect(preview?.textContent).toContain("۱۳۰ کاراکتر · ۲ پیامک");
     });
 });
 

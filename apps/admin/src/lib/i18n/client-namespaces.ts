@@ -38,6 +38,7 @@ export const ADMIN_SHELL_MESSAGES = [
     "Orders.markPaid",
     "PanelKit",
     "PaymentStatus",
+    "PlanLimit",
     "ProductStatus",
     "Products.list",
     "RecordPage",

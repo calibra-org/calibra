@@ -15,8 +15,8 @@ import { type SessionCookie, writeLastShop, writeSession, writeWelcome } from "#
  *
  * **Login CSRF guard.** On one host the session is global, so a planted `?code=` link would replace
  * a signed-in person's whole session. Whose code it is cannot be known before spending it, so when
- * the browser already holds a session the GET does not exchange: it answers a small confirm page
- * whose POST form (double-submit CSRF checked) performs the exchange. Signed-out browsers exchange
+ * the browser already holds a session the GET does not exchange: it sends the browser to the confirm
+ * page (`app/[locale]/signup`), whose POST form (double-submit CSRF checked) performs the exchange. Signed-out browsers exchange
  * directly.
  */
 
@@ -24,6 +24,14 @@ export const LOGIN_FROM_SIGNUP_PATH = "/login?from=signup";
 
 /** A raw code must look like the API's (`sgh_` + 43 base64url characters) before it is used. */
 const CODE_RE = /^sgh_[A-Za-z0-9_-]{20,80}$/;
+
+export function isHandoffCode(code: string): boolean {
+    return CODE_RE.test(code);
+}
+
+/** The handoff route for a code, and the confirm page that asks a signed-in browser first. */
+export const signupHandoffPath = (code: string) => `/api/signup-handoff?code=${encodeURIComponent(code)}`;
+export const signupSwitchPath = (code: string) => `/signup?code=${encodeURIComponent(code)}`;
 
 /** What a successful exchange yields. */
 export interface HandoffSession {
@@ -48,16 +56,6 @@ export interface WelcomeFacts {
     phone: string | null;
     /** A shop created moments ago, as opposed to one the person came back to. */
     isNew: boolean;
-}
-
-/** The confirm page's copy (from the `SignupHandoff` catalog, in Persian). */
-export interface InterstitialCopy {
-    lang: string;
-    dir: "rtl" | "ltr";
-    title: string;
-    body: string;
-    proceed: string;
-    cancel: string;
 }
 
 /**
@@ -98,10 +96,6 @@ export function decodeWelcome(raw: string | undefined): WelcomeFacts | null {
     }
 }
 
-function escapeHtml(value: string): string {
-    return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-}
-
 export interface SignupHandoffInput {
     method: "GET" | "POST";
     /** `?code=` on a GET, the form's `code` on a POST. */
@@ -117,27 +111,12 @@ export interface SignupHandoffInput {
     csrfForm: string | null;
     /** A fresh double-submit CSRF value for the new session (injectable for tests). */
     csrfToken: string;
-    copy: InterstitialCopy;
-}
-
-/** The confirm page shown to a signed-in browser before a code replaces its session. */
-function interstitial(input: SignupHandoffInput, code: string): NextResponse {
-    const { copy } = input;
-    const html = `<!DOCTYPE html>
-<html lang="${escapeHtml(copy.lang)}" dir="${copy.dir}">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(copy.title)}</title>
-<style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#fafafa;color:#18181b}main{max-width:26rem;padding:1.5rem;border:1px solid #e4e4e7;border-radius:.75rem;background:#fff}h1{font-size:1rem;margin:0 0 .5rem}p{font-size:.875rem;line-height:1.6;color:#52525b;margin:0 0 1rem}form{display:flex;gap:.5rem;flex-wrap:wrap}button,a{font:inherit;font-size:.875rem;padding:.5rem .875rem;border-radius:.5rem;border:1px solid #e4e4e7;background:#fff;color:inherit;text-decoration:none;cursor:pointer}button{background:#6d28d9;border-color:#6d28d9;color:#fff}</style>
-</head>
-<body><main><h1>${escapeHtml(copy.title)}</h1><p>${escapeHtml(copy.body)}</p>
-<form method="post" action="/api/signup-handoff"><input type="hidden" name="code" value="${escapeHtml(code)}"><input type="hidden" name="csrf" value="${escapeHtml(input.csrfCookie ?? "")}"><button type="submit">${escapeHtml(copy.proceed)}</button><a href="/">${escapeHtml(copy.cancel)}</a></form>
-</main></body></html>`;
-    return harden(new NextResponse(html, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }));
 }
 
 /**
  * The route's whole decision: a prefetch → 204 (nothing spent); no or malformed code, a failed
  * exchange, or a POST whose CSRF echo does not match → `/login?from=signup`; a GET while signed in →
- * the confirm page; otherwise the session + CSRF + last-shop + welcome cookies and
+ * the confirm page, the code unspent; otherwise the session + CSRF + last-shop + welcome cookies and
  * `/<shop>/dashboard?welcome=1`.
  */
 export async function signupHandoffResponse(input: SignupHandoffInput): Promise<NextResponse> {
@@ -153,7 +132,7 @@ export async function signupHandoffResponse(input: SignupHandoffInput): Promise<
             return harden(NextResponse.redirect(login, 303));
         }
     } else if (input.session !== null) {
-        return interstitial(input, code);
+        return harden(NextResponse.redirect(new URL(signupSwitchPath(code), input.origin), 303));
     }
 
     const session = await input.exchange(code);

@@ -23,8 +23,6 @@ const SESSION: HandoffSession = {
     newShop: true,
 };
 
-const COPY = { lang: "fa", dir: "rtl" as const, title: "T", body: "B", proceed: "P", cancel: "C" };
-
 async function load(env: "production" | "development") {
     vi.resetModules();
     vi.stubEnv("NODE_ENV", env);
@@ -42,7 +40,6 @@ function input(overrides: Partial<SignupHandoffInput> = {}): SignupHandoffInput 
         csrfCookie: null,
         csrfForm: null,
         csrfToken: "csrf-uuid",
-        copy: COPY,
         ...overrides,
     };
 }
@@ -158,18 +155,16 @@ describe("signup handoff on a dev server", () => {
 describe("signup handoff login-CSRF guard", () => {
     const signedIn = { token: "act_other", accountId: 7, email: "a@x.test", displayName: "A" };
 
-    it("shows a confirm page instead of spending the code when the browser is signed in", async () => {
+    it("asks on the confirm page instead of spending the code when the browser is signed in", async () => {
         const { signupHandoffResponse } = await load("production");
         const exchange = vi.fn<HandoffExchange>(async () => SESSION);
         const response = await signupHandoffResponse(input({ exchange, session: signedIn, csrfCookie: "csrf-old" }));
         expect(exchange).not.toHaveBeenCalled();
-        expect(response.status).toBe(200);
+        expect(response.status).toBe(303);
+        expect(response.headers.get("location")).toBe(`${ORIGIN}/signup?code=${CODE}`);
         expect(response.headers.getSetCookie()).toEqual([]);
+        expect(response.headers.get("cache-control")).toBe("no-store");
         expect(response.headers.get("referrer-policy")).toBe("no-referrer");
-        const html = await response.text();
-        expect(html).toContain('action="/api/signup-handoff"');
-        expect(html).toContain(`value="${CODE}"`);
-        expect(html).toContain('name="csrf" value="csrf-old"');
     });
 
     it("exchanges on the confirm form's POST when the CSRF echo matches", async () => {

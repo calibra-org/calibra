@@ -43,7 +43,7 @@ export default function proxy(request: NextRequest) {
 
     const response = handleI18n(new NextRequest(request.url, { headers, method: request.method }));
     response.headers.set("content-security-policy", policy);
-    if (consent || /^\/(?:en\/)?invite(?:\/|$)/.test(request.nextUrl.pathname)) {
+    if (consent || /^\/(?:en\/)?(?:invite|signup)(?:\/|$)/.test(request.nextUrl.pathname)) {
         response.headers.set("referrer-policy", "no-referrer");
     }
     return response;

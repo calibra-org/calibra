@@ -6086,7 +6086,9 @@
             "checkout": "Checkout",
             "recommendations": "Recommendations",
             "team": "Team",
-            "salesInvoices": "Invoices"
+            "salesInvoices": "Invoices",
+            "domains": "Domains",
+            "plan": "Plan and usage"
         },
         "general": {
             "comingSoon": "coming soon",
@@ -10419,9 +10421,13 @@
         }
     },
     "SignupHandoff": {
-        "title": "Sign in with the shop's account?",
-        "body": "You are signed in with another account in this browser. If you continue, you will be signed out of it and enter the shop with the number you just confirmed.",
-        "proceed": "Continue to the shop",
+        "title": "Continue with your shop's account?",
+        "body": "This browser is signed in with another account. If you continue, you are signed out of it.",
+        "current": "Current account",
+        "next": "Shop account",
+        "nextName": "Your shop on Raayti",
+        "nextDetail": "With the mobile number you confirmed",
+        "proceed": "Enter the shop",
         "cancel": "Stay in the current account"
     },
     "Team": {
@@ -12445,6 +12451,7 @@
             "forgotPassword": "Forgot password",
             "resetPassword": "New password",
             "invite": "Invitation",
+            "signupSwitch": "Switch account",
             "oauthConsent": "Connect an AI app",
             "shops": "My shops",
             "shopsNew": "New shop",
@@ -12539,7 +12546,9 @@
             "shopNotFound": "This shop is not available to you",
             "shopSuspended": "Shop suspended",
             "shopArchived": "Shop closed",
-            "shopMaintenance": "Shop under maintenance"
+            "shopMaintenance": "Shop under maintenance",
+            "domains": "Domains",
+            "plan": "Plan and usage"
         },
         "live": {
             "order": "Order {number}",
@@ -12640,5 +12649,99 @@
                 "customers": "{label} customers"
             }
         }
+    },
+    "Domains": {
+        "title": "Domains",
+        "subtitle": "The addresses customers open your shop with.",
+        "loadFailed": "Could not load the domains. Open the page again.",
+        "add": {
+            "action": "Connect a domain",
+            "full": "A shop can have at most {max} domains. Remove one first.",
+            "title": "Connect your own domain",
+            "body": "Enter a domain you have bought. Next we show the record to create for it.",
+            "label": "Domain",
+            "hint": "To make the address work with and without www, add both.",
+            "submit": "Continue",
+            "cancel": "Cancel",
+            "empty": "Enter the domain name.",
+            "done": "Domain added. Now create its DNS record."
+        },
+        "raayti": "Raayti address",
+        "main": "Main address",
+        "actions": "Actions for {domain}",
+        "open": "Open {domain}",
+        "state": {
+            "connected": "Connected",
+            "dns": "Waiting for DNS",
+            "certificate": "Issuing certificate",
+            "broken": "Disconnected"
+        },
+        "ownTitle": "Connect your own domain",
+        "ownBody": "If you own a domain such as shop.com, your shop can open on it. The Raayti address keeps working too.",
+        "setup": {
+            "dns": "Open the DNS settings where you bought the domain and create this record. Remove any other A, AAAA or CNAME record with the same name.",
+            "broken": "This domain used to work but no longer reaches your shop. Make sure this record is still in its DNS.",
+            "certificate": "The record is right. The security certificate is being issued, which usually takes a few minutes.",
+            "type": "Type",
+            "name": "Name",
+            "value": "Value",
+            "noAddress": "Not available right now. Check again shortly.",
+            "wait": "DNS changes take from a few minutes to a few hours. We also keep checking.",
+            "check": "Check again",
+            "checked": "Last checked {when}"
+        },
+        "checkDone": {
+            "connected": "The domain is connected.",
+            "dns": "The DNS record is not visible yet.",
+            "certificate": "The record is right. The certificate is being issued.",
+            "broken": "The domain still does not reach your shop."
+        },
+        "makeMain": "Make main address",
+        "mainDone": "Links to your shop now use {domain}.",
+        "remove": {
+            "action": "Remove domain",
+            "title": "Remove this domain?",
+            "body": "Your shop will no longer open on {domain}. The Raayti address and your other domains stay.",
+            "confirm": "Remove domain",
+            "cancel": "Cancel",
+            "done": "Domain removed."
+        },
+        "failed": "That did not work. Try again."
+    },
+    "PlanUsage": {
+        "title": "Plan and usage",
+        "subtitle": "{plan} plan",
+        "noPlan": "What your shop can hold and what you have used.",
+        "loadFailed": "Could not load the usage. Open the page again.",
+        "billing": "Subscription and payment",
+        "card": "Plan limits",
+        "products": "Products",
+        "storage": "Media storage",
+        "orders": "Orders this month",
+        "usedOf": "{used} of {limit}",
+        "unlimited": "{used} · unlimited",
+        "note": {
+            "products": "Sample products and products in the trash do not count.",
+            "storage": "The size of the images and files in your media library.",
+            "orders": "The count starts over on {date}."
+        },
+        "near": {
+            "products": "Room for only {left} more products.",
+            "storage": "Only {left} left.",
+            "orders": "{left} orders left in the plan."
+        },
+        "full": {
+            "products": "The limit is reached. You cannot add products, but you can still edit and sell the ones you have.",
+            "storage": "Storage is full. New files cannot be uploaded until you delete some or move to a bigger plan.",
+            "orders": "You are past the plan's limit. Orders still come in as before."
+        },
+        "more": {
+            "title": "Need more room?",
+            "body": "Message us and we will move your shop to a bigger plan.",
+            "action": "Message support"
+        }
+    },
+    "PlanLimit": {
+        "action": "See plan"
     }
 }

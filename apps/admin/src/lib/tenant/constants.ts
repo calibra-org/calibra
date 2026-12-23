@@ -30,7 +30,8 @@ export const SHOP_SLUG_RE = /^(?!\d+$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
  * First path segments that are never a shop: every locale code, the account-level pages
- * (`login`, `forgot-password`, `reset-password`, `invite`, `shops`, `account`, `dev`, `oauth`), `logout`
+ * (`login`, `forgot-password`, `reset-password`, `invite`, `shops`, `account`, `dev`, `oauth`,
+ * `signup`), `logout`
  * and `api`. The API refuses these as slugs (`reserved_slugs.ts`), and `constants.test.ts` keeps the
  * page names equal to the account-level directories under `src/app/[locale]`.
  */
@@ -46,6 +47,7 @@ export const ADMIN_RESERVED_SEGMENTS: ReadonlySet<string> = new Set<string>([
     "account",
     "dev",
     "oauth",
+    "signup",
 ]);
 
 /** Whether `segment` can name a shop in an admin path (the slug shape, not reserved). */

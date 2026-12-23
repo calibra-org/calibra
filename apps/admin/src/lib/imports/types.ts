@@ -34,7 +34,8 @@ export type ProductImportErrorCode =
     | "unhandled_exception"
     | "duplicate_sku"
     | "empty_row"
-    | "all_columns_unmapped";
+    | "all_columns_unmapped"
+    | "plan_limit";
 
 export interface ProductImportRow {
     id: number;
