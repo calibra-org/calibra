@@ -1,0 +1,30 @@
+operationId: adminSetupGuideUpdate
+summary: Hide the setup guide or bring it back
+description: >
+    For the whole shop. The same value again writes nothing. Answers the guide. Capability `settings.manage`.
+tags: [Admin / Shop]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [dismissed]
+                properties:
+                    dismissed: { type: boolean }
+responses:
+    "200":
+        description: The guide.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminSetupGuide.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

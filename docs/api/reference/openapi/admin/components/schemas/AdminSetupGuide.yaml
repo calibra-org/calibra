@@ -1,0 +1,42 @@
+title: AdminSetupGuide
+description: The first steps of a new shop, as the calling member sees them.
+type: object
+required: [dismissed, complete, steps, samples, storefront, trial_ends_at]
+properties:
+    dismissed: { type: boolean, description: Hidden for the whole shop. }
+    complete: { type: boolean, description: Every step listed here is done. }
+    steps:
+        type: array
+        description: In the order to do them. Steps the member's role may not act on are left out.
+        items:
+            type: object
+            required: [key, done]
+            properties:
+                key:
+                    type: string
+                    enum: [product, design, shipping, payment, account]
+                    description: >
+                        `product`: a product of the shop's own (an edited sample counts). `design`: a published
+                        look. `shipping`: a price set on an enabled method, even zero. `payment`: a real online
+                        gateway switched on and filled in. `account`: the owner's own email is verified; left out
+                        for anyone but an owner, and for a console operator signed in as one.
+                done: { type: boolean }
+    samples:
+        type: object
+        required: [state, products, orders]
+        properties:
+            state: { type: string, enum: [none, pending, ready, failed, removed] }
+            products: { type: integer }
+            orders: { type: integer }
+    storefront:
+        type: object
+        required: [paused_reason]
+        properties:
+            paused_reason:
+                type: [string, "null"]
+                enum: [signup_review, trial_expired, null]
+                description: Why the system keeps the storefront closed; null when it does not.
+    trial_ends_at:
+        type: [string, "null"]
+        format: date
+        description: The last day of the trial; null once the shop is not on a trial.

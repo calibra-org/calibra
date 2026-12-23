@@ -4,7 +4,7 @@ import db from "@adonisjs/lucid/services/db";
 import { can } from "#authz/capabilities";
 import { toIsoDate } from "#services/platform/billing_dates";
 import { BillingSettingsService } from "#services/platform/billing_settings_service";
-import { pauseOf } from "#services/platform/tenant_lifecycle_service";
+import { shopSubscription } from "#services/platform/shop_subscription";
 import { currentTenantId } from "#services/tenant_context";
 
 function admin() {
@@ -27,25 +27,9 @@ export default class AdminSubscriptionController {
     async show(ctx: HttpContext) {
         const tenantId = String(currentTenantId());
         const billing = can(ctx.auth.getUserOrFail().role, "billing.manage");
-        const [tenant, sub, settings] = await Promise.all([
-            admin().from("tenants").where("id", tenantId).select("attributes", "maintenance_mode").first(),
-            admin()
-                .from("subscriptions as s")
-                .join("plans as p", "p.id", "s.plan_id")
-                .where("s.tenant_id", tenantId)
-                .select("s.status", "s.billing_cycle", "s.trial_ends_at", "s.current_period_end", "p.name as plan_name")
-                .first(),
-            BillingSettingsService.get(),
-        ]);
-        const summary = {
-            status: sub?.status ?? null,
-            plan_name: sub?.plan_name ?? null,
-            billing_cycle: sub?.billing_cycle ?? null,
-            trial_ends_at: toIsoDate(sub?.trial_ends_at),
-            current_period_end: toIsoDate(sub?.current_period_end),
-            paused_reason: (tenant?.maintenance_mode ? pauseOf(tenant.attributes) : null)?.reason ?? null,
-        };
+        const summary = await shopSubscription(tenantId);
         if (!billing) return { data: summary };
+        const settings = await BillingSettingsService.get();
         const invoices = await admin()
             .from("invoices")
             .where("tenant_id", tenantId)

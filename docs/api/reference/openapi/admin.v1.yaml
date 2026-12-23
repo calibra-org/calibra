@@ -1374,6 +1374,13 @@ paths:
             $ref: "./admin/paths/shop/shop.get.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/setup-guide:
+        get:
+            $ref: "./admin/paths/setup-guide/setup-guide.get.yaml"
+        patch:
+            $ref: "./admin/paths/setup-guide/setup-guide.patch.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/admin/samples:
         get:
             $ref: "./admin/paths/samples/samples.get.yaml"

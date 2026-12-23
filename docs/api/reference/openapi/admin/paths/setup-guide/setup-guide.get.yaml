@@ -1,0 +1,20 @@
+operationId: adminSetupGuideShow
+summary: Read the setup guide
+description: >
+    The first steps of a new shop, each read from what the shop really has, with what is left of its
+    sample data and whether its storefront is held closed. Capability `settings.view`.
+tags: [Admin / Shop]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+responses:
+    "200":
+        description: The guide.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminSetupGuide.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
