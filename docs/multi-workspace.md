@@ -71,12 +71,12 @@ rejected, and what revision 3 dropped, are listed in the appendix "Review notes"
 | Path | Scope | Notes |
 | --- | --- | --- |
 | `/` | account | **Resolver** (server component). Not signed in → `/login`. Otherwise, considering only memberships whose shop is `active` or in `maintenance` (suspended and archived shops are skipped): the last-used-shop cookie if the account is still a member → `/<slug>/dashboard`; else exactly one membership → that shop; else ≥2 → `/shops`; else zero memberships → `/shops` if invitations are pending or the account has memberships in unavailable shops, otherwise `/shops/new`. |
-| `/login` | account | Global login (email + password; a phone tab behind `ADMIN_PHONE_LOGIN`). `?next=` is honoured after validation (2.1.1). |
+| `/login` | account | Global login: mobile + texted code first, email + password on the second tab (`ADMIN_PHONE_LOGIN=false` leaves the email form alone). `?next=` is honoured after validation (2.1.1). |
 | `/forgot-password`, `/reset-password?token=` | account | Account-level. |
 | `/invite/[token]` | account | Token intake only: a route handler stores the token in the short-lived httpOnly invite cookie (15 min, 2.3) and answers `303 → /invite`, so the token leaves the address bar, history and any later `Referer`. Answers carry `Referrer-Policy: no-referrer`. |
 | `/invite` | account | Accept-invite page. Public; it reads the token from the cookie and branches on session state (5.2.6). |
 | `/shops` | account | Shop picker ("All shops"): memberships with role, pending invitations, a "create shop" entry. |
-| `/shops/new` | account | Create-shop form (cap-aware). |
+| `/shops/new` | account | Create-shop form (cap-aware): the same questions as the public sign-up (kind, name, address checked live, samples). |
 | `/account` | account | Profile: name, email, phone, avatar, password, locale. It moves here from `/profile`. |
 | `/<slug>/…` | shop | Every page that exists today under `(authenticated)`, unchanged except for the prefix. `/<slug>` alone redirects to `/<slug>/dashboard`. |
 | `/api/admin/<slug>/<path>` | shop | Same-origin BFF to `/api/v1/admin/<path>`. The slug is in the URL, so download anchors work. |

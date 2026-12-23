@@ -57,6 +57,12 @@ The template's default home shows eight products in six rails. While sample prod
 catalogue, recently viewed. It is computed and has no version (`GET /storefront/design` answers `version: null`), so it does
 not count as a design the merchant made, and it goes with the last sample product. The editor's first draft starts from it.
 
+## In the admin
+
+The dashboard's setup guide, the product, order and customer lists and each sample's own page say what is a sample
+(`apps/admin/src/components/samples/`), with one removal dialog that counts what will go. A sample order's page keeps only
+copying, printing and reporting; everything else is off with its reason.
+
 ## Removing
 
 `GET /api/v1/admin/samples` answers the state and what is left; `DELETE` removes it (capability `settings.manage`, dashboard
