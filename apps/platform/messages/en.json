@@ -146,8 +146,7 @@
     },
     "Leads": {
         "title": "Leads",
-        "subtitle": "Phone numbers left on the Raayti site to start a shop.",
-        "subtitleRecent": "Phone numbers left on the Raayti site to start a shop. {count} new in the last 24 hours.",
+        "subtitle": "Numbers people left on the Raayti site before they could make a shop there themselves. No new ones are added.",
         "tabsLabel": "Lead status",
         "tab_all": "All",
         "tab_new": "New",
@@ -181,8 +180,8 @@
         "notePlaceholder": "Note…",
         "noteFor": "Note for lead {phone}",
         "noteSaved": "Note saved",
-        "empty": "No leads yet",
-        "emptyBody": "When someone leaves their number on the Raayti site, it shows up here.",
+        "empty": "No leads",
+        "emptyBody": "Nobody left a number before online signup opened. New shops are on the Shops page.",
         "emptyFiltered": "No leads match this search or status"
     },
     "NewShop": {

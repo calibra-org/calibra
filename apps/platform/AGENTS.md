@@ -91,7 +91,7 @@ Like the admin, the console centres every page in a column of at most `--content
 
 The leads list (`views/leads.tsx`) is the one console table an operator works from a phone, calling people back, so when its panel is narrower than 56rem (a phone, or a tablet beside the sidebar) its rows restack into cards through `.leads-table` in `globals.css` (a container query on the panel) (cells name their grid area with `data-cell`). It is the same DOM as the table, so every control exists once. The masked phone dials the full number through `tel:`, and the copy button copies it in Latin digits. A status pick still inside its settle window is flushed when the row unmounts (tab, page or search change). When a status change drops the focused row from a filtered tab, focus moves to the next row's status select.
 
-**Open for the owner:** PLAN P5 task 8 asked for a "new leads in 24 h" KPI tile on the overview. It shows in the Leads page subtitle instead, because a seventh tile would sit alone in the overview grid. Another option is a secondary row of three tiles (leads 24 h plus the two that are there now).
+The list is history: raayti.com has signup (`/signup`) instead of a lead form, and no public route writes leads any more. Operators still search it, change statuses and keep notes. It gets no overview tile and no "new" count, because both would always read zero.
 
 ## Browser tab titles and icon
 

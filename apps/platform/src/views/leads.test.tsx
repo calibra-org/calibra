@@ -81,7 +81,6 @@ beforeEach(() => {
                 total: data.length,
                 lastPage: 1,
                 status_counts: { all: 2, new: 2, contacted: 0, converted: 0, spam: 0 },
-                new_last_24h: 2,
             };
             return new Response(JSON.stringify({ data, meta }), { status: 200 });
         }),
@@ -167,14 +166,14 @@ async function pickStatus(id: number, label: string) {
 }
 
 describe("LeadsView", () => {
-    it("lists masked numbers only, with the repeat count, source and the 24-hour count", async () => {
+    it("lists masked numbers only, with the repeat count, source and what the list is", async () => {
         await render();
         expect(calls[0]).toMatchObject({ method: "GET", url: "/api/platform/leads?page=1&limit=25" });
         expect(row(1).textContent).toContain("0912****567");
         expect(container.textContent).not.toContain("09121234567");
         expect(row(1).textContent).toContain("Submitted 3 times");
         expect(row(1).textContent).toContain("Hero");
-        expect(container.textContent).toContain("2 new in the last 24 hours");
+        expect(container.textContent).toContain(en.Leads.subtitle);
     });
 
     it("links an @handle to the Instagram profile and keeps a shop name as text", async () => {

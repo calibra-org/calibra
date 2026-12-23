@@ -38,17 +38,14 @@ const COLUMNS = 6;
 type LeadsT = ReturnType<typeof useTranslations<"Leads">>;
 
 /**
- * Console → Leads: the phones left on raayti.com's lead form. Status tabs with counts, a search over
+ * Console → Leads: the phones left on raayti.com before people could make a shop there themselves. The
+ * list only shrinks in work: nothing writes to it any more. Status tabs with counts, a search over
  * phone digits and shop names, and one row per phone: when it arrived (and how often it came back),
  * the masked number as a call link with a copy button, the shop name or Instagram handle, which CTA
  * it came from, the status select (settle-then-persist, one PATCH per settled change) and a
  * free-text note. When the panel is narrower than 56rem (a phone, or a tablet beside the sidebar) the same rows
  * restack into cards (`.leads-table` in `globals.css`), so
  * the status and note stay in reach on a phone without a second copy of every control.
- *
- * The "new leads in 24 h" count lives in the page subtitle rather than as an overview KPI tile
- * (PLAN P5 task 8): a seventh tile would orphan in the overview grid. Recorded in AGENTS.md for the
- * owner to decide.
  */
 export function LeadsView() {
     const t = useTranslations("Leads");
@@ -64,10 +61,7 @@ export function LeadsView() {
 
     return (
         <Page fill>
-            <PageHeader
-                title={t("title")}
-                description={meta ? t("subtitleRecent", { count: formatNumber(meta.new_last_24h, locale) }) : t("subtitle")}
-            />
+            <PageHeader title={t("title")} description={t("subtitle")} />
 
             <TabStrip
                 label={t("tabsLabel")}
