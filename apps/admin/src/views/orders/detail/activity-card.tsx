@@ -218,25 +218,33 @@ export function ActivityCard({ order }: { order: AdminOrder }) {
                 isLoading={notes.isPending}
                 filters={filters}
                 emptyText={t("empty")}
-                composer={{
-                    label: t("composerLabel"),
-                    placeholder: t("composerPlaceholder"),
-                    segments: [
-                        { value: "internal", label: t("internal") },
-                        { value: "customer", label: t("customer") },
-                    ],
-                    onSubmit: (text, segment) =>
-                        addNote.mutateAsync({
-                            order_id: order.id,
-                            body: text,
-                            visibility: segment === "customer" ? "customer" : "internal",
-                            send_email: segment === "customer",
-                        }),
-                }}
-                onDelete={(item) => {
-                    const id = Number(String(item.id).replace("note-", ""));
-                    return deleteNote.mutateAsync({ order_id: order.id, note_id: id });
-                }}
+                composer={
+                    order.isSample === true
+                        ? undefined
+                        : {
+                              label: t("composerLabel"),
+                              placeholder: t("composerPlaceholder"),
+                              segments: [
+                                  { value: "internal", label: t("internal") },
+                                  { value: "customer", label: t("customer") },
+                              ],
+                              onSubmit: (text, segment) =>
+                                  addNote.mutateAsync({
+                                      order_id: order.id,
+                                      body: text,
+                                      visibility: segment === "customer" ? "customer" : "internal",
+                                      send_email: segment === "customer",
+                                  }),
+                          }
+                }
+                onDelete={
+                    order.isSample === true
+                        ? undefined
+                        : (item) => {
+                              const id = Number(String(item.id).replace("note-", ""));
+                              return deleteNote.mutateAsync({ order_id: order.id, note_id: id });
+                          }
+                }
             />
         </RecordCard>
     );

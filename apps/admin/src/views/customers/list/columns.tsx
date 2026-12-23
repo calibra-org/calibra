@@ -4,6 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { memo } from "react";
 
 import { CustomerContact, CustomerDisplayName } from "#/components/CustomerDisplayName";
+import { SampleLabel } from "#/components/samples/sample-label";
 import type { StatusTone } from "#/components/StatusBadge";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
@@ -66,7 +67,13 @@ export const CustomerCard = memo(function CustomerCard({ customer: c, locale, gu
             <DataGridCellAvatar name={customerName(c)} size={7} />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <div className="flex min-w-0 items-center justify-between gap-2">
-                    <CustomerDisplayName identity={identity} className="truncate font-medium text-ui [text-align:match-parent]" />
+                    <span className="flex min-w-0 items-center gap-1.5">
+                        <CustomerDisplayName
+                            identity={identity}
+                            className="truncate font-medium text-ui [text-align:match-parent]"
+                        />
+                        <SampleLabel show={c.isSample} />
+                    </span>
                     <span className="shrink-0 whitespace-nowrap font-medium text-ui tabular-nums">
                         {formatMoney(c.totalSpent, locale)}
                     </span>
@@ -92,6 +99,8 @@ interface ColumnContext {
     sortLabels: { asc: string; desc: string; hide: string };
     t: (key: string, values?: Record<string, string | number>) => string;
     statusT: (key: string) => string;
+    /** «نمونه», after a sample customer's name. */
+    sampleLabel: string;
     onOpenPreview: (row: AdminCustomer) => void;
     onSuspend: (row: AdminCustomer) => void;
     onUnsuspend: (row: AdminCustomer) => void;
@@ -155,6 +164,7 @@ export function buildCustomerColumns(ctx: ColumnContext): ColumnDef<AdminCustome
                     <DataGridCellEntity
                         media={<DataGridCellAvatar name={customerName(c)} size={7} />}
                         name={customerName(c)}
+                        label={c.isSample ? ctx.sampleLabel : undefined}
                         href={routes.customers.detail.generate({ id: c.id })}
                         secondary={
                             contact ? (

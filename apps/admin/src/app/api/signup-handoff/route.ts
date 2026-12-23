@@ -40,6 +40,7 @@ function exchangeWith(request: NextRequest) {
                 shop,
                 shopName: session.shop?.name ?? session.memberships.find((m) => m.shop.slug === shop)?.shop.name ?? shop,
                 ownerPhoneMasked: session.owner_phone_masked ?? null,
+                newShop: session.new_shop === true,
             };
         } catch (err) {
             if (err instanceof BackendError) return null;

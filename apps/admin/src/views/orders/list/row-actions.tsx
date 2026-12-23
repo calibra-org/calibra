@@ -26,6 +26,8 @@ interface RowActionsProps {
  */
 export function RowActions({ order, onOpenPreview, onOpenDetail, onRequestTrash }: RowActionsProps) {
     const t = useTranslations("Orders.list");
+    const samples = useTranslations("Samples");
+    const sampleReason = order.isSample === true ? samples("orderReason") : undefined;
     const openPdf = orderPdfSheet.useOpen();
     const resend = useResendConfirmation();
     const markShipped = useMarkShipped();
@@ -69,12 +71,12 @@ export function RowActions({ order, onOpenPreview, onOpenDetail, onRequestTrash 
                 {t("actions.quickPreview")}
             </DropdownMenuItem>
             {order.status === "processing" && (
-                <DropdownMenuItem onClick={onMarkShipped} disabled={markShipped.isPending}>
+                <DropdownMenuItem onClick={onMarkShipped} disabled={markShipped.isPending} disabledReason={sampleReason}>
                     <Truck className="size-3.5" aria-hidden="true" />
                     {t("actions.markShipped")}
                 </DropdownMenuItem>
             )}
-            <DropdownMenuItem onClick={onResend} disabled={resend.isPending}>
+            <DropdownMenuItem onClick={onResend} disabled={resend.isPending} disabledReason={sampleReason}>
                 <Mail className="size-3.5" aria-hidden="true" />
                 {t("actions.resendConfirmation")}
             </DropdownMenuItem>
@@ -97,7 +99,7 @@ export function RowActions({ order, onOpenPreview, onOpenDetail, onRequestTrash 
                 {t("actions.copyNumber")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={onRequestTrash} variant="danger">
+            <DropdownMenuItem onClick={onRequestTrash} variant="danger" disabledReason={sampleReason}>
                 <Trash2 className="size-3.5" aria-hidden="true" />
                 {t("actions.trash")}
             </DropdownMenuItem>

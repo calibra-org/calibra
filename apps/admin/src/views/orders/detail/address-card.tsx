@@ -76,7 +76,7 @@ export function AddressCard({ order }: { order: AdminOrder }) {
     const t = useTranslations("Orders.record.address");
     const update = useUpdateOrderAddress();
     const [editing, setEditing] = useState<"billing" | "shipping" | null>(null);
-    const editable = !order.isLocked;
+    const editable = !order.isLocked && order.isSample !== true;
     const same = sameAddress(order.billingAddress, order.shippingAddress);
 
     const save = (kind: "billing" | "shipping", values: AddressFormSubmit) =>

@@ -42,7 +42,7 @@ import { useReportMenuItem } from "#/views/support/report-problem";
 const STATUS_TONE: Record<string, StatusTone> = { active: "success", suspended: "danger" };
 
 /** Acquisition channels the API writes; anything else is a free-text campaign shown as typed. */
-const KNOWN_CHANNELS = new Set(["checkout", "web", "otp", "admin", "import", "sales_invoice"]);
+const KNOWN_CHANNELS = new Set(["checkout", "web", "otp", "admin", "import", "sales_invoice", "sample"]);
 
 /** The acquisition channel as words («پرداخت سفارش»), never the raw code; a free-text campaign stays as typed. */
 export function useChannelLabel(): (channel: string | null) => string | null {

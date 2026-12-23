@@ -18,6 +18,7 @@ import { RecordCard } from "#/components/record/record-card";
 import { RecordSaveButton, useRecordForm, useRecordFormState } from "#/components/record/record-form";
 import { type RecordMenuItem, RecordOverflowMenu } from "#/components/record/record-header";
 import { RecordPage } from "#/components/record/record-page";
+import { RemoveSamplesButton } from "#/components/samples/sample-notice";
 import { resetSectionGridStorage } from "#/components/sections/draggable-section-grid";
 import { StatusBadge, type StatusTone } from "#/components/StatusBadge";
 import { Button, buttonVariants } from "#/components/ui/button";
@@ -126,6 +127,7 @@ function useProductSaveApi(locale: string): ProductSaveApi {
 export function ProductDetail({ product, variations, inventory, taxClassOptions, shippingClassOptions }: ProductDetailProps) {
     const t = useTranslations("Products.record");
     const tStatus = useTranslations("ProductStatus");
+    const tSamples = useTranslations("Samples");
     const tErrors = useTranslations("Products.record.errors");
     const locale = useLocale() as Locale;
     const router = useRouter();
@@ -473,6 +475,19 @@ export function ProductDetail({ product, variations, inventory, taxClassOptions,
                                 }
                             >
                                 {t("trashedBanner")}
+                            </RecordBanner>
+                        ) : product?.isSample === true ? (
+                            <RecordBanner
+                                tone="neutral"
+                                action={
+                                    <RemoveSamplesButton
+                                        onRemoved={() =>
+                                            void record.guard.leave(() => router.push(routes.products.list.generate()))
+                                        }
+                                    />
+                                }
+                            >
+                                {tSamples("product")}
                             </RecordBanner>
                         ) : undefined
                     }

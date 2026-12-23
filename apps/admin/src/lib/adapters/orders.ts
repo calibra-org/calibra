@@ -51,6 +51,7 @@ export interface SdkAdminOrderListRow {
     created_at?: string;
     updated_at?: string | null;
     created_via?: string | null;
+    is_sample?: boolean;
     date_paid_at?: string | null;
     date_completed_at?: string | null;
     payment_status?: string;
@@ -168,6 +169,7 @@ export function toAdminOrderListRow(o: SdkAdminOrderListRow): AdminOrder {
     shippingAddress.country = o.shipping_country ?? "";
     return {
         id: o.id ?? 0,
+        isSample: o.is_sample === true,
         orderNumber: Number(o.order_number ?? o.id ?? 0),
         orderKey: "",
         status: normaliseStatus(o.status),
@@ -320,6 +322,7 @@ export function toAdminOrderDetail(o: SdkAdminOrderDetail): AdminOrder {
     };
     return {
         id: o.id,
+        isSample: (o as { is_sample?: boolean }).is_sample === true,
         orderNumber: Number(o.order_number ?? o.id),
         orderKey: o.order_key ?? "",
         status: normaliseStatus(o.status),

@@ -6,11 +6,14 @@ import { useEffect, useState } from "react";
 
 import { Button, IconButton } from "#/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover";
-import { AlertTriangle, ChevronEnd, LifeBuoy, MessageCirclePlus } from "#/icons";
+import { AlertTriangle, ChevronEnd, LifeBuoy, ListOrdered, MessageCirclePlus } from "#/icons";
 import { formatNumber, formatOrderNumber } from "#/lib/format";
-import { Link, usePathname } from "#/lib/i18n/navigation";
+import { Link, usePathname, useRouter } from "#/lib/i18n/navigation";
+import { runWithToast } from "#/lib/mutation-toast";
+import { useDismissSetupGuide, useSetupGuide } from "#/lib/queries/setup-guide";
 import { useRecentSupportTickets, useSupportCounts, useSupportMeta } from "#/lib/queries/support";
 import { routes } from "#/lib/routes";
+import { useCan, useShop } from "#/lib/shop/shop-context";
 import { refFromPath } from "#/lib/support/entry";
 import { registerSupportReporter } from "#/lib/support/report";
 import { cn } from "#/lib/utils";
@@ -76,6 +79,7 @@ export function SupportMenu() {
                     <MessageCirclePlus className="size-4" aria-hidden="true" />
                     {t("newTicket")}
                 </Button>
+                {open ? <ReopenGuideItem onDone={() => setOpen(false)} /> : null}
                 {incident ? (
                     <div className="mt-1 flex items-start gap-2 rounded-md border border-warning-border bg-warning-subtle px-2.5 py-2 text-meta">
                         <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden="true" />
@@ -117,6 +121,39 @@ export function SupportMenu() {
                 {meta.data ? <HoursCard hours={meta.data.hours} className="mt-1" /> : null}
             </PopoverContent>
         </Popover>
+    );
+}
+
+/**
+ * «راهنمای راه‌اندازی فروشگاه», while the setup guide is put away with steps left: brings it back and goes
+ * to the dashboard, where it lives. Asked for only once the popover opens.
+ */
+function ReopenGuideItem({ onDone }: { onDone: () => void }) {
+    const t = useTranslations("Support.shell");
+    const router = useRouter();
+    const canManage = useCan("settings.manage");
+    const { impersonatedBy } = useShop();
+    const { data: guide } = useSetupGuide({ enabled: canManage && impersonatedBy === null });
+    const reopen = useDismissSetupGuide();
+    if (guide === undefined || !guide.dismissed || guide.complete) return null;
+    const onReopen = async () => {
+        const result = await runWithToast(() => reopen.mutateAsync(false), { error: t("setupGuideFailed") });
+        if (result === undefined) return;
+        onDone();
+        router.push(routes.dashboard.generate() as never);
+    };
+    return (
+        <Button
+            variant="ghost"
+            size="sm"
+            className="justify-start"
+            isLoading={reopen.isPending}
+            onClick={() => void onReopen()}
+            data-testid="reopen-setup-guide"
+        >
+            <ListOrdered className="size-4" aria-hidden="true" />
+            {t("setupGuide")}
+        </Button>
     );
 }
 

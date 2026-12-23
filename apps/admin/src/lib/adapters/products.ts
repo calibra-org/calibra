@@ -144,6 +144,7 @@ export function toAdminProduct(p: SdkAdminProduct): AdminProduct {
 
     return {
         id: p.id,
+        isSample: p.is_sample === true,
         sku: p.sku ?? "",
         gtin,
         type,

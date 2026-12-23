@@ -11,6 +11,8 @@ import { CountTabs } from "#/components/CountTabs";
 import { ListScopeBar, ScopeMedia } from "#/components/list-scope/list-scope-bar";
 import { type TaxonomyScopeKind, useTaxonomyScopeRecord } from "#/components/list-scope/scope-records";
 import { PageHeader } from "#/components/PageHeader";
+import { SampleLabel } from "#/components/samples/sample-label";
+import { SampleNotice } from "#/components/samples/sample-notice";
 import { ShortcutsDialog } from "#/components/shortcuts-dialog";
 import { StatusBadge } from "#/components/StatusBadge";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
@@ -677,6 +679,8 @@ export function ProductsList() {
                 />
             )}
 
+            <SampleNotice kind="products" rows={rows} />
+
             {/** Line-variant status tabs (spec §6.2): one underline style everywhere, faint counts with no parentheses. */}
             <CountTabs
                 aria-label={t("title")}
@@ -888,6 +892,7 @@ const ProductCard = memo(function ProductCard({ row, isFavorite, locale, onQuick
                 </button>
                 <div className="flex min-w-0 items-center gap-2">
                     <StatusBadge tone={productStatusTone[row.status]}>{statusT(row.status)}</StatusBadge>
+                    <SampleLabel show={row.isSample} />
                     {row.sku ? (
                         <bdi dir="ltr" className="min-w-0 truncate text-meta text-muted-foreground">
                             {row.sku}

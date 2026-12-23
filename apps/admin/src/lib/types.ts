@@ -57,6 +57,8 @@ export interface ProductTranslation {
 
 export interface AdminProduct {
     id: number;
+    /** An untouched sample product of a new shop; the first real edit makes it the shop's own. */
+    isSample?: boolean;
     sku: string;
     gtin: string | null;
     type: ProductType;
@@ -315,7 +317,7 @@ export type AdminOrderSource = "web" | "admin" | "api" | "import" | "checkout-bl
 
 export type OrderRiskFlag = "high_value" | "shipping_mismatch" | "failed_payment" | (string & {});
 
-export type OrderCreatedVia = "checkout" | "admin" | "api" | "import" | "sales_invoice" | (string & {});
+export type OrderCreatedVia = "checkout" | "admin" | "api" | "import" | "sales_invoice" | "sample" | (string & {});
 
 export interface AdminOrderShippingInfo {
     trackingNumber: string | null;
@@ -336,6 +338,8 @@ export interface AdminOrderCustomer {
 
 export interface AdminOrder {
     id: number;
+    /** A sample order of a new shop: there to look at, every change is refused (409 `E_SAMPLE_ORDER`). */
+    isSample?: boolean;
     orderNumber: number;
     orderKey: string;
     status: OrderStatus;
@@ -448,6 +452,8 @@ export interface AdminCustomerMarketingPrefs {
 
 export interface AdminCustomer {
     id: number;
+    /** A sample customer nobody edited yet. */
+    isSample?: boolean;
     userId: number | null;
     firstName: string;
     lastName: string;

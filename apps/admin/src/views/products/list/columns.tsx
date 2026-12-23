@@ -9,6 +9,7 @@ import { shopRoutes } from "#/lib/shop-routes";
 
 type TFunction = ReturnType<typeof useTranslations>;
 
+import { SampleLabel } from "#/components/samples/sample-label";
 import type { StatusTone } from "#/components/StatusBadge";
 import { Badge } from "#/components/ui/badge";
 import { Checkbox } from "#/components/ui/checkbox";
@@ -360,15 +361,18 @@ function ProductNameCell({ product, ctx }: ProductNameCellProps) {
         <span className="flex min-w-0 items-center gap-2.5">
             <DataGridCellImage src={product.imageUrl} size={8} />
             <span className="flex min-w-0 flex-col">
-                <Link
-                    prefetch={false}
-                    href={routes.products.detail.generate({ id: product.id }) as never}
-                    title={label}
-                    className="truncate text-start font-medium text-foreground text-ui underline-offset-4 hover:underline"
-                >
-                    {/** `<bdi>` isolates a mixed-script name for shaping while the link keeps the page's alignment. */}
-                    <bdi>{label}</bdi>
-                </Link>
+                <span className="flex min-w-0 items-center gap-1.5">
+                    <Link
+                        prefetch={false}
+                        href={routes.products.detail.generate({ id: product.id }) as never}
+                        title={label}
+                        className="truncate text-start font-medium text-foreground text-ui underline-offset-4 hover:underline"
+                    >
+                        {/** `<bdi>` isolates a mixed-script name for shaping while the link keeps the page's alignment. */}
+                        <bdi>{label}</bdi>
+                    </Link>
+                    <SampleLabel show={product.isSample} />
+                </span>
                 <span className="grid min-w-0 [&>*]:col-start-1 [&>*]:row-start-1">
                     <span
                         className={cn(SECONDARY_LINE_CLASS, "group-focus-within/row:invisible group-hover/row:invisible")}

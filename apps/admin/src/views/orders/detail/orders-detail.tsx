@@ -14,6 +14,7 @@ import { type RecordMenuItem, RecordOverflowMenu } from "#/components/record/rec
 import { RecordPage } from "#/components/record/record-page";
 import { RecordPageSkeleton } from "#/components/record/record-skeleton";
 import { RecordLoadError, RecordNotFound } from "#/components/record/record-states";
+import { RemoveSamplesButton } from "#/components/samples/sample-notice";
 import { StatusBadge } from "#/components/StatusBadge";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
@@ -222,6 +223,8 @@ function OrderRecord({ order }: { order: AdminOrder }) {
     const { data: carriers = [] } = useShippingCarriers();
 
     const plan = orderActions(order);
+    const tSamples = useTranslations("Samples");
+    const lockedReason = plan.readOnly ? tSamples("orderReason") : undefined;
     const step = orderNextStep(order);
     const editor = useItemsEditor(order);
     const guard = useLeaveGuardController(editor.editing && editor.changes > 0);
@@ -275,7 +278,9 @@ function OrderRecord({ order }: { order: AdminOrder }) {
     };
 
     const reportItem = useReportMenuItem("order", { topic: "orders", ref: { kind: "order", id: order.id } });
-    const overflow: RecordMenuItem[] = [
+    /** On a sample order the menu keeps only what still works; the banner and the primary say why the rest is off. */
+    const offered = new Set(plan.readOnly ? ["copy-number", "shortcuts", reportItem.id] : []);
+    const everything: RecordMenuItem[] = [
         {
             id: "resend",
             label: t("actions.resend"),
@@ -318,6 +323,7 @@ function OrderRecord({ order }: { order: AdminOrder }) {
             separatorBefore: true,
         },
     ];
+    const overflow = plan.readOnly ? everything.filter((item) => offered.has(item.id)) : everything;
 
     const pdfItems: RecordMenuItem[] = [
         {
@@ -367,10 +373,26 @@ function OrderRecord({ order }: { order: AdminOrder }) {
             action={plan.primary}
             label={actionLabel(plan.primary)}
             onClick={() => run(plan.primary as OrderActionId)}
+            disabledReason={lockedReason}
         />
     ) : undefined;
 
     const banners: ReactNode[] = [];
+    if (plan.readOnly) {
+        banners.push(
+            <RecordBanner
+                key="sample"
+                tone="neutral"
+                action={
+                    <RemoveSamplesButton
+                        onRemoved={() => guard.leave(() => router.push(routes.orders.list.generate() as never))}
+                    />
+                }
+            >
+                {tSamples("order")}
+            </RecordBanner>,
+        );
+    }
     if (order.isLocked) {
         banners.push(
             <RecordBanner key="locked" tone="neutral" icon={Lock}>
@@ -418,7 +440,7 @@ function OrderRecord({ order }: { order: AdminOrder }) {
                 lead={<CustomerCard order={order} />}
                 main={
                     <>
-                        {!editor.editing && (
+                        {!editor.editing && !plan.readOnly && (
                             <NextStep
                                 order={order}
                                 tone={step.tone}
@@ -433,7 +455,11 @@ function OrderRecord({ order }: { order: AdminOrder }) {
                         <ItemsCard order={order} plan={plan} editor={editor} />
                         <ShippingCard
                             order={order}
-                            onEditTracking={order.isLocked || order.status === "refunded" ? undefined : () => open("tracking")}
+                            onEditTracking={
+                                plan.readOnly || order.isLocked || order.status === "refunded"
+                                    ? undefined
+                                    : () => open("tracking")
+                            }
                         />
                         <PaymentCard order={order} onRefund={plan.canRefund ? () => open("refund") : undefined} />
                     </>
@@ -443,7 +469,7 @@ function OrderRecord({ order }: { order: AdminOrder }) {
                     <>
                         <AddressCard order={order} />
                         <DetailsCard order={order} />
-                        <MetaFieldsCard order={order} />
+                        {plan.readOnly ? null : <MetaFieldsCard order={order} />}
                     </>
                 }
             >
@@ -499,11 +525,26 @@ function OrderRecord({ order }: { order: AdminOrder }) {
     );
 }
 
-function PrimaryAction({ action, label, onClick }: { action: OrderActionId; label: string; onClick: () => void }) {
+interface PrimaryActionProps {
+    action: OrderActionId;
+    label: string;
+    onClick: () => void;
+    disabledReason: string | undefined;
+}
+
+function PrimaryAction({ action, label, onClick, disabledReason }: PrimaryActionProps) {
     const IconComponent = ACTION_ICON[action];
     return (
         // oxlint-disable-next-line raayti/single-primary-action -- the header renders this or «ذخیرهٔ اقلام», never both (the edit mode swaps them)
-        <Button type="button" variant="primary" size="sm" onClick={onClick} data-testid="order-primary" data-action={action}>
+        <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={onClick}
+            disabledReason={disabledReason}
+            data-testid="order-primary"
+            data-action={action}
+        >
             <IconComponent aria-hidden="true" />
             {label}
         </Button>

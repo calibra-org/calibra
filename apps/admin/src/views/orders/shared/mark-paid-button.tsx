@@ -33,6 +33,7 @@ interface MarkPaidButtonProps {
  */
 export function MarkPaidButton({ order, size = "sm", className }: MarkPaidButtonProps) {
     const t = useTranslations("Orders.markPaid");
+    const samples = useTranslations("Samples");
     const locale = useLocale() as Locale;
     const markPaid = useMarkPaid();
     const [open, setOpen] = useState(false);
@@ -52,7 +53,14 @@ export function MarkPaidButton({ order, size = "sm", className }: MarkPaidButton
     const amount = formatMoney(order.grandTotal, locale);
     return (
         <>
-            <Button size={size} variant="outline" className={className} onClick={() => setOpen(true)} data-testid="mark-paid">
+            <Button
+                size={size}
+                variant="outline"
+                className={className}
+                onClick={() => setOpen(true)}
+                disabledReason={order.isSample === true ? samples("orderReason") : undefined}
+                data-testid="mark-paid"
+            >
                 <HandCoins aria-hidden="true" />
                 {t("action")}
             </Button>

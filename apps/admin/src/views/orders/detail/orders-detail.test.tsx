@@ -57,6 +57,7 @@ interface Fixture {
     shipped?: boolean;
     refunded?: number;
     locked?: boolean;
+    sample?: boolean;
 }
 
 /** A raw `GET orders/:id` payload in the shape the admin API answers. */
@@ -84,7 +85,8 @@ function orderPayload(fixture: Fixture) {
         created_at: "2026-11-30T10:46:00.000Z",
         updated_at: "2026-11-30T10:46:00.000Z",
         date_paid_at: fixture.payment_status === "paid" ? "2026-11-30T11:00:00.000Z" : null,
-        created_via: "checkout",
+        created_via: fixture.sample ? "sample" : "checkout",
+        is_sample: fixture.sample === true,
         source: "checkout",
         is_locked: fixture.locked === true,
         payment: { gateway_id: 1, method_code: fixture.method, method_title: fixture.method, transaction_id: null },
@@ -459,5 +461,19 @@ describe("refund dialog", () => {
                 }),
             }),
         );
+    });
+});
+
+describe("a sample order", () => {
+    it("offers nothing that writes, and says why once in the banner and on the primary", async () => {
+        fixture = { status: "on_hold", payment_status: "awaiting_collection", method: "cod", sample: true };
+        await render();
+        expect(container.querySelector("[data-slot=record-banner]")?.textContent).toContain(fa.Samples.order);
+        expect(reasonOf(byTestId("order-primary"))).toBe(fa.Samples.orderReason);
+        click(byTestId("order-primary"));
+        expect(document.querySelector("[role=dialog],[role=alertdialog]")).toBeNull();
+        for (const id of ["edit-items", "next-step-action", "open-refund"]) expect(byTestId(id)).toBeNull();
+        expect(container.querySelector("#order-activity textarea")).toBeNull();
+        expect(api.mutate).not.toHaveBeenCalled();
     });
 });

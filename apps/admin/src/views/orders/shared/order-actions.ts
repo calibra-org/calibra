@@ -62,6 +62,8 @@ export interface OrderActionFacts {
     refundedTotal: number;
     isLocked: boolean;
     shippingInfo: { shippedAt: string | null } | null;
+    /** A new shop's sample order: the API refuses every change (`E_SAMPLE_ORDER`). */
+    isSample?: boolean;
 }
 
 export interface OrderActionPlan {
@@ -72,6 +74,8 @@ export interface OrderActionPlan {
     secondary: OrderActionId | null;
     /** The state's other actions, in the header overflow. */
     overflow: OrderActionId[];
+    /** A sample order: the primary is shown off with the reason, the other actions are not offered. */
+    readOnly: boolean;
     /** Items, fees, shipping and coupons may change (draft / pending / on-hold, not locked). */
     canEditItems: boolean;
     /** Money was received and some of it is still refundable. */
@@ -132,18 +136,20 @@ export function orderActions(order: OrderActionFacts): OrderActionPlan {
     const stage = stageOf(order);
     const paid = isPaymentReceived(order.paymentStatus);
     const refundable = Math.max(0, order.grandTotal - order.refundedTotal);
-    const canRefund = paid && refundable > 0 && !NOT_REFUNDABLE.has(order.status);
-    const canEditItems = ITEM_EDITABLE.has(order.status) && !order.isLocked && !paid;
+    const readOnly = order.isSample === true;
+    const canRefund = !readOnly && paid && refundable > 0 && !NOT_REFUNDABLE.has(order.status);
+    const canEditItems = !readOnly && ITEM_EDITABLE.has(order.status) && !order.isLocked && !paid;
     const holdable = order.status === "pending" ? (["hold"] as const) : [];
     const plan = (primary: OrderActionId | null, secondary: OrderActionId | null, overflow: OrderActionId[]) => ({
         stage,
         primary,
         secondary,
         overflow,
+        readOnly,
         canEditItems,
         canRefund,
         refundable,
-        paidEditHint: paid && !canEditItems && stage !== "refunded",
+        paidEditHint: !readOnly && paid && !canEditItems && stage !== "refunded",
     });
 
     switch (stage) {

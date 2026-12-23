@@ -533,15 +533,24 @@ type QuickPanel = "ship" | "note" | null;
 
 /**
  * Sticky footer: the status change (pick, then Apply — a discrete decision, never written on the
- * pick alone) and the quick actions the full page also offers. "Mark shipped" (only while the
+ * pick alone) and the quick actions the full page also offers. A sample order takes no change, so its
+ * footer is that one sentence. "Mark shipped" (only while the
  * order is processing) and "Add note" open a small inline form above the bar.
  */
 export function PreviewFooter({ order }: { order: AdminOrder }) {
     const t = useTranslations("Orders.list.preview");
     const tStatus = useTranslations("OrderStatus");
+    const samples = useTranslations("Samples");
     const [panel, setPanel] = useState<QuickPanel>(null);
     const canShip = order.status === "processing";
     const toggle = (next: Exclude<QuickPanel, null>) => setPanel((current) => (current === next ? null : next));
+    if (order.isSample === true) {
+        return (
+            <footer className="shrink-0 border-border border-t bg-dialog px-5 py-3.5 text-muted-foreground text-ui">
+                {samples("orderReason")}
+            </footer>
+        );
+    }
     return (
         <footer className="shrink-0 border-border border-t bg-dialog">
             {panel === "ship" && canShip && <ShipForm orderId={order.id} onDone={() => setPanel(null)} />}

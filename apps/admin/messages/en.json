@@ -367,12 +367,6 @@
             "empty": "Nothing sold in this range.",
             "lowStock": "{count} best sellers are running low on stock.",
             "checkStock": "Check stock"
-        },
-        "welcome": {
-            "title": "Welcome to {shop}",
-            "body": "This shop was created with {phone}. If that isn't your number, sign out.",
-            "bodyNoPhone": "This shop was just created. If you didn't create it, sign out.",
-            "signOut": "Sign out"
         }
     },
     "ProductsExport": {
@@ -3872,7 +3866,8 @@
                 "admin": "Manual entry",
                 "api": "API",
                 "import": "Imported",
-                "sales_invoice": "Invoice"
+                "sales_invoice": "Invoice",
+                "sample": "Sample"
             },
             "tabs": {
                 "all": "All",
@@ -4452,7 +4447,8 @@
                 "api": "API",
                 "import": "Import",
                 "unknown": "Unknown",
-                "sales_invoice": "Invoice"
+                "sales_invoice": "Invoice",
+                "sample": "Sample"
             },
             "nextStep": {
                 "draft": "Draft; not placed for the customer yet",
@@ -5536,7 +5532,8 @@
                 "otp": "SMS code sign-in",
                 "admin": "created by the shop",
                 "import": "import",
-                "sales_invoice": "Invoice"
+                "sales_invoice": "Invoice",
+                "sample": "Sample"
             },
             "editProfile": "Edit details",
             "profileSaved": "Details saved",
@@ -10422,9 +10419,9 @@
         }
     },
     "SignupHandoff": {
-        "title": "Continue as the new shop's owner?",
-        "body": "This browser is signed in to another account. Continuing signs you out of it and in as the new shop's owner.",
-        "proceed": "Continue with the new shop",
+        "title": "Sign in with the shop's account?",
+        "body": "You are signed in with another account in this browser. If you continue, you will be signed out of it and enter the shop with the number you just confirmed.",
+        "proceed": "Continue to the shop",
         "cancel": "Stay in the current account"
     },
     "Team": {
@@ -11397,7 +11394,9 @@
                 "payment": "Report a problem with this gateway",
                 "billing": "Report a billing problem",
                 "import": "Report a problem with this import"
-            }
+            },
+            "setupGuide": "Shop setup guide",
+            "setupGuideFailed": "Could not open the guide."
         },
         "new": {
             "title": "New ticket",
@@ -12553,6 +12552,93 @@
             "error": "Not saved",
             "conflict": "Edit conflict",
             "offline": "Offline"
+        }
+    },
+    "SetupGuide": {
+        "title": "Set up {shop}",
+        "titleNew": "{shop} is created",
+        "lede": "A few short steps to your first sale.",
+        "review": "We take a short look at your shop before it opens. Until then you can get everything ready.",
+        "trial": "The free trial runs until {date}.",
+        "progress": "{done} of {total}",
+        "progressLabel": "Setup progress",
+        "viewShop": "View shop",
+        "hide": "Hide the guide",
+        "hidden": "The guide is hidden. Open it again from the help button at the top.",
+        "hideFailed": "Could not hide the guide.",
+        "finished": "Setup is complete. Your shop is ready to sell.",
+        "close": "Close",
+        "done": "Done",
+        "steps": {
+            "product": {
+                "title": "Add your first product",
+                "why": "A photo, a name and a price are enough to start.",
+                "whySamples": "Edit one of the samples and it becomes your own product.",
+                "action": "Add product"
+            },
+            "design": {
+                "title": "Make the shop look like yours",
+                "why": "Change the logo, colors and home page layout and see the result as you go.",
+                "action": "Shop design"
+            },
+            "shipping": {
+                "title": "Set your shipping price",
+                "why": "Until you set a price, shipping is free for customers.",
+                "action": "Set up shipping"
+            },
+            "payment": {
+                "title": "Connect online payment",
+                "why": "Customers can only pay on delivery for now. Connect a gateway and they can pay online too.",
+                "action": "Connect a gateway"
+            },
+            "account": {
+                "title": "Add your email to your account",
+                "why": "If you ever lose access to your mobile number, you can sign in with your email.",
+                "action": "Add email"
+            }
+        },
+        "samples": {
+            "pending": "The sample products are being prepared.",
+            "failed": "The sample products could not be made. You can add your own product right away.",
+            "both": "We added {products} sample products and {orders} sample orders. The figures on this page come from those orders.",
+            "products": "{products} sample products are still in the shop.",
+            "figures": "The figures on this page come from sample orders. They start over with your first real order."
+        },
+        "welcome": {
+            "created": "This shop was created with {phone}. Not your number?",
+            "signedIn": "You signed in with {phone}. Not your number?",
+            "noPhone": "Not the shop you created?",
+            "signOut": "Sign out"
+        }
+    },
+    "Samples": {
+        "label": "Sample",
+        "notice": {
+            "products": "The sample products are a starting point. Edit one and it becomes your own.",
+            "orders": "These orders are samples. They go away with your first real order.",
+            "customers": "These customers are samples. They go away with your first real order."
+        },
+        "product": "This is a sample product. The first change you save makes it your own.",
+        "customer": "This is a sample customer. It goes away with your first real order.",
+        "order": "This is a sample order that shows what orders look like. It cannot be changed.",
+        "orderReason": "This is a sample order and cannot be changed.",
+        "bulkReason": "Sample orders cannot be changed. Take them out of the selection.",
+        "remove": {
+            "trigger": "Remove samples",
+            "title": "Remove the samples?",
+            "goes": "The sample records will be deleted for good: {list}.",
+            "stays": "Everything you made or edited stays, and so does a sample product that is in a real order or invoice.",
+            "confirm": "Remove samples",
+            "cancel": "Cancel",
+            "done": "Samples removed",
+            "kept": "{label} stayed, because a real product or order needs it.",
+            "failed": "Could not remove the samples",
+            "parts": {
+                "products": "{label} products",
+                "categories": "{label} categories",
+                "orders": "{label} orders",
+                "customers": "{label} customers"
+            }
         }
     }
 }

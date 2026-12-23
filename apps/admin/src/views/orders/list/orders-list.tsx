@@ -13,6 +13,8 @@ import { ListScopeBar, ScopeMedia } from "#/components/list-scope/list-scope-bar
 import { useCouponScopeRecord, useCustomerScopeRecord } from "#/components/list-scope/scope-records";
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
 import { PageHeader } from "#/components/PageHeader";
+import { SampleLabel } from "#/components/samples/sample-label";
+import { SampleNotice } from "#/components/samples/sample-notice";
 import { SubtitleLoading } from "#/components/subtitle-loading";
 import { Button, IconButton } from "#/components/ui/button";
 import {
@@ -600,6 +602,8 @@ export function OrdersList() {
                 />
             )}
 
+            <SampleNotice kind="orders" rows={rows} />
+
             <StatusTabs value={status} onChange={onTabChange} counts={counts} locale={locale} />
 
             <DataTable<AdminOrder>
@@ -719,7 +723,13 @@ export function OrdersList() {
                     },
                 }}
                 formatNumber={(value) => formatNumber(value, locale)}
-                bulkActions={(bulk) => <BulkActions selectedIds={bulk.selectedIds} onClear={bulk.clearSelection} />}
+                bulkActions={(bulk) => (
+                    <BulkActions
+                        selectedIds={bulk.selectedIds}
+                        onClear={bulk.clearSelection}
+                        withSamples={rows.some((row) => row.isSample === true && bulk.selectedIds.has(String(row.id)))}
+                    />
+                )}
             />
 
             <KeyboardHelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
@@ -754,7 +764,10 @@ const OrderCard = memo(function OrderCard({ order, locale }: OrderCardProps) {
     return (
         <article className="flex w-full flex-col items-start gap-2 text-start">
             <div className="flex w-full items-center justify-between">
-                <span className="font-semibold text-ui tabular-nums">#{formatOrderNumber(order.orderNumber, locale)}</span>
+                <span className="inline-flex items-center gap-2">
+                    <span className="font-semibold text-ui tabular-nums">#{formatOrderNumber(order.orderNumber, locale)}</span>
+                    <SampleLabel show={order.isSample} />
+                </span>
                 <span className="font-medium text-ui tabular-nums">{formatMoney(order.grandTotal, locale)}</span>
             </div>
             <div className="flex w-full min-w-0 items-center justify-between gap-2 text-meta">

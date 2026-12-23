@@ -20,6 +20,7 @@ const SESSION: HandoffSession = {
     shop: "bahar",
     shopName: "گل‌فروشی بهار",
     ownerPhoneMasked: "0912****567",
+    newShop: true,
 };
 
 const COPY = { lang: "fa", dir: "rtl" as const, title: "T", body: "B", proceed: "P", cancel: "C" };
@@ -92,6 +93,17 @@ describe("signup handoff in production", () => {
             decodeURIComponent(cookies.get("__Host-admin_session")!.split(";")[0]!.split("=").slice(1).join("=")),
         );
         expect(session).toEqual({ token: "act_test-token", accountId: 42, email: "", displayName: "0912****567" });
+    });
+
+    it("tells the dashboard whether the shop is new or one the person came back to", async () => {
+        const { decodeWelcome, signupHandoffResponse } = await load("production");
+        const welcomeOf = async (newShop: boolean) => {
+            const response = await signupHandoffResponse(input({ exchange: vi.fn(async () => ({ ...SESSION, newShop })) }));
+            const line = setCookies(response).get("__Host-admin_welcome")!;
+            return decodeWelcome(decodeURIComponent(line.split(";")[0]!.split("=").slice(1).join("=")));
+        };
+        expect((await welcomeOf(true))?.isNew).toBe(true);
+        expect((await welcomeOf(false))?.isNew).toBe(false);
     });
 
     it.each([
@@ -186,11 +198,14 @@ describe("signup handoff login-CSRF guard", () => {
 describe("welcome payload", () => {
     it("round-trips and rejects anything malformed", async () => {
         const { decodeWelcome, encodeWelcome } = await load("production");
-        expect(decodeWelcome(encodeWelcome({ shop: "بهار", phone: "0912****567" }) ?? undefined)).toEqual({
+        expect(decodeWelcome(encodeWelcome({ shop: "بهار", phone: "0912****567", isNew: true }) ?? undefined)).toEqual({
             shop: "بهار",
             phone: "0912****567",
+            isNew: true,
         });
-        expect(encodeWelcome({ shop: " ", phone: null })).toBeNull();
+        /** A cookie from before the flag, or one that is not a plain `true`, never claims a new shop. */
+        expect(decodeWelcome(JSON.stringify({ shop: "بهار", phone: null }))).toEqual({ shop: "بهار", phone: null, isNew: false });
+        expect(encodeWelcome({ shop: " ", phone: null, isNew: true })).toBeNull();
         expect(decodeWelcome(undefined)).toBeNull();
         expect(decodeWelcome("not json")).toBeNull();
         expect(decodeWelcome(JSON.stringify({ shop: 3 }))).toBeNull();

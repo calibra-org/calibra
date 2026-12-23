@@ -5,13 +5,15 @@ import type { Locale } from "@raayti/shared/i18n";
 import { titleValue } from "@raayti/shared/tab";
 import { useTranslations } from "next-intl";
 
+import { RecordBanner } from "#/components/record/next-step";
 import { RecordCard } from "#/components/record/record-card";
 import { RecordPage } from "#/components/record/record-page";
 import { RecordPageSkeleton } from "#/components/record/record-skeleton";
 import { RecordLoadError, RecordNotFound } from "#/components/record/record-states";
+import { RemoveSamplesButton } from "#/components/samples/sample-notice";
 import { Button } from "#/components/ui/button";
 import { Plus } from "#/icons";
-import { Link } from "#/lib/i18n/navigation";
+import { Link, useRouter } from "#/lib/i18n/navigation";
 import { proxyErrorStatus } from "#/lib/queries/api-client";
 import { useCustomer } from "#/lib/queries/customers";
 import { routes } from "#/lib/routes";
@@ -78,6 +80,8 @@ export function CustomersDetailClient({ initialCustomerId, locale }: CustomersDe
 function CustomerRecord({ customer, locale }: { customer: AdminCustomer; locale: Locale }) {
     const t = useTranslations("Customers.detail");
     const header = useCustomerHeader(customer, locale);
+    const tSamples = useTranslations("Samples");
+    const router = useRouter();
     /** A name only: a tab is seen over a shoulder and kept in the history, so never a phone or an email. */
     const name = [customer.firstName, customer.lastName].filter(Boolean).join(" ").trim();
     useTabTitle(name === "" ? null : titleValue(name, locale));
@@ -105,6 +109,20 @@ function CustomerRecord({ customer, locale }: { customer: AdminCustomer; locale:
                             </Button>
                         ),
                     }}
+                    banner={
+                        customer.isSample === true ? (
+                            <RecordBanner
+                                tone="neutral"
+                                action={
+                                    <RemoveSamplesButton
+                                        onRemoved={() => router.push(routes.customers.list.generate() as never)}
+                                    />
+                                }
+                            >
+                                {tSamples("customer")}
+                            </RecordBanner>
+                        ) : undefined
+                    }
                     lead={<ContactCard customer={customer} locale={locale} />}
                     main={
                         <>

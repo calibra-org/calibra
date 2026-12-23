@@ -58,6 +58,7 @@ export function toAdminCustomer(c: SdkAdminCustomer): AdminCustomer {
     const numericUserId = c.user?.id !== undefined ? Number(c.user.id) : null;
     return {
         id: Number(c.id),
+        isSample: c.is_sample === true,
         userId: numericUserId,
         firstName: c.first_name ?? "",
         lastName: c.last_name ?? "",

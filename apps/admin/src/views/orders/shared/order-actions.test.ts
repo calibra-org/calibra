@@ -179,3 +179,14 @@ describe("headerPaymentPill", () => {
         expect(headerPaymentPill({ status: "draft", paymentStatus: "awaiting_collection" })).toBeNull();
     });
 });
+
+/** The API answers 409 `E_SAMPLE_ORDER` to every write on one. */
+describe("a sample order", () => {
+    it("is read only: no item edits, no refund, no hint that points at one", () => {
+        const pending = { status: "pending", paymentMethodCode: "cod", paymentStatus: "awaiting_collection" } as const;
+        expect(orderActions(order({ ...pending, isSample: true }))).toMatchObject({ readOnly: true, canEditItems: false });
+        const paid = orderActions(order({ status: "completed", paymentStatus: "paid", isSample: true }));
+        expect(paid).toMatchObject({ readOnly: true, canRefund: false, paidEditHint: false });
+        expect(orderActions(order(pending))).toMatchObject({ readOnly: false, canEditItems: true });
+    });
+});

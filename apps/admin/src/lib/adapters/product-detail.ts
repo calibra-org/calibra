@@ -49,6 +49,8 @@ export interface ProductInventoryLocationView {
 
 export interface AdminProductDetailView {
     id: number;
+    /** An untouched sample product of a new shop; the first saved change makes it the shop's own. */
+    isSample?: boolean;
     type: "simple" | "variable" | "grouped" | "external";
     sku: string | null;
     gtin: string | null;
@@ -144,6 +146,7 @@ export function toAdminProductDetail(p: SdkAdminProductDetail): AdminProductDeta
           };
     return {
         id: Number(p.id),
+        isSample: p.is_sample === true,
         type,
         sku: p.sku ?? null,
         gtin: (p as { gtin?: string | null }).gtin ?? null,

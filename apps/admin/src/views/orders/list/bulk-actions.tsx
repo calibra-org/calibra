@@ -29,6 +29,8 @@ const BULK_STATUS_TARGETS: OrderStatus[] = ["processing", "completed", "on_hold"
 interface BulkActionsProps {
     selectedIds: ReadonlySet<string>;
     onClear: () => void;
+    /** A sample order is among the selected rows: it refuses every change, so the changing actions say so. */
+    withSamples?: boolean;
 }
 
 /**
@@ -39,9 +41,11 @@ interface BulkActionsProps {
  * Resend has no batch endpoint, so it loops the per-row `resend-confirmation` call with bounded
  * concurrency behind a live progress toast that ends in a queued / failed summary.
  */
-export function BulkActions({ selectedIds, onClear }: BulkActionsProps) {
+export function BulkActions({ selectedIds, onClear, withSamples = false }: BulkActionsProps) {
     const t = useTranslations("Orders.list");
     const pdfT = useTranslations("Orders.pdf");
+    const samples = useTranslations("Samples");
+    const blocked = withSamples ? samples("bulkReason") : undefined;
     const locale = useLocale() as Locale;
     const openPdf = orderPdfSheet.useOpen();
     const statusT = useTranslations("OrderStatus");
@@ -127,6 +131,7 @@ export function BulkActions({ selectedIds, onClear }: BulkActionsProps) {
                                 {...props}
                                 variant="ghost"
                                 size="sm"
+                                disabledReason={blocked}
                                 className="h-7 gap-1.5 px-2 text-background hover:bg-background/10 hover:text-background"
                             >
                                 <Wand2 className="size-3.5" aria-hidden="true" />
@@ -157,6 +162,7 @@ export function BulkActions({ selectedIds, onClear }: BulkActionsProps) {
                     className="h-7 gap-1.5 px-2 text-background hover:bg-background/10 hover:text-background"
                     onClick={resendAll}
                     disabled={resending}
+                    disabledReason={blocked}
                 >
                     <Mail className="size-3.5" aria-hidden="true" />
                     {t("bulk.resendConfirmation")}
@@ -166,6 +172,7 @@ export function BulkActions({ selectedIds, onClear }: BulkActionsProps) {
                     size="sm"
                     className="h-7 gap-1.5 px-2 text-inverse-danger hover:bg-danger-solid hover:text-danger-foreground"
                     onClick={() => setConfirmTrash(true)}
+                    disabledReason={blocked}
                 >
                     <Trash2 className="size-3.5" aria-hidden="true" />
                     {t("bulk.trash")}

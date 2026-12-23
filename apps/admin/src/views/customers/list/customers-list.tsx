@@ -7,6 +7,7 @@ import { parseAsString, parseAsStringEnum } from "nuqs";
 import { useCallback, useMemo, useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
+import { SampleNotice } from "#/components/samples/sample-notice";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";
 import {
@@ -105,6 +106,7 @@ export function CustomersListClient() {
     const t = useTranslations("Customers");
     const router = useRouter();
     const statusT = useTranslations("Customers.statusBadge");
+    const samplesT = useTranslations("Samples");
     const { open: openNewCustomer, prefetch: prefetchNewCustomer } = newCustomerSheet.useSheet();
 
     /**
@@ -265,6 +267,7 @@ export function CustomersListClient() {
                 },
                 t: (key, values) => t(key, values),
                 statusT: (key) => statusT(key as never),
+                sampleLabel: samplesT("label"),
                 onOpenPreview: (row) => router.push(routes.customers.detail.generate({ id: row.id }) as never),
                 onSuspend: async (row) => {
                     try {
@@ -298,6 +301,7 @@ export function CustomersListClient() {
             locale,
             t,
             statusT,
+            samplesT,
             router,
             restoreCustomer,
             setCustomerStatus,
@@ -388,6 +392,8 @@ export function CustomersListClient() {
                     </Button>
                 }
             />
+
+            <SampleNotice kind="customers" rows={result?.data ?? []} />
 
             <CustomerStatusTabs
                 value={tv.tab}

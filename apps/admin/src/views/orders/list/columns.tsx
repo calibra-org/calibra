@@ -366,7 +366,7 @@ export function buildOrderColumns(ctx: ColumnContext): ColumnDef<AdminOrder>[] {
             ),
             cell: ({ row }) => {
                 const order = row.original;
-                const canMarkCompleted = order.status === "processing";
+                const canMarkCompleted = order.status === "processing" && order.isSample !== true;
                 return (
                     <div className="flex items-center justify-end gap-1">
                         {canMarkCompleted && (

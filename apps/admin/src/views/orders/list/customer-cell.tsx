@@ -17,6 +17,7 @@ import type { AdminOrder } from "#/lib/types";
  */
 export function OrderCustomerCell({ order }: { order: AdminOrder }) {
     const t = useTranslations("Orders.list");
+    const samples = useTranslations("Samples");
     const locale = useLocale() as Locale;
     const identity = orderCustomerIdentity(order);
     const display = useCustomerDisplay()(identity);
@@ -28,6 +29,10 @@ export function OrderCustomerCell({ order }: { order: AdminOrder }) {
      */
     const named = display.source === "name" || display.source === "recipient";
     const contact = phone || email;
+    const rowLabel = () => {
+        if (order.isSample === true) return samples("label");
+        return order.isGuest ? t("guest") : undefined;
+    };
     return (
         <HoverCard>
             <HoverCardTrigger
@@ -35,7 +40,7 @@ export function OrderCustomerCell({ order }: { order: AdminOrder }) {
                     <button type="button" className="flex w-full min-w-0 select-text text-start">
                         <DataGridCellEntity
                             name={named ? display.text : null}
-                            label={order.isGuest ? t("guest") : undefined}
+                            label={rowLabel()}
                             secondary={
                                 contact.length > 0 ? (
                                     <bdi dir="ltr" className="tabular-nums [text-align:match-parent]">

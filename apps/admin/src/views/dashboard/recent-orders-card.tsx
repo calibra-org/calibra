@@ -4,6 +4,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 
 import { OrderStatusBadge } from "#/components/OrderStatusBadge";
+import { SampleLabel } from "#/components/samples/sample-label";
 import { Skeleton } from "#/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/ui/table";
 import { ArrowEnd } from "#/icons";
@@ -114,6 +115,7 @@ function OrderRow({ order, locale, now }: { order: AdminOrder; locale: Locale; n
                     <span className="truncate font-medium text-foreground" title={name}>
                         {name}
                     </span>
+                    <SampleLabel show={order.isSample} />
                 </span>
             </TableCell>
             <TableCell className="text-faint tabular-nums max-sm:hidden" suppressHydrationWarning>

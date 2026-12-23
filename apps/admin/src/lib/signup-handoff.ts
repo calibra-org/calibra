@@ -35,15 +35,19 @@ export interface HandoffSession {
     shop: string;
     shopName: string;
     ownerPhoneMasked: string | null;
+    /** The shop was just created; `false` when a proved phone entered a shop it already had. */
+    newShop: boolean;
 }
 
 /** Trades a code for a session; `null` for an unknown, spent, expired or refused code. */
 export type HandoffExchange = (code: string) => Promise<HandoffSession | null>;
 
-/** The banner's payload in the welcome cookie. */
+/** What the first dashboard view says about this sign-in, in the welcome cookie. */
 export interface WelcomeFacts {
     shop: string;
     phone: string | null;
+    /** A shop created moments ago, as opposed to one the person came back to. */
+    isNew: boolean;
 }
 
 /** The confirm page's copy (from the `SignupHandoff` catalog, in Persian). */
@@ -75,16 +79,20 @@ function harden<T extends NextResponse>(response: T): T {
 /** The cookie-ready welcome payload, or `null` when the shop name is unknown. */
 export function encodeWelcome(facts: WelcomeFacts): string | null {
     if (facts.shop.trim().length === 0) return null;
-    return JSON.stringify({ shop: facts.shop.slice(0, 120), phone: facts.phone });
+    return JSON.stringify({ shop: facts.shop.slice(0, 120), phone: facts.phone, is_new: facts.isNew });
 }
 
 /** Parses the welcome cookie; `null` for anything malformed. */
 export function decodeWelcome(raw: string | undefined): WelcomeFacts | null {
     if (!raw) return null;
     try {
-        const parsed = JSON.parse(raw) as Partial<WelcomeFacts>;
+        const parsed = JSON.parse(raw) as { shop?: unknown; phone?: unknown; is_new?: unknown };
         if (typeof parsed.shop !== "string" || parsed.shop.length === 0) return null;
-        return { shop: parsed.shop, phone: typeof parsed.phone === "string" ? parsed.phone : null };
+        return {
+            shop: parsed.shop,
+            phone: typeof parsed.phone === "string" ? parsed.phone : null,
+            isNew: parsed.is_new === true,
+        };
     } catch {
         return null;
     }
@@ -161,7 +169,7 @@ export async function signupHandoffResponse(input: SignupHandoffInput): Promise<
         input.csrfToken,
     );
     writeLastShop(response.cookies, session.shop);
-    const welcome = encodeWelcome({ shop: session.shopName, phone: session.ownerPhoneMasked });
+    const welcome = encodeWelcome({ shop: session.shopName, phone: session.ownerPhoneMasked, isNew: session.newShop });
     if (welcome !== null) writeWelcome(response.cookies, welcome);
     return response;
 }
