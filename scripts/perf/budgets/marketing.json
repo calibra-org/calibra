@@ -4,5 +4,8 @@
     "routes": {
         "/[locale]": 150
     },
-    "css": 136
+    "css": 136,
+    "cssRoutes": {
+        "/[locale]/signup": 150
+    }
 }

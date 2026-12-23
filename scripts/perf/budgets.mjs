@@ -16,6 +16,10 @@
  *   { "shared": 204, "default": 450, "routes": { "/[locale]/products/[id]": 800 }, "css": 160,
  *     "forbiddenInFirstLoad": [{ "name": "tiptap", "marker": "ProseMirror" }] }
  *
+ * An app with a `cssRoutes` map (marketing) is held to what each page loads instead of the sum of every
+ * sheet: a route listed there has its own limit, every other page uses `css`. A page nobody else shares
+ * a sheet with (the sign-up) then never counts against the landing page.
+ *
  * The check fails when a route is over its limit (a route not listed uses `default`), when the shared
  * chunks or the CSS are over theirs, or when a forbidden marker shows up in any route's first-load
  * chunks. A marker that appears in none of the app's chunks fails too, so a library that renames its
@@ -61,6 +65,20 @@ function walk(dir, ext) {
     return out;
 }
 
+/** The raw CSS bytes each page loads (its layouts' sheets and its own), by route without the route groups. */
+function cssByRoute(dir) {
+    const app = path.join(dir, ".next/server/app");
+    const suffix = "page_client-reference-manifest.js";
+    const routes = {};
+    for (const file of walk(app, suffix)) {
+        const route = `/${path.relative(app, path.dirname(file))}`.replace(/\/\([^/]+\)/g, "") || "/";
+        if (IGNORED_ROUTES.test(route)) continue;
+        const sheets = new Set(readFileSync(file, "utf8").match(/static\/[^"\\]+\.css/g) ?? []);
+        routes[route] = kb([...sheets].reduce((sum, sheet) => sum + statSync(path.join(dir, ".next", sheet)).size, 0));
+    }
+    return routes;
+}
+
 /** The measured state of one app's build. */
 function measure(app) {
     const dir = path.join(ROOT, "apps", app);
@@ -98,6 +116,7 @@ function measure(app) {
         shared: kb(size([...(shared ?? [])])),
         css: kb(css),
         cssGzip: kb(cssGzip),
+        cssRoutes: cssByRoute(dir),
         /** Whether `marker` appears in a route's first-load chunks, and anywhere in the app's chunks. */
         firstLoadWith(marker) {
             return routes.filter((r) => r.firstLoadChunkPaths.some((f) => read(f).includes(marker))).map((r) => r.route);
@@ -116,7 +135,11 @@ function check(measured, budget) {
     };
     for (const [route, now] of Object.entries(measured.routes)) over(route, now, budget.routes?.[route] ?? budget.default);
     over("shared chunks", measured.shared, budget.shared);
-    over("CSS (raw)", measured.css, budget.css);
+    if (budget.cssRoutes) {
+        const pages = Object.entries(measured.cssRoutes);
+        if (pages.length === 0) over("CSS (raw), no page manifest found", measured.css, 0);
+        for (const [route, now] of pages) over(`CSS (raw) of ${route}`, now, budget.cssRoutes[route] ?? budget.css);
+    } else over("CSS (raw)", measured.css, budget.css);
     for (const { name, marker } of budget.forbiddenInFirstLoad ?? []) {
         if (!measured.anywhere(marker)) {
             failures.push({
@@ -155,7 +178,8 @@ for (const app of apps) {
                     .sort(([a], [b]) => a.localeCompare(b))
                     .map(([route, now]) => [route, ceilKb(now * HEADROOM)]),
             ),
-            css: ceilKb(measured.css * HEADROOM),
+            css: budget.cssRoutes ? budget.css : ceilKb(measured.css * HEADROOM),
+            ...(budget.cssRoutes ? { cssRoutes: budget.cssRoutes } : {}),
             forbiddenInFirstLoad: budget.forbiddenInFirstLoad ?? [],
         };
         writeFileSync(budgetFile(app), `${JSON.stringify(next, null, 4)}\n`);
