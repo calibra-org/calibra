@@ -202,8 +202,10 @@ export class OrderFactory {
         const current: LineSnapshot[] = [];
         for (const line of lines) {
             const productId = Number(line.productId);
-            if (!productId) continue;
-            const product = await Product.query({ client: trx }).where("id", productId).preload("deals", preloadDeals).first();
+            /** A deleted product leaves its line without an id: nothing can be sold under it any more. */
+            const product = productId
+                ? await Product.query({ client: trx }).where("id", productId).preload("deals", preloadDeals).first()
+                : null;
             if (!product) {
                 throw new Exception("A product on this order is no longer available", {
                     status: 422,

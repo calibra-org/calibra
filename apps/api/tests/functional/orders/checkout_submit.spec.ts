@@ -1,3 +1,4 @@
+import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 
 import { OrderStatus } from "#enums/order_status";
@@ -78,6 +79,21 @@ test.group("POST /api/v1/checkout/submit (happy + sad paths)", (group) => {
 
         const refreshedCart = await client.get("/api/v1/cart").cookie("cart_token", token);
         assert.equal(refreshedCart.body().data.items.length, 0);
+    });
+
+    test("a product deleted after the summary cannot be ordered", async ({ client, assert }) => {
+        const product = await createTaxableProduct({ regularPrice: 1_000_000 });
+        const token = await prepareReadyCart(client, product, 1);
+        await db.from("cart_items").where("product_id", String(product.id)).delete();
+        await db.from("inventory_items").where("product_id", String(product.id)).delete();
+        await db.from("products").where("id", String(product.id)).delete();
+        const submit = await client
+            .post("/api/v1/checkout/submit")
+            .cookie("cart_token", token)
+            .header("Idempotency-Key", "gone-1");
+        submit.assertStatus(422);
+        assert.equal(submit.body().code, "E_PRODUCT_UNAVAILABLE");
+        assert.lengthOf(await Order.query().where("status", OrderStatus.OnHold), 0);
     });
 
     test("missing draft → 422", async ({ client }) => {
