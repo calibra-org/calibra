@@ -6200,7 +6200,7 @@ export interface paths {
         put?: never;
         /**
          * Ask for a phone sign-in code
-         * @description Sends a login code by SMS to the account holding this mobile number. The answer is the same `202` whether or not an account holds it. 3 codes per number per 10 minutes, 10 requests per IP per 10 minutes; a number locked by wrong codes answers 429 `E_OTP_LOCKED`.
+         * @description Sends a login code by SMS to the account holding this mobile number. The answer is the same `202` whether or not an account holds it. 3 codes per number per 10 minutes, 10 requests per IP per 10 minutes; a number locked by wrong codes answers 429 `E_OTP_LOCKED`. Where the platform's SMS driver delivers nothing, every number gets 503 `E_STAFF_SMS_UNAVAILABLE`, decided before any account is looked up.
          */
         post: operations["staffAuthOtpRequest"];
         delete?: never;
@@ -6300,7 +6300,7 @@ export interface paths {
         put?: never;
         /**
          * Exchange a signup handoff code
-         * @description Called server-side by the admin's `/api/signup-handoff` route right after self-serve signup. The single-use `sgh_` code (120 seconds) names its shop; the answer signs the new owner in. Unknown → 404 `E_SIGNUP_HANDOFF_INVALID`, spent or expired → 410 `E_SIGNUP_HANDOFF_EXPIRED`, the membership is no longer owner or admin → 403. A prefetch (`Sec-Purpose: prefetch`) is `204` and spends nothing.
+         * @description Called server-side by the admin's `/api/signup-handoff` route right after self-serve signup, or after a verified phone chose one of its shops there. The single-use `sgh_` code (120 seconds) names its shop; the answer signs the member in. Unknown → 404 `E_SIGNUP_HANDOFF_INVALID`, spent or expired → 410 `E_SIGNUP_HANDOFF_EXPIRED`, the membership is gone → 403. A prefetch (`Sec-Purpose: prefetch`) is `204` and spends nothing.
          */
         post: operations["staffAuthHandoffExchange"];
         delete?: never;
@@ -6426,7 +6426,7 @@ export interface paths {
         put?: never;
         /**
          * Start changing the account email address
-         * @description Step one of two: the current password and the new email address. A 6-digit code goes by email to the new address (15 minutes); the account changes only on confirm. Another account holding it → 422 `E_EMAIL_TAKEN`; the current one → 422 `E_CONTACT_UNCHANGED` once verified; while unverified the same two steps verify it in place. 5 an hour per account.
+         * @description Step one of two: the new email address with the current password, or with a fresh single-use `reauth_token` from `POST /staff/auth/reauth` (someone who signed up by phone never saw a password). A 6-digit code goes by email to the new address (15 minutes); the account changes only on confirm. Another account holding it → 422 `E_EMAIL_TAKEN`; the current one → 422 `E_CONTACT_UNCHANGED` once verified; while unverified the same two steps verify it in place. 5 an hour per account.
          */
         post: operations["staffMeEmailRequest"];
         delete?: never;
@@ -7818,6 +7818,48 @@ export interface paths {
             };
         };
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/setup-guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the setup guide
+         * @description The first steps of a new shop, each read from what the shop really has, with what is left of its sample data and whether its storefront is held closed. Capability `settings.view`.
+         */
+        get: operations["adminSetupGuideShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** @description Headers-only companion to the corresponding `GET` operation. AdonisJS auto-registers a `HEAD` handler for every `GET` route — this stub exists so the route inventory matches the spec without duplicating the full `GET` schema. The response body is empty by definition; the headers match those returned by the `GET` operation. */
+        head: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Same headers as the matching `GET`. Body is empty. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /**
+         * Hide the setup guide or bring it back
+         * @description For the whole shop. The same value again writes nothing. Answers the guide. Capability `settings.manage`.
+         */
+        patch: operations["adminSetupGuideUpdate"];
         trace?: never;
     };
     "/api/v1/admin/samples": {
@@ -15144,17 +15186,19 @@ export interface components {
         };
         /**
          * StaffSession
-         * @description A fresh staff sign-in (password, phone code or signup handoff): the token, the account and its shops. The signup handoff also returns the new `shop` and the masked owner phone.
+         * @description A fresh staff sign-in (password, phone code or signup handoff): the token, the account and its shops. The signup handoff also returns the `shop` it leads to, whether it is `new_shop` and the masked owner phone.
          */
         StaffSession: {
             token: components["schemas"]["StaffBearerToken"];
             account: components["schemas"]["StaffAccount"];
             memberships: components["schemas"]["StaffMembership"][];
-            /** @description Signup handoff only — the shop just created. */
+            /** @description Signup handoff only — the shop just created, or the one the person chose to enter. */
             shop?: {
                 slug: string;
                 name: string;
             };
+            /** @description Signup handoff only — the shop was just created (within the last 30 minutes). */
+            new_shop?: boolean;
             /** @description Signup handoff only — the account's phone, masked. */
             owner_phone_masked?: string | null;
         };
@@ -16084,6 +16128,43 @@ export interface components {
              * @example https://shop.example.ir
              */
             storefront_url: string;
+        };
+        /**
+         * AdminSetupGuide
+         * @description The first steps of a new shop, as the calling member sees them.
+         */
+        AdminSetupGuide: {
+            /** @description Hidden for the whole shop. */
+            dismissed: boolean;
+            /** @description Every step listed here is done. */
+            complete: boolean;
+            /** @description In the order to do them. Steps the member's role may not act on are left out. */
+            steps: {
+                /**
+                 * @description `product`: a product of the shop's own (an edited sample counts). `design`: a published look. `shipping`: a price set on an enabled method, even zero. `payment`: a real online gateway switched on and filled in. `account`: the owner's own email is verified; left out for anyone but an owner, and for a console operator signed in as one.
+                 * @enum {string}
+                 */
+                key: "product" | "design" | "shipping" | "payment" | "account";
+                done: boolean;
+            }[];
+            samples: {
+                /** @enum {string} */
+                state: "none" | "pending" | "ready" | "failed" | "removed";
+                products: number;
+                orders: number;
+            };
+            storefront: {
+                /**
+                 * @description Why the system keeps the storefront closed; null when it does not.
+                 * @enum {string|null}
+                 */
+                paused_reason: "signup_review" | "trial_expired" | null;
+            };
+            /**
+             * Format: date
+             * @description The last day of the trial; null once the shop is not on a trial.
+             */
+            trial_ends_at: string | null;
         };
         /**
          * AdminSamples
@@ -28037,6 +28118,7 @@ export interface operations {
             };
             422: components["responses"]["ValidationError"];
             429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     staffAuthOtpVerify: {
@@ -28437,7 +28519,10 @@ export interface operations {
                 "application/json": {
                     /** Format: email */
                     email: string;
-                    current_password: string;
+                    /** @description Required without `reauth_token`. */
+                    current_password?: string;
+                    /** @description 403 `E_REAUTH_REQUIRED` when expired, spent or from another session. */
+                    reauth_token?: string;
                 };
             };
         };
@@ -30608,6 +30693,68 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    adminSetupGuideShow: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The guide. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSetupGuide"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminSetupGuideUpdate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    dismissed: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The guide. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSetupGuide"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     adminSamplesShow: {

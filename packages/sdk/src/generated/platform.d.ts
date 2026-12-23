@@ -5344,7 +5344,7 @@ export interface components {
         };
         /**
          * PlatformLead
-         * @description A marketing lead from raayti.com's "leave your number" form, one per phone. `phone` is the full normalised number (operators call it back); `phone_masked` is what the list displays. `created_at` is the first submit and never moves; repeats bump `submit_count` and `last_submitted_at`.
+         * @description A number left on raayti.com before it had signup, one per phone. `phone` is the full normalised number (operators call it back); `phone_masked` is what the list displays. `created_at` is the first submit and never moves; repeats bump `submit_count` and `last_submitted_at`.
          */
         PlatformLead: {
             id: number;
@@ -5373,7 +5373,7 @@ export interface components {
         };
         /**
          * PlatformLeadListMeta
-         * @description Pagination meta for the leads list, per-status counts (honouring `q`), and how many non-spam leads arrived in the last 24 hours (the overview KPI; ignores every filter).
+         * @description Pagination meta for the leads list, and per-status counts (honouring `q`).
          */
         PlatformLeadListMeta: components["schemas"]["PaginationMeta"] & {
             status_counts: {
@@ -5383,7 +5383,6 @@ export interface components {
                 converted: number;
                 spam: number;
             };
-            new_last_24h: number;
         };
         /**
          * PlatformSupportShopRef
