@@ -3,6 +3,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ProxyError } from "#/lib/queries/api-client";
+
 import en from "../../../messages/en.json";
 
 import { ContactChange } from "./contact-change";
@@ -15,6 +17,15 @@ const hooks = vi.hoisted(() => ({
 vi.mock("#/lib/queries/profile", () => ({
     useRequestContactChange: () => ({ mutateAsync: hooks.request, isPending: false }),
     useConfirmContactChange: () => ({ mutateAsync: hooks.confirm, isPending: false }),
+}));
+const staff = vi.hoisted(() => ({
+    mutate: vi.fn(async (_method: string, _path: string, _options?: unknown): Promise<unknown> => ({
+        data: { reauth_token: "rt_1" },
+    })),
+}));
+vi.mock("#/lib/queries/api-client", async (original) => ({
+    ...(await original<typeof import("#/lib/queries/api-client")>()),
+    staffMutate: staff.mutate,
 }));
 vi.mock("#/lib/auth-actions", () => ({ refreshSessionIdentityAction: vi.fn() }));
 
@@ -80,7 +91,63 @@ describe("ContactChange", () => {
         )!;
         await act(async () => send.click());
 
-        expect(hooks.request).toHaveBeenCalledWith({ kind: "phone", value: "09121112233", current_password: "Passw0rd1!" });
+        expect(hooks.request).toHaveBeenCalledWith({
+            kind: "phone",
+            value: "09121112233",
+            proof: { current_password: "Passw0rd1!" },
+        });
         expect(container.textContent).toContain(en.Profile.contact.codeSentTo);
+    });
+});
+
+/** An owner who signed up by SMS has no password: a texted code proves an email change (`reauth_token`). */
+describe("an email proved by a texted code", () => {
+    function button(label: string) {
+        return Array.from(container.querySelectorAll("button")).find((element) => element.textContent === label)!;
+    }
+    function renderEmail(smsProof?: "offered" | "preferred") {
+        act(() =>
+            root.render(
+                <NextIntlClientProvider locale="en" messages={en}>
+                    <ContactChange kind="email" smsProof={smsProof} />
+                </NextIntlClientProvider>,
+            ),
+        );
+    }
+
+    beforeEach(() => staff.mutate.mockClear());
+
+    it("trades the code, Persian digits included, for a token and sends that instead of a password", async () => {
+        renderEmail("preferred");
+        expect(container.querySelector("input[type=password]")).toBeNull();
+        await act(async () => button(en.Reauth.sendCode).click());
+        expect(staff.mutate).toHaveBeenLastCalledWith("POST", "auth/reauth/code", { locale: "en" });
+
+        type(container.querySelector<HTMLInputElement>("input[type=email]")!, "Owner@Example.test");
+        type(container.querySelector<HTMLInputElement>("input[autocomplete=one-time-code]")!, "۱۲۳۴۵۶");
+        await act(async () => button(en.Profile.contact.email.sendCode).click());
+        expect(staff.mutate).toHaveBeenLastCalledWith("POST", "auth/reauth", { locale: "en", body: { code: "123456" } });
+        expect(hooks.request).toHaveBeenCalledWith({
+            kind: "email",
+            value: "owner@example.test",
+            proof: { reauth_token: "rt_1" },
+        });
+    });
+
+    it("opens on the password when the account has one, and never offers a code without a verified phone", () => {
+        renderEmail("offered");
+        expect(container.querySelector("input[type=password]")).not.toBeNull();
+        expect(container.textContent).toContain(en.Reauth.useCode);
+        act(() => root.unmount());
+        root = createRoot(container);
+        renderEmail();
+        expect(container.textContent).not.toContain(en.Reauth.useCode);
+    });
+
+    it("says so when no text message can leave", async () => {
+        staff.mutate.mockRejectedValueOnce(new ProxyError("x", 503, { errors: [{ code: "E_REAUTH_CODE_UNAVAILABLE" }] }));
+        renderEmail("preferred");
+        await act(async () => button(en.Reauth.sendCode).click());
+        expect(container.textContent).toContain(en.Reauth.smsUnavailable);
     });
 });

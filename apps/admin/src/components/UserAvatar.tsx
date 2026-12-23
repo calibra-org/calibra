@@ -4,6 +4,7 @@ import type { AdminSchemas } from "@raayti/sdk";
 import type { ReactNode } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "#/components/ui/avatar";
+import { User } from "#/icons";
 import { cn } from "#/lib/utils";
 
 /** The three square WebP renditions the API returns for a profile photo (64 / 128 / 256 px). */
@@ -11,12 +12,14 @@ export type UserAvatarImage = AdminSchemas["schemas"]["AdminAvatar"];
 
 /**
  * Up to two initials for the avatar: the first letters of the name's first two words, or the first
- * letter of the email's local part when the name is empty or is the email itself. `max: 1` keeps
+ * letter of the email's local part when the name is empty or is the email itself. A phone number (an
+ * account opened by SMS, before it has a name) gives "?", never its first digit. `max: 1` keeps
  * only the first letter (the table avatar, which never crams two Persian letters into 24px).
  */
 export function accountInitials(displayName: string, email: string, options: { max?: 1 | 2 } = {}): string {
     const name = displayName.trim();
     const source = name.length > 0 && !name.includes("@") ? name : (email.split("@")[0] ?? "");
+    if (/^[+\d\s]*$/.test(source)) return "?";
     const words = source.split(/[\s._-]+/).filter(Boolean);
     const max = name.includes("@") || name.length === 0 ? 1 : (options.max ?? 2);
     const letters = words.slice(0, max).map((word) => Array.from(word)[0]?.toLocaleUpperCase());
@@ -49,7 +52,7 @@ interface UserAvatarProps {
     px: number;
     /** How many initials the disc shows: 2 (default) or 1 (table rows). */
     letters?: 1 | 2;
-    /** Shown in the disc instead of the initials when there is no name to take them from (a glyph). */
+    /** Shown in the disc when there is no name to take initials from; a person glyph by default. */
     fallback?: ReactNode;
     className?: string;
 }
@@ -77,7 +80,7 @@ export function UserAvatar({ image, displayName, email, px, letters = 2, fallbac
                 />
             )}
             <AvatarFallback className="bg-muted text-[length:1em] font-bold text-muted-foreground">
-                {fallback !== undefined && initials === "?" ? fallback : initials}
+                {initials === "?" ? (fallback ?? <User className="size-[1.15em]" />) : initials}
             </AvatarFallback>
         </Avatar>
     );

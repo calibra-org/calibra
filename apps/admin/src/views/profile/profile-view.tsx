@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
 
@@ -58,7 +58,11 @@ type PasswordValues = z.infer<typeof passwordSchema>;
  * every other session out. Saving the name re-stamps the identity cached in the session cookie, so
  * the top bar updates without a new sign-in.
  */
-export function ProfileView() {
+export function ProfileView({
+    addEmail = false,
+}: {
+    /** `?add=email`: the setup guide's step, with the email form already open. */ addEmail?: boolean;
+}) {
     const t = useTranslations("Profile");
     const profile = useProfile();
     /** Match the server HTML first: the cache may fill before this page hydrates. */
@@ -92,7 +96,7 @@ export function ProfileView() {
                 {data !== undefined && (
                     <RecordCard title={t("contact.title")} description={t("contact.description")}>
                         <div className="flex flex-col divide-y divide-border">
-                            <ContactRow kind="email" profile={data} />
+                            <ContactRow kind="email" profile={data} startOpen={addEmail} />
                             <ContactRow kind="phone" profile={data} />
                         </div>
                     </RecordCard>
@@ -186,14 +190,27 @@ function DetailsForm({ profile }: { profile: AdminProfile }) {
  * One contact (email or phone): the current value, whether it is verified, and the two-step change.
  * An unverified address offers «Verify» first, which runs the same two steps on the current value.
  */
-function ContactRow({ kind, profile }: { kind: ContactKind; profile: AdminProfile }) {
+function ContactRow({ kind, profile, startOpen = false }: { kind: ContactKind; profile: AdminProfile; startOpen?: boolean }) {
     const t = useTranslations("Profile.contact");
-    const [mode, setMode] = useState<"verify" | "change" | null>(null);
     const value = kind === "email" ? profile.email : profile.phone;
     const verified = kind === "email" ? profile.email_verified : profile.phone_verified;
+    const [mode, setMode] = useState<"verify" | "change" | null>(() => {
+        if (!startOpen || verified) return null;
+        return value ? "verify" : "change";
+    });
     const close = () => setMode(null);
+    const rowRef = useRef<HTMLDivElement>(null);
+    /** Opened from the setup guide: bring the form into view, it sits below the fold on a phone. */
+    useEffect(() => {
+        if (startOpen) rowRef.current?.scrollIntoView({ block: "center" });
+    }, [startOpen]);
+    const smsProof = (): "offered" | "preferred" | undefined => {
+        if (kind !== "email" || !profile.phone_verified) return undefined;
+        /** No email yet means the account was opened by SMS: its password was made up and never shown. */
+        return profile.email ? "offered" : "preferred";
+    };
     return (
-        <div className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0">
+        <div ref={rowRef} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <span className="font-medium text-foreground text-ui">{t(`${kind}.label`)}</span>
@@ -224,7 +241,11 @@ function ContactRow({ kind, profile }: { kind: ContactKind; profile: AdminProfil
                     key={mode}
                     kind={kind}
                     current={mode === "verify" ? value : null}
-                    onDone={close}
+                    smsProof={smsProof()}
+                    onDone={() => {
+                        close();
+                        toast.add({ title: t(`${kind}.saved`), timeout: 2500, data: { tone: "success" } });
+                    }}
                     onCancel={close}
                 />
             )}

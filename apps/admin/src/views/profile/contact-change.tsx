@@ -5,6 +5,7 @@ import { normalizeIranianMobile } from "@raayti/shared/phone";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 
+import { EMPTY_PROOF, proofIsEmpty, ReauthField, type ReauthProof, useReauthToken } from "#/components/reauth-field";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -20,6 +21,11 @@ interface ContactChangeProps {
      * in place (the API accepts the current address while it is unverified); it can still be edited.
      */
     current?: string | null;
+    /**
+     * An email may be proved with a code texted to the account's verified phone, for an owner who signed
+     * up by SMS and never had a password. `preferred` opens on it; a phone change always takes the password.
+     */
+    smsProof?: "offered" | "preferred";
     /** Called with the updated account once the new address is confirmed. */
     onDone?: (account: AdminProfile) => void;
     onCancel?: () => void;
@@ -27,12 +33,12 @@ interface ContactChangeProps {
 
 /**
  * The two-step email or phone change (`POST /staff/me/{kind}` then `/confirm`): the new address and
- * the current password, then the code sent to the new address. Used on the account page and as the
+ * the current password (or, for an email, a code texted to the verified phone), then the code sent to the new address. Used on the account page and as the
  * verified-phone step of creating a shop. The new address only replaces the old one once confirmed,
  * and it applies to every shop the person belongs to. With `current` it verifies the address the
  * account already has.
  */
-export function ContactChange({ kind, current, onDone, onCancel }: ContactChangeProps) {
+export function ContactChange({ kind, current, smsProof, onDone, onCancel }: ContactChangeProps) {
     const t = useTranslations("Profile.contact");
     const id = useId();
     const request = useRequestContactChange();
@@ -40,7 +46,11 @@ export function ContactChange({ kind, current, onDone, onCancel }: ContactChange
     const [step, setStep] = useState<"address" | "code">("address");
     const verifying = Boolean(current);
     const [value, setValue] = useState(current ?? "");
-    const [password, setPassword] = useState("");
+    const reauthToken = useReauthToken();
+    const viaSms = kind === "email" && smsProof !== undefined;
+    const [proof, setProof] = useState<ReauthProof>(
+        viaSms && smsProof === "preferred" ? { kind: "code", code: "" } : EMPTY_PROOF,
+    );
     const [code, setCode] = useState("");
     const [error, setError] = useState<string | null>(null);
 
@@ -57,22 +67,38 @@ export function ContactChange({ kind, current, onDone, onCancel }: ContactChange
             setError(t(`${kind}.invalid`));
             return;
         }
-        if (password.length === 0) {
-            setError(t("errors.password"));
+        if (proofIsEmpty(proof)) {
+            setError(t(proof.kind === "password" ? "errors.password" : "errors.smsCode"));
             return;
         }
         try {
-            await request.mutateAsync({ kind, value: address, current_password: password });
+            await request.mutateAsync({
+                kind,
+                value: address,
+                proof:
+                    proof.kind === "password"
+                        ? { current_password: proof.password }
+                        : {
+                              reauth_token: await reauthToken({
+                                  kind: "code",
+                                  code: toEnglishDigits(proof.code).replace(/\D/g, ""),
+                              }),
+                          },
+            });
             setValue(address);
             setStep("code");
         } catch (failure) {
             setError(requestError(failure));
+            /** A texted code is spent by the try, so the next one needs a fresh code. */
+            if (proof.kind === "code" && apiErrorCode(failure) !== "E_REAUTH_CODE_INVALID") setProof({ kind: "code", code: "" });
         }
     };
 
     const requestError = (failure: unknown): string => {
         const field = apiErrorField(failure);
         if (field === "current_password" || apiErrorCode(failure) === "E_REAUTH_FAILED") return t("errors.wrongPassword");
+        if (apiErrorCode(failure) === "E_REAUTH_CODE_INVALID") return t("errors.code");
+        if (apiErrorCode(failure) === "E_CONTACT_UNCHANGED") return t(`${kind}.unchanged`);
         if (field === kind) return t(`${kind}.taken`);
         if (apiErrorCode(failure) === "E_TOO_MANY_REQUESTS") return t("errors.tooMany");
         return t("errors.send");
@@ -154,21 +180,12 @@ export function ContactChange({ kind, current, onDone, onCancel }: ContactChange
                     </p>
                 )}
             </div>
-            <div className="grid gap-2">
-                <Label htmlFor={`${id}-password`}>{t("password")}</Label>
-                <Input
-                    id={`${id}-password`}
-                    type="password"
-                    dir="ltr"
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                />
-            </div>
+            {viaSms && proof.kind === "code" && <p className="text-muted-foreground text-meta">{t("email.smsProof")}</p>}
+            <ReauthField id={`${id}-proof`} value={proof} onChange={setProof} hasPhone={viaSms} />
             {error !== null && <p className="text-danger text-meta">{error}</p>}
             <div className="flex flex-wrap gap-2">
                 <Button onClick={sendCode} isLoading={request.isPending} disabled={request.isPending}>
-                    {t("sendCode")}
+                    {t(kind === "email" ? "email.sendCode" : "sendCode")}
                 </Button>
                 {onCancel && (
                     <Button variant="ghost" onClick={onCancel}>

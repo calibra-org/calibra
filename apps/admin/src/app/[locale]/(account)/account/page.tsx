@@ -6,16 +6,19 @@ import { ProfileView } from "#/views/profile/profile-view";
 
 interface PageProps {
     params: Promise<{ locale: string }>;
+    /** `?add=email` opens the email form (the setup guide's last step). */
+    searchParams: Promise<{ add?: string | string[] }>;
 }
 
 export const generateMetadata = tabMetadata("account");
 
-export default async function ProfilePage({ params }: PageProps) {
+export default async function ProfilePage({ params, searchParams }: PageProps) {
     const { locale } = await params;
     setRequestLocale(locale);
+    const addEmail = (await searchParams).add === "email";
     return (
-        <ClientMessages namespaces={["Profile", "Settings", "RecordPage"]}>
-            <ProfileView />
+        <ClientMessages namespaces={["Profile", "Reauth", "Settings", "RecordPage"]}>
+            <ProfileView addEmail={addEmail} />
         </ClientMessages>
     );
 }

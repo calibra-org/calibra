@@ -129,15 +129,15 @@ export type ContactKind = "email" | "phone";
 export interface ContactRequestInput {
     kind: ContactKind;
     value: string;
-    current_password: string;
+    /** What proves it is the account holder: the password, or for an email a re-auth token from an SMS code. */
+    proof: { current_password: string } | { reauth_token: string };
 }
 
 /** Step 1 of an email or phone change: `POST /staff/me/{email|phone}` texts or mails a code to the new address. */
 export function useRequestContactChange() {
     const locale = useLocale() as Locale;
     return useMutation<{ data: { expires_in: number; destination?: string } }, Error, ContactRequestInput>({
-        mutationFn: ({ kind, value, current_password }) =>
-            staffMutate("POST", `me/${kind}`, { locale, body: { [kind]: value, current_password } }),
+        mutationFn: ({ kind, value, proof }) => staffMutate("POST", `me/${kind}`, { locale, body: { [kind]: value, ...proof } }),
     });
 }
 

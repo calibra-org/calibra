@@ -62,6 +62,19 @@ export function ReauthField({ id, value, onChange, hasPhone }: ReauthFieldProps)
     const [sendError, setSendError] = useState<string | null>(null);
     const phone = hasPhone ?? shop?.account.phone_verified === true;
 
+    const refusal = (error: unknown): string => {
+        switch (apiErrorCode(error)) {
+            case "E_REAUTH_PHONE_REQUIRED":
+                return t("noPhone");
+            case "E_REAUTH_CODE_UNAVAILABLE":
+                return t("smsUnavailable");
+            case "E_TOO_MANY_REQUESTS":
+                return t("tooMany");
+            default:
+                return t("sendFailed");
+        }
+    };
+
     const requestCode = async () => {
         setSendError(null);
         setSending(true);
@@ -69,7 +82,7 @@ export function ReauthField({ id, value, onChange, hasPhone }: ReauthFieldProps)
             await staffMutate("POST", "auth/reauth/code", { locale });
             setSent(true);
         } catch (error) {
-            setSendError(apiErrorCode(error) === "E_REAUTH_PHONE_REQUIRED" ? t("noPhone") : t("sendFailed"));
+            setSendError(refusal(error));
         } finally {
             setSending(false);
         }

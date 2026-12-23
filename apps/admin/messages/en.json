@@ -7744,7 +7744,11 @@
                 "verifyHint": "We'll send a code to this email. Edit it to use a different address.",
                 "new": "New email",
                 "invalid": "Enter a valid email.",
-                "taken": "Another account uses this email."
+                "taken": "Another account uses this email.",
+                "saved": "Email added to your account",
+                "unchanged": "This is already your account's email.",
+                "smsProof": "To make sure it is you, we first text a code to your mobile.",
+                "sendCode": "Send code to email"
             },
             "phone": {
                 "label": "Mobile",
@@ -7756,7 +7760,9 @@
                 "new": "New mobile number",
                 "invalid": "Enter a valid mobile number.",
                 "taken": "Another account uses this number.",
-                "placeholder": "0912…"
+                "placeholder": "0912…",
+                "saved": "Mobile number saved",
+                "unchanged": "This is already your account's number."
             },
             "password": "Current password",
             "sendCode": "Send code",
@@ -7771,7 +7777,8 @@
                 "tooMany": "Too many requests. Try again shortly.",
                 "send": "Couldn't send the code. Try again.",
                 "code": "The code is wrong or has expired.",
-                "confirm": "Couldn't confirm. Try again."
+                "confirm": "Couldn't confirm. Try again.",
+                "smsCode": "Enter the code texted to your mobile."
             }
         }
     },
@@ -10524,7 +10531,9 @@
         "resendCode": "Send again",
         "codeSent": "A code was sent to your verified mobile.",
         "noPhone": "This account has no verified mobile. Use your password.",
-        "sendFailed": "Couldn't send the code. Try again."
+        "sendFailed": "Couldn't send the code. Try again.",
+        "smsUnavailable": "We can't send text messages right now. Try again in a few minutes.",
+        "tooMany": "We just sent a code. Try again in a moment."
     },
     "ai": {
         "common": {
