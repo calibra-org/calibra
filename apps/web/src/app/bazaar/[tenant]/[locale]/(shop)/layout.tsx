@@ -6,6 +6,7 @@ import { BottomNav } from "#/templates/bazaar/shell/bottom-nav";
 import { DeliverToHole } from "#/templates/bazaar/shell/deliver-to-hole";
 import { Header } from "#/templates/bazaar/shell/header";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
+import { WarmProductRoute } from "#/templates/bazaar/ui/link";
 
 /**
  * The storefront chrome for every browsing page: the header (mobile search/back bar or the desktop
@@ -37,6 +38,7 @@ export default async function ShopLayout({ children, params }: { children: React
             </main>
             <SiteFooter shell={shell} locale={locale} />
             <BottomNav />
+            <WarmProductRoute />
         </ClientMessages>
     );
 }

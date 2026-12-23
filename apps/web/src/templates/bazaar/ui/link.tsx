@@ -1,5 +1,6 @@
 "use client";
 
+import { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
     type ComponentProps,
@@ -135,6 +136,7 @@ export function ShopLink({
     onPointerLeave,
     onTouchStart,
     onFocus,
+    children,
     ...rest
 }: ShopLinkProps): ReactElement {
     const router = useRouter();
@@ -254,6 +256,60 @@ export function ShopLink({
                 /** Keyboard focus only: a click or tap focuses the link a moment before it navigates anyway. */
                 if (active && event.currentTarget.matches(":focus-visible")) request("intent");
             }}
-        />
+        >
+            {children}
+            <PendingMark />
+        </Link>
     );
+}
+
+/**
+ * Marks `<html data-navigating>` while the tapped link's page is on its way: the current page stays
+ * in place until the next one is ready, so a thin line at the top of the screen (`styles.css`) says
+ * the tap was heard. The line waits a moment before it shows, so a fast navigation never flashes it.
+ * Renders nothing: an extra element would become the link's last child.
+ */
+function PendingMark(): null {
+    const { pending } = useLinkStatus();
+    useEffect(() => {
+        if (!pending) return;
+        const root = document.documentElement;
+        root.toggleAttribute("data-navigating", true);
+        return () => {
+            root.toggleAttribute("data-navigating", false);
+        };
+    }, [pending]);
+    return null;
+}
+
+/** Whether this visit has already loaded the product page's code. */
+let productWarm = false;
+
+/**
+ * Fetches one product of the page once the browser is idle, once per visit. The first product a
+ * shopper taps would otherwise wait for its data and then again for the product page's code, which
+ * comes with any product. Save-Data, slow lines and low-memory phones skip it.
+ */
+export function WarmProductRoute(): null {
+    const router = useRouter();
+    const pathname = usePathname();
+    useEffect(() => {
+        if (productWarm || readMode() !== "normal") return;
+        return afterLoadIdle(() => {
+            const link = [...document.querySelectorAll<HTMLAnchorElement>('main a[href*="/product/"]')].find(isShown);
+            if (!link || productWarm) return;
+            productWarm = true;
+            const key = freshnessKey(link.href);
+            gate.request(
+                key,
+                () => {
+                    markFresh(key, STALE_STATIC_MS);
+                    router.prefetch(key, FULL_PREFETCH);
+                },
+                /** Not the idle lane: behind the nav's links it would start after the first tap. */
+                "intent",
+            );
+        });
+    }, [pathname, router]);
+    return null;
 }

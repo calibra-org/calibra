@@ -515,6 +515,46 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
         var(--scroll-shadow-ground);
 }
 
+/**
+ * The next page is on its way (`PendingMark` in `ui/link.tsx`): a thin line along the top edge, over
+ * everything and out of the flow. It appears after 150 ms and never quite fills up on its own.
+ */
+html[data-navigating]::after {
+    content: "";
+    position: fixed;
+    inset-inline: 0;
+    top: env(safe-area-inset-top);
+    z-index: 60;
+    height: 3px;
+    pointer-events: none;
+    background: var(--color-accent);
+    transform-origin: right;
+    animation:
+        nav-line-in 120ms 150ms both,
+        nav-line 8s 150ms cubic-bezier(0.05, 0.75, 0.2, 1) both;
+}
+html[dir="ltr"][data-navigating]::after {
+    transform-origin: left;
+}
+@keyframes nav-line-in {
+    from {
+        opacity: 0;
+    }
+}
+@keyframes nav-line {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(0.94);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-navigating]::after {
+        animation: nav-line-in 1ms 150ms both;
+    }
+}
+
 /*
  * The post's reading progress: a hairline under the sticky header that fills with the page's scroll
  * position, driven by a scroll timeline (no script). Browsers without scroll timelines never show

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { parseScrollMemory, rememberScroll, restoreStep, SCROLL_MEMORY_LIMIT, scrollKey } from "./scroll-memory";
 import { keyboardInset } from "./touch";
@@ -73,8 +74,24 @@ function useKeyboardInset(): void {
  * and grown tall enough (an infinite list re-renders every loaded page from the query cache). Any
  * touch, wheel or key press cancels a pending restore. A reload restores from sessionStorage.
  * bfcache restores need nothing: the whole page comes back as it was.
+ *
+ * A page opened from a link starts at the top. The router does that too, but it can miss it when the
+ * browser is busy, so the first commit of the new path makes sure before it paints (a link that asks
+ * to keep the offset carries `data-keep-scroll`).
  */
 function useScrollRestoration(): void {
+    const pathname = usePathname();
+    /** A link of this shop was followed and its page is not on screen yet. */
+    const opening = useRef(false);
+    const shownPath = useRef(pathname);
+    useLayoutEffect(() => {
+        if (shownPath.current === pathname) return;
+        shownPath.current = pathname;
+        const opened = opening.current;
+        opening.current = false;
+        if (opened && location.hash === "" && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" });
+    }, [pathname]);
+
     useEffect(() => {
         const history = window.history;
         const previous = history.scrollRestoration;
@@ -132,9 +149,13 @@ function useScrollRestoration(): void {
             const link = (event.target as Element | null)?.closest?.("a[href]");
             if (!link || event.defaultPrevented) return;
             if (link instanceof HTMLAnchorElement && isInPageAnchor(link, location)) return;
+            /** A restore still waiting for the page being left would scroll the page being opened. */
+            cancelRestore?.();
             const key = scrollKey(location);
             save(key, window.scrollY);
             frozenKey = key;
+            opening.current =
+                link instanceof HTMLAnchorElement && !link.hasAttribute("data-keep-scroll") && plainClick(event, link);
         };
 
         /**
@@ -163,6 +184,7 @@ function useScrollRestoration(): void {
             cancelRestore?.();
             restoring = true;
             const main = document.getElementById("main") ?? document.body;
+            const restoredKey = scrollKey(location);
             let rendered = !waitForRender;
             const observer = new MutationObserver(() => {
                 rendered = true;
@@ -186,7 +208,7 @@ function useScrollRestoration(): void {
                 cancelRestore = null;
             };
             const tick = () => {
-                if (performance.now() - started > RESTORE_WINDOW_MS) {
+                if (performance.now() - started > RESTORE_WINDOW_MS || scrollKey(location) !== restoredKey) {
                     stop();
                     return;
                 }
@@ -211,6 +233,7 @@ function useScrollRestoration(): void {
 
         const onPopState = () => {
             frozenKey = null;
+            opening.current = false;
             /** A page never scrolled has no entry: it was at the top. */
             restore(memory.get(scrollKey(location)) ?? 0, true);
         };

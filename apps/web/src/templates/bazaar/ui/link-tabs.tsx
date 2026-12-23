@@ -55,6 +55,7 @@ export function LinkTabs({
                             <ShopLink
                                 href={tab.href}
                                 scroll={false}
+                                data-keep-scroll=""
                                 aria-current={isActive ? "page" : undefined}
                                 className={cn(
                                     "pressable relative flex h-12 items-center gap-2 rounded-t-control font-bold",
