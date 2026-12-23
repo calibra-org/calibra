@@ -13,6 +13,19 @@ import { encodedHref, routes } from "#/lib/routes";
 
 import { QuickPicks } from "../blog/body/blocks";
 import { BazaarPostBody } from "../blog/body/post-body";
+import {
+    ASIDE_BOX,
+    ASIDE_TITLE,
+    POST_BODY,
+    POST_COLUMNS,
+    POST_COLUMNS_ASIDE,
+    POST_COVER,
+    POST_CRUMBS,
+    POST_END,
+    POST_PAGE,
+    POST_SHEET,
+    POST_WIDTH,
+} from "../blog/frame";
 import { type CommentsCopy, PostComments } from "../blog/post-comments";
 import { PostCover } from "../blog/post-cover";
 import { PostHeader } from "../blog/post-header";
@@ -37,8 +50,8 @@ const ASIDE_TOC_WITH_PRODUCTS = 8;
 /** A bordered box in the post's side column (from `lg`): a small bold title over its content. */
 function AsideBox({ title, id, children }: { title: string; id: string; children: ReactNode }) {
     return (
-        <section aria-labelledby={id} className="rounded-card border border-divider bg-surface p-2 pt-4">
-            <p id={id} className="mb-1 px-2 text-meta font-bold text-foreground">
+        <section aria-labelledby={id} className={ASIDE_BOX}>
+            <p id={id} className={ASIDE_TITLE}>
                 {title}
             </p>
             {children}
@@ -116,12 +129,12 @@ export function PostView({
     const asideProducts = asideToc.length <= ASIDE_TOC_WITH_PRODUCTS ? mentioned : [];
     const aside = withToc || asideProducts.length >= POST_PRODUCTS_MIN;
     return (
-        <Container className="pt-4 pb-4 lg:pt-6">
+        <Container className={POST_PAGE}>
             {jsonLd.map((data, index) => (
                 <JsonLd key={index} data={data} />
             ))}
             <ReadingProgress phoneOnly={withToc} />
-            <div className="mx-auto w-full max-w-[72rem]">
+            <div className={POST_WIDTH}>
                 {preview ? (
                     <Notice tone="warning" title={t("preview.title")} className="mb-4">
                         {t("preview.notice")}
@@ -129,7 +142,7 @@ export function PostView({
                 ) : null}
                 <Breadcrumbs
                     size="meta"
-                    className="mb-4 lg:mb-5"
+                    className={POST_CRUMBS}
                     currentClassName="inline-block max-w-[11rem] truncate align-bottom sm:max-w-[30rem] lg:max-w-[46rem]"
                     items={[
                         { label: t("heading"), href: routes.blog.generate() },
@@ -144,17 +157,9 @@ export function PostView({
                         { label: post.title },
                     ]}
                 />
-                <div
-                    className={cn(
-                        "grid grid-cols-1 gap-6",
-                        aside && "lg:grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_18.5rem]",
-                    )}
-                >
+                <div className={cn(POST_COLUMNS, aside && POST_COLUMNS_ASIDE)}>
                     <article
-                        className={cn(
-                            "group/post min-w-0 sm:rounded-card sm:border sm:border-divider sm:bg-surface sm:p-6 lg:p-8 xl:px-10",
-                            shown === "fa" && "[font-synthesis-style:none]",
-                        )}
+                        className={cn("group/post", POST_SHEET, shown === "fa" && "[font-synthesis-style:none]")}
                         lang={fallback ? "fa" : undefined}
                         dir={fallback ? "rtl" : undefined}
                     >
@@ -165,11 +170,11 @@ export function PostView({
                             withComments={!preview}
                         />
                         {post.cover ? (
-                            <div className="mt-6">
+                            <div className={POST_COVER}>
                                 <PostCover cover={post.cover} />
                             </div>
                         ) : null}
-                        <div className="mt-6 lg:mt-8">
+                        <div className={POST_BODY}>
                             {withToc && !hasMarker ? <PostTocDisclosure entries={toc} className="mb-6 lg:hidden" /> : null}
                             <BazaarPostBody
                                 doc={doc}
@@ -228,7 +233,7 @@ export function PostView({
                         </aside>
                     ) : null}
                 </div>
-                <div className="mt-8 flex flex-col gap-10 lg:mt-10">
+                <div className={POST_END}>
                     <PostNav prev={post.prev} next={post.next} />
                     <RelatedPosts posts={related} />
                 </div>

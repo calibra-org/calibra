@@ -6,7 +6,9 @@ import { parsePage } from "#/lib/account-orders";
 import { getWishlistItems, getWishlists } from "#/lib/data";
 import { ShopperHole } from "#/lib/live-hole";
 import { routes } from "#/lib/routes";
-import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
+import { ListSkeleton } from "#/templates/bazaar/account/skeleton";
+import { rowsHint } from "#/templates/bazaar/cart/count-hint";
+import { RememberCount } from "#/templates/bazaar/cart/count-hint-mark";
 import { AccountListView } from "#/templates/bazaar/views/account-lists";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; id: string }> }): Promise<Metadata> {
@@ -31,7 +33,12 @@ async function ListPageContent({
     const [lists, items] = await Promise.all([getWishlists(), getWishlistItems(listId, page)]);
     const list = lists.find((row) => row.id === listId);
     if (!list || !items) notFound();
-    return <AccountListView list={list} lists={lists} items={items} page={page} />;
+    return (
+        <>
+            <RememberCount hint={rowsHint("list")} count={items.data.length} />
+            <AccountListView list={list} lists={lists} items={items} page={page} />
+        </>
+    );
 }
 
 /** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
@@ -40,10 +47,7 @@ export default function ListPage(props: {
     searchParams: Promise<{ page?: string }>;
 }) {
     return (
-        <ShopperHole
-            returnTo={props.params.then(({ id }) => routes.account.list.generate({ id }))}
-            fallback={<AccountSkeleton />}
-        >
+        <ShopperHole returnTo={props.params.then(({ id }) => routes.account.list.generate({ id }))} fallback={<ListSkeleton />}>
             {() => <ListPageContent {...props} />}
         </ShopperHole>
     );

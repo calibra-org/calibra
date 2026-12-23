@@ -11,6 +11,7 @@ import { Countdown } from "../ui/countdown";
 import { ChevronForward, SectionHeader } from "../ui/layout";
 import { Rail } from "../ui/rail";
 
+import { DEALS_BAND, DEALS_ROW, DEALS_START, DEALS_TITLE, RAIL_ITEM, RAIL_SECTION, RAIL_SECTION_BOXED } from "./card-frame";
 import { ProductCard } from "./product-card";
 
 /** Attributes for the element that renders a rail's title (the Composer's in-place text marker). */
@@ -67,14 +68,7 @@ export function ProductRail({
     if (products.length === 0) return null;
     const label = ariaLabel ?? (typeof title === "string" ? title : undefined);
     return (
-        <section
-            aria-label={label}
-            className={cn(
-                "flex flex-col gap-3",
-                variant === "boxed" && "lg:rounded-banner lg:border lg:border-divider lg:p-4",
-                className,
-            )}
-        >
+        <section aria-label={label} className={cn(RAIL_SECTION, variant === "boxed" && RAIL_SECTION_BOXED, className)}>
             <SectionHeader
                 title={titleAttrs ? <span {...titleAttrs}>{title}</span> : title}
                 subtitle={subtitle && subtitleAttrs ? <span {...subtitleAttrs}>{subtitle}</span> : subtitle}
@@ -82,7 +76,7 @@ export function ProductRail({
                 href={href}
             />
             {note}
-            <Rail label={label ?? ""} itemClassName="w-38 lg:w-42">
+            <Rail label={label ?? ""} itemClassName={RAIL_ITEM}>
                 {products.map((product, index) => (
                     <ProductCard
                         key={product.id}
@@ -139,17 +133,11 @@ export function DealsRail({
     const deals = onlyLiveDeals(products);
     if (deals.length === 0) return null;
     return (
-        <section
-            aria-label={title}
-            className={cn(
-                "-mx-4 bg-linear-to-l from-deal to-deal-strong px-2 py-3 lg:mx-0 lg:rounded-banner lg:px-3 lg:py-4 rtl:bg-linear-to-r",
-                className,
-            )}
-        >
-            <div className="flex items-stretch gap-2">
-                <div className="flex w-28 shrink-0 flex-col items-center justify-center gap-2 px-1 text-center text-deal-foreground lg:w-36">
+        <section aria-label={title} className={cn(DEALS_BAND, className)}>
+            <div className={DEALS_ROW}>
+                <div className={DEALS_START}>
                     <BadgePercent aria-hidden="true" className="size-9 fill-deal-foreground/20" strokeWidth={1.6} />
-                    <h2 className="text-title-sm leading-6 font-black" {...titleAttrs}>
+                    <h2 className={DEALS_TITLE} {...titleAttrs}>
                         {title}
                     </h2>
                     {note}
@@ -161,7 +149,7 @@ export function DealsRail({
                     ) : null}
                 </div>
                 <div className="min-w-0 flex-1">
-                    <Rail label={title} itemClassName="w-38 lg:w-42" className="gap-1">
+                    <Rail label={title} itemClassName={RAIL_ITEM} className="gap-1">
                         {deals.map((product) => (
                             <ProductCard
                                 key={product.id}

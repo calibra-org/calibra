@@ -11,20 +11,34 @@ import type { PriceBucket } from "../lib/filter-model";
 import { chunk } from "../lib/rail";
 import { ProductCard } from "../product/product-card";
 import { CategoryIcon } from "../ui/category-icon";
+import { ChipLink } from "../ui/chip";
 import { SectionHeader } from "../ui/layout";
 import { Rail } from "../ui/rail";
 import { FOCUS_RING } from "../ui/styles";
 
+import { CHIP_LINE, RANKED_COLUMN, RANKED_ITEM, RANKED_ROWS, RANKED_SECTION, TILES_ROW } from "./frame";
+
 /**
  * Sub-category tiles: a round image (else the category's `CategoryIcon`) over a
- * two-line label. One scrolling row on phones, a wrapping grid from `lg`.
+ * two-line label. One scrolling row on phones, a wrapping grid from `lg`. `picturesPending` leaves the
+ * round frame of a tile without its own image empty: the page is still picking a photo for it.
  */
-export function SubcategoryTiles({ title, nodes, className }: { title: string; nodes: CategoryNode[]; className?: string }) {
+export function SubcategoryTiles({
+    title,
+    nodes,
+    picturesPending = false,
+    className,
+}: {
+    title: string;
+    nodes: CategoryNode[];
+    picturesPending?: boolean;
+    className?: string;
+}) {
     if (nodes.length === 0) return null;
     return (
         <section aria-label={title} className={cn("flex flex-col gap-3", className)}>
             <SectionHeader title={title} />
-            <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 scrollbar-none lg:mx-0 lg:grid lg:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] lg:gap-4 lg:overflow-visible lg:px-0">
+            <ul className={TILES_ROW}>
                 {nodes.map((node) => (
                     <li key={node.id} className="w-21 shrink-0 lg:w-auto">
                         <ShopLink
@@ -40,7 +54,7 @@ export function SubcategoryTiles({ title, nodes, className }: { title: string; n
                                         sizes="96px"
                                         className="object-contain p-2 mix-blend-multiply"
                                     />
-                                ) : (
+                                ) : picturesPending ? null : (
                                     <CategoryIcon node={node} strokeWidth={1.5} className="size-7 lg:size-9" />
                                 )}
                             </span>
@@ -52,6 +66,21 @@ export function SubcategoryTiles({ title, nodes, className }: { title: string; n
                 ))}
             </ul>
         </section>
+    );
+}
+
+/** The direct sub-categories as chips, above a category's listing. */
+export function SubcategoryChips({ nodes }: { nodes: CategoryNode[] }) {
+    const t = useTranslations("bazaar.catalog");
+    if (nodes.length === 0) return null;
+    return (
+        <nav aria-label={t("subcategories")} data-drag-scroll="" className={CHIP_LINE}>
+            {nodes.map((node) => (
+                <ChipLink key={node.id} href={node.href}>
+                    {node.name}
+                </ChipLink>
+            ))}
+        </nav>
     );
 }
 
@@ -110,20 +139,16 @@ export function RankedList({
 }) {
     const t = useTranslations("bazaar.common");
     if (products.length === 0) return null;
-    const columns = chunk(products, 3);
+    const columns = chunk(products, RANKED_ROWS);
     return (
-        <section aria-label={title} className="flex flex-col gap-3 lg:rounded-banner lg:border lg:border-divider lg:p-4">
+        <section aria-label={title} className={RANKED_SECTION}>
             <SectionHeader title={title} href={href} icon={icon} linkLabel={t("seeAll")} />
-            <Rail label={title} itemClassName="w-[82%] sm:w-80 lg:w-[calc((100%-1.5rem)/4)]">
+            <Rail label={title} itemClassName={RANKED_ITEM}>
                 {columns.map((column, c) => (
-                    <ol
-                        key={c}
-                        start={c * 3 + 1}
-                        className="flex flex-col divide-y divide-divider lg:border-e lg:border-divider lg:pe-3"
-                    >
+                    <ol key={c} start={c * RANKED_ROWS + 1} className={RANKED_COLUMN}>
                         {column.map((product, r) => (
                             <li key={product.id}>
-                                <ProductCard product={product} variant="ranked" rank={c * 3 + r + 1} />
+                                <ProductCard product={product} variant="ranked" rank={c * RANKED_ROWS + r + 1} />
                             </li>
                         ))}
                     </ol>

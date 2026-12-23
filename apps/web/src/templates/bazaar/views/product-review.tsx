@@ -1,7 +1,10 @@
 import { MessageSquareOff } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 
+import type { ProductDetail } from "#/lib/data";
+import { productImageSrc } from "#/lib/product-image";
+import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
@@ -26,9 +29,37 @@ export interface ProductReviewData {
  * The full-page review form (`/product/[slug]/review`) — what "write a review" opens on phones
  * (desktop uses a dialog on the product page): the product being reviewed, then the form. The
  * bottom nav steps aside so the keyboard and the submit button have the screen. The page is cached;
- * the shopper's name and email for the form stream in through the viewer hole.
+ * the shopper's name and email for the form stream in through the viewer hole. It needs only the
+ * product, which the route reads first, so it has no loading state.
  */
 export function ProductReviewView({ data }: { data: ProductReviewData }) {
+    return (
+        <ReviewPageFrame
+            data={data}
+            form={
+                <>
+                    <ViewerReviewForm productId={data.productId} doneHref={data.href} />
+                    <Suspense fallback={null}>
+                        <PdpViewerHole productId={data.productId} votes={false} />
+                    </Suspense>
+                </>
+            }
+        />
+    );
+}
+
+/** What the page needs of the product. */
+export function productReviewData(product: ProductDetail): ProductReviewData {
+    return {
+        productId: product.id,
+        name: product.name ?? "",
+        href: routes.product.generate({ slug: product.slug ?? String(product.id) }),
+        image: product.images?.[0]?.url ?? productImageSrc(product),
+        allowed: product.reviews_allowed,
+    };
+}
+
+function ReviewPageFrame({ data, form }: { data: ProductReviewData; form: ReactNode }) {
     const t = useTranslations("reviews");
     const tp = useTranslations("bazaar.pdp");
     return (
@@ -47,12 +78,7 @@ export function ProductReviewView({ data }: { data: ProductReviewData }) {
                 </span>
             </ShopLink>
             {data.allowed ? (
-                <>
-                    <ViewerReviewForm productId={data.productId} doneHref={data.href} />
-                    <Suspense fallback={null}>
-                        <PdpViewerHole productId={data.productId} votes={false} />
-                    </Suspense>
-                </>
+                form
             ) : (
                 <EmptyState
                     compact

@@ -8,11 +8,7 @@ import { cn } from "#/templates/bazaar/lib/cn";
 
 import { badgeClasses } from "../ui/styles";
 
-const SIZE = {
-    sm: { price: "text-price-sm", old: "text-caption" },
-    md: { price: "text-price", old: "text-caption" },
-    lg: { price: "text-price-lg", old: "text-body-sm" },
-} as const;
+import { PRICE_CURRENT, PRICE_SIZE, PRICE_STACK, PRICE_WAS_ROW } from "./card-frame";
 
 /**
  * The discount pill (`٪۲۳`): the one "on sale" indicator, never paired with a second "sale" badge.
@@ -57,7 +53,7 @@ export function PriceBlock({
     align?: "start" | "end";
     /**
      * Keep the struck-price row's height even when there is no sale (stacked layout), so prices in
-     * a row of cards sit on one line whether or not their neighbours are discounted.
+     * a row of cards sit on one line whether or not their neighbours are discounted or sold out.
      */
     reserveWas?: boolean;
     /**
@@ -69,10 +65,19 @@ export function PriceBlock({
 }) {
     const t = useTranslations("bazaar.common");
     const { number, config } = useMoney();
-    const sizes = readable ? { price: SIZE[size].price, old: "text-meta" } : SIZE[size];
+    const sizes = readable ? { price: PRICE_SIZE[size].price, old: "text-meta" } : PRICE_SIZE[size];
 
     if (soldOut || effective === null || effective === undefined) {
-        return <p className={cn("font-bold text-muted-foreground", sizes.price, className)}>{t("soldOut")}</p>;
+        const label = (outer?: string) => (
+            <p className={cn("font-bold text-muted-foreground", sizes.price, outer)}>{t("soldOut")}</p>
+        );
+        if (!reserveWas || layout === "inline") return label(className);
+        return (
+            <div className={cn(PRICE_STACK, align === "end" ? "items-end" : "items-start", className)}>
+                {label()}
+                <span aria-hidden="true" className={PRICE_WAS_ROW} />
+            </div>
+        );
     }
 
     const percent = onSale ? discountPercent(regular, effective) : null;
@@ -81,7 +86,7 @@ export function PriceBlock({
         <span className={cn("font-medium text-muted-foreground", readable ? "text-meta" : "text-caption")}>{config.symbol}</span>
     );
     const current = (
-        <span className={cn("inline-flex items-baseline gap-1 font-bold text-foreground price-nums", sizes.price)}>
+        <span className={cn(PRICE_CURRENT, sizes.price)}>
             {symbolFirst ? symbol : null}
             <span>{number(effective)}</span>
             {symbolFirst ? null : symbol}
@@ -107,10 +112,10 @@ export function PriceBlock({
         );
     }
     return (
-        <div className={cn("flex flex-col gap-0.5", align === "end" ? "items-end" : "items-start", className)}>
+        <div className={cn(PRICE_STACK, align === "end" ? "items-end" : "items-start", className)}>
             {current}
-            {was ? <span className="flex min-h-5 items-center">{was}</span> : null}
-            {!was && reserveWas ? <span aria-hidden="true" className="min-h-5" /> : null}
+            {was ? <span className={cn("flex items-center", PRICE_WAS_ROW)}>{was}</span> : null}
+            {!was && reserveWas ? <span aria-hidden="true" className={PRICE_WAS_ROW} /> : null}
         </div>
     );
 }

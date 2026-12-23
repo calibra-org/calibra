@@ -10,10 +10,10 @@ import { cn } from "#/templates/bazaar/lib/cn";
 
 /**
  * `hh : mm : ss` boxes (plus a day count when more than a day is left) in the locale's digits,
- * ticking on the page's single shared clock. It runs on the browser's clock only: the server (and a
- * cached page) renders a same-width placeholder, so no stale remaining time is ever baked into the
- * HTML and nothing shifts when the digits arrive. Renders nothing once expired and calls
- * `onExpire` once.
+ * ticking on the page's single shared clock. It runs on the browser's clock only: in the server's
+ * HTML (a cached page) it holds its line unseen, so no stale remaining time is ever baked in. Whether
+ * there is a day count is not known there either, and drawn boxes would slide aside for it. Renders
+ * nothing once expired and calls `onExpire` once.
  *
  * The ticking digits are `aria-hidden`; screen readers get one static label ("ends in 2 hours 5
  * minutes") that does not chatter every second.
@@ -59,7 +59,7 @@ export function Countdown({
 
     return (
         <span
-            className={cn("inline-flex items-center gap-1", className)}
+            className={cn("inline-flex items-center gap-1", state.state === "pending" && "invisible", className)}
             dir="ltr"
             role="timer"
             aria-live="off"

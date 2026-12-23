@@ -11,7 +11,7 @@ export function generateStaticParams(): { slug: string }[] {
     return [{ slug: "__shell__" }];
 }
 
-/** A category's client copy (its listing, or its landing). */
+/** A category's client copy. */
 export default function CategoryLayout({ children }: { children: ReactNode }) {
     return <ClientMessages segment="category">{children}</ClientMessages>;
 }

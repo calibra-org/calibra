@@ -14,6 +14,7 @@ import { DiscountBadge, PriceBlock } from "../product/price-block";
 import type { ShopBrand } from "../shell/brand";
 import { Carousel } from "../ui/carousel";
 import { slideLabels } from "../ui/carousel-labels";
+import { SkeletonText } from "../ui/feedback";
 import { ChevronForward } from "../ui/layout";
 import { buttonClasses } from "../ui/styles";
 
@@ -59,6 +60,23 @@ export function HeroCarousel({
     );
 }
 
+/**
+ * The generated hero before its products are known: the same brand slide with its words and links
+ * already there, and the product shots' stages empty. `productCount` is `undefined` while unknown.
+ */
+export function HeroPlaceholder({ brand, productCount }: { brand: ShopBrand; productCount: number | null | undefined }) {
+    return (
+        <div className="overflow-hidden rounded-banner">
+            <div className={HERO_SLIDE_CLASS}>
+                <BrandSlide brand={brand} products={PENDING_SHOTS} productCount={productCount} />
+            </div>
+        </div>
+    );
+}
+
+/** The three stages of the brand slide, without their photos. */
+const PENDING_SHOTS: readonly Pick<HeroProduct, "id" | "image_url">[] = [1, 2, 3].map((id) => ({ id, image_url: null }));
+
 /** A product shot on a white stage: contained (never cropped), multiplied so white backdrops dissolve. */
 function Stage({
     src,
@@ -96,8 +114,8 @@ function BrandSlide({
     productCount,
 }: {
     brand: ShopBrand;
-    products: readonly HeroProduct[];
-    productCount: number | null;
+    products: readonly Pick<HeroProduct, "id" | "image_url">[];
+    productCount: number | null | undefined;
 }) {
     const t = useTranslations("bazaar.home.hero");
     const locale = useLocale();
@@ -113,11 +131,19 @@ function BrandSlide({
                 <p className="text-title-sm leading-7 font-black text-balance sm:text-headline lg:text-display lg:leading-[2.75rem]">
                     <bdi>{heroTagline(brand.tagline, locale) ?? (locale === "fa" ? brand.name : t("headline"))}</bdi>
                 </p>
-                <p className="line-clamp-2 text-body-sm text-deal-foreground/85 lg:text-body">
-                    {productCount && productCount > 0
-                        ? t("catalog", { formatted: formatNumber(productCount, locale) })
-                        : t("catalogEmpty")}
-                </p>
+                {productCount === undefined ? (
+                    <SkeletonText
+                        className="text-body-sm lg:text-body"
+                        widths={["w-40 lg:w-80"]}
+                        barClassName="bg-deal-foreground/30"
+                    />
+                ) : (
+                    <p className="line-clamp-2 text-body-sm text-deal-foreground/85 lg:text-body">
+                        {productCount && productCount > 0
+                            ? t("catalog", { formatted: formatNumber(productCount, locale) })
+                            : t("catalogEmpty")}
+                    </p>
+                )}
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                     <ShopLink
                         href={routes.products.generate()}

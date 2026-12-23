@@ -13,6 +13,7 @@ import type { ShopBrand } from "../shell/brand";
 import { ShopLink } from "../ui/link";
 import { FOCUS_RING } from "../ui/styles";
 
+import { POST_AUTHOR, POST_AVATAR, POST_BYLINE, POST_EXCERPT, POST_KICKER, POST_TITLE } from "./frame";
 import { PostMeta } from "./post-meta";
 
 /** The first letter of a person's name for the byline avatar. */
@@ -26,18 +27,15 @@ function BylineAvatar({ kind, name, brand }: { kind: "person" | "shop"; name: st
     if (kind === "shop" && brand.logoUrl) {
         return (
             // oxlint-disable-next-line nextjs/no-img-element -- shop logos are often SVG on an arbitrary host (as BrandMark)
-            <img
-                src={brand.logoUrl}
-                alt=""
-                className="size-10 shrink-0 rounded-full bg-surface object-contain p-1.5 ring-1 ring-divider"
-            />
+            <img src={brand.logoUrl} alt="" className={cn(POST_AVATAR, "bg-surface object-contain p-1.5 ring-1 ring-divider")} />
         );
     }
     return (
         <span
             aria-hidden="true"
             className={cn(
-                "grid size-10 shrink-0 place-items-center rounded-full text-[1rem] font-bold",
+                POST_AVATAR,
+                "grid place-items-center text-[1rem] font-bold",
                 kind === "shop" ? "bg-accent text-accent-foreground" : "bg-accent-soft text-accent-ink",
             )}
         >
@@ -71,7 +69,7 @@ export function PostHeader({
     return (
         <header className="flex flex-col">
             {post.primary_category || updated ? (
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta">
+                <p className={cn("flex flex-wrap items-center gap-x-2 gap-y-1", POST_KICKER)}>
                     {post.primary_category ? (
                         <ShopLink
                             href={routes.blogCategory.generate({ id: post.primary_category.slug })}
@@ -96,14 +94,12 @@ export function PostHeader({
                     ) : null}
                 </p>
             ) : null}
-            <h1 className="mt-3 font-heading text-article-h1 font-bold text-balance text-foreground lg:text-article-h1-lg xl:text-article-h1-xl">
-                {post.title}
-            </h1>
-            {post.excerpt ? <p className="mt-3 text-article text-pretty text-muted-foreground">{post.excerpt}</p> : null}
-            <div className="mt-6 flex items-center gap-3 border-y border-divider py-4">
+            <h1 className={POST_TITLE}>{post.title}</h1>
+            {post.excerpt ? <p className={POST_EXCERPT}>{post.excerpt}</p> : null}
+            <div className={POST_BYLINE}>
                 <BylineAvatar kind={byline.kind} name={byline.name} brand={brand} />
                 <div className="flex min-w-0 flex-1 flex-col">
-                    <p className="truncate text-[0.9375rem] leading-6 font-bold text-foreground">
+                    <p className={cn("truncate", POST_AUTHOR)}>
                         {byline.kind === "shop" ? t("shopByline", { shop: byline.name }) : byline.name}
                     </p>
                     <PostMeta

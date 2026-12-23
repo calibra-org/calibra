@@ -6,9 +6,13 @@ import { ShopLink } from "#/templates/bazaar/ui/link";
 import type { OfferCardData } from "../lib/personal";
 import { DiscountBadge } from "../product/price-block";
 import { ProductImage } from "../product/product-image";
+import { Skeleton, SkeletonText } from "../ui/feedback";
 import { ChevronForward } from "../ui/layout";
 import { Rail } from "../ui/rail";
 import { buttonClasses, FOCUS_RING } from "../ui/styles";
+
+/** Photo tiles per card (2×2). */
+const CARD_TILES = 4;
 
 /**
  * The 2×2 offer cards (today's "Top offers in ‹category›" and the personal cards, D13): a title, an
@@ -25,6 +29,7 @@ export function OfferCards({
     cta,
     wrap,
     reserveSubtitle = true,
+    pending = false,
 }: {
     cards: readonly OfferCardData[];
     label: string;
@@ -32,10 +37,15 @@ export function OfferCards({
     wrap?: (card: OfferCardData, node: ReactNode) => ReactNode;
     /** Keep every card's subtitle line (hidden when empty) so a personal swap never grows the row. */
     reserveSubtitle?: boolean;
+    /**
+     * The photos are still on their way: each card keeps its title (a placeholder when that is not known
+     * either) and its link around four empty tiles.
+     */
+    pending?: boolean;
 }) {
     if (cards.length === 0) return null;
     return (
-        <Rail label={label} itemClassName="w-72 lg:w-[calc((100%-1.5rem)/4)]" className="gap-2 pb-1">
+        <Rail label={label} itemClassName="w-72 lg:w-[calc((100%-1.5rem)/4)]" className="gap-2 pb-1" arrows={!pending}>
             {cards.map((card) => {
                 const node = (
                     <section
@@ -44,7 +54,11 @@ export function OfferCards({
                         className="flex h-full flex-col gap-3 rounded-banner border border-divider bg-surface p-3"
                     >
                         <div className="flex flex-col">
-                            <h2 className="line-clamp-1 text-body font-bold text-foreground">{card.title}</h2>
+                            {card.title ? (
+                                <h2 className="line-clamp-1 text-body font-bold text-foreground">{card.title}</h2>
+                            ) : (
+                                <SkeletonText className="text-body" widths={["w-3/5"]} />
+                            )}
                             {!reserveSubtitle && !card.subtitle ? null : (
                                 <span
                                     className={cn(
@@ -58,6 +72,13 @@ export function OfferCards({
                             )}
                         </div>
                         <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-tile bg-divider">
+                            {pending
+                                ? Array.from({ length: CARD_TILES }, (_, index) => (
+                                      <li key={index} aria-hidden="true" className="aspect-square bg-surface p-[6%]">
+                                          <Skeleton className="size-full" />
+                                      </li>
+                                  ))
+                                : null}
                             {card.tiles.map((tile) => (
                                 <li key={tile.href} className="bg-surface" data-rec-id={tile.recId}>
                                     <ShopLink href={tile.href} className={cn("relative block aspect-square", FOCUS_RING)}>

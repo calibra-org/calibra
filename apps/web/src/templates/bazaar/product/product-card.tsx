@@ -15,6 +15,7 @@ import { SoldMeter } from "../ui/meter";
 import { FOCUS_RING } from "../ui/styles";
 
 import { AddToCartButton } from "./add-to-cart-button";
+import { CARD_DETAILS, CARD_FOOT, CARD_FRAME, CARD_IMAGE_BOX, CARD_TITLE, CARD_TITLE_LINES } from "./card-frame";
 import { HeartButton } from "./heart-button";
 import { PriceBlock } from "./price-block";
 import { ProductImage } from "./product-image";
@@ -91,7 +92,7 @@ export function ProductCard({
     const heart = showHeart ?? variant === "grid";
 
     const title = (lines: string) => (
-        <h3 className={cn("text-body-sm leading-6 font-medium text-foreground", lines)}>
+        <h3 className={cn(CARD_TITLE, lines)}>
             <ShopLink href={href} className={cn("rounded-[0.2rem] after:absolute after:inset-0 after:content-['']", FOCUS_RING)}>
                 <bdi>{name}</bdi>
             </ShopLink>
@@ -123,7 +124,7 @@ export function ProductCard({
 
     if (variant === "mini" || variant === "ranked") {
         return (
-            <article className={cn("group pressable-row relative flex items-center gap-3 py-2", className)}>
+            <article className={cn("group pressable-row", CARD_FRAME.mini, className)}>
                 {variant === "ranked" && rank !== undefined ? (
                     <span
                         aria-hidden="true"
@@ -132,9 +133,9 @@ export function ProductCard({
                         {formatNumber(rank, locale)}
                     </span>
                 ) : null}
-                {image("size-16")}
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    {title("line-clamp-2")}
+                {image(CARD_IMAGE_BOX.mini)}
+                <div className={CARD_DETAILS.mini}>
+                    {title(CARD_TITLE_LINES.mini)}
                     {variant === "mini" ? price("sm") : null}
                 </div>
                 {variant === "mini" ? (
@@ -152,11 +153,11 @@ export function ProductCard({
 
     if (variant === "row") {
         return (
-            <article className={cn("group pressable-row relative flex gap-3 py-3", className)}>
-                {image("size-28")}
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <article className={cn("group pressable-row", CARD_FRAME.row, className)}>
+                {image(CARD_IMAGE_BOX.row)}
+                <div className={CARD_DETAILS.row}>
                     {deal ? <span className="text-caption font-bold text-deal-ink">{t("specialOffer")}</span> : null}
-                    {title("line-clamp-2")}
+                    {title(CARD_TITLE_LINES.row)}
                     {rating ? <Rating average={rating.average} count={rating.count} /> : null}
                     <div className="mt-auto flex items-end justify-between gap-2">
                         {countdown ? <Countdown endsAt={endsAt} size="sm" /> : <span />}
@@ -171,14 +172,14 @@ export function ProductCard({
     return (
         <article
             className={cn(
-                "group pressable-card relative flex h-full flex-col gap-2 bg-surface",
-                compact ? "rounded-card p-2" : "p-3 hover:z-[1] hover:shadow-card-hover lg:p-4",
+                "group pressable-card",
+                compact ? CARD_FRAME.compact : cn(CARD_FRAME.grid, "hover:z-[1] hover:shadow-card-hover"),
                 className,
             )}
             data-rec-id={recId}
         >
             <div className="relative">
-                {image("aspect-square w-full")}
+                {image(compact ? CARD_IMAGE_BOX.compact : CARD_IMAGE_BOX.grid)}
                 {compact && badge ? (
                     <span className="absolute start-1 top-1 max-w-[calc(100%-0.5rem)] truncate rounded-pill bg-surface/90 px-2 py-0.5 text-caption font-bold text-deal-ink shadow-xs">
                         {badge}
@@ -211,9 +212,9 @@ export function ProductCard({
                     />
                 ) : null}
             </div>
-            {title(compact ? "line-clamp-2 h-12" : "line-clamp-2 h-12 lg:line-clamp-3 lg:h-18")}
+            {title(compact ? CARD_TITLE_LINES.compact : CARD_TITLE_LINES.grid)}
             {!compact && rating ? <Rating average={rating.average} count={rating.count} /> : null}
-            <div className="mt-auto flex flex-col items-stretch gap-1.5">
+            <div className={CARD_FOOT}>
                 {countdown ? <Countdown endsAt={endsAt} size="sm" className="self-end" /> : null}
                 {sold !== null && !soldOut ? <SoldMeter percent={sold} /> : null}
                 {price(compact ? "sm" : "md", true)}

@@ -5,7 +5,9 @@ import { localMobile } from "#/lib/address";
 import { getAddresses, getMe, getRegions } from "#/lib/data";
 import { ShopperHole } from "#/lib/live-hole";
 import { routes } from "#/lib/routes";
-import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
+import { AddressesSkeleton } from "#/templates/bazaar/account/skeleton";
+import { rowsHint } from "#/templates/bazaar/cart/count-hint";
+import { RememberCount } from "#/templates/bazaar/cart/count-hint-mark";
 import { AccountAddressesView } from "#/templates/bazaar/views/account-simple";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,13 +28,18 @@ async function AddressesPageContent({ params }: { params: Promise<{ locale: stri
               phone: phone ? localMobile(phone) : "",
           }
         : null;
-    return <AccountAddressesView addresses={addresses} regions={regions} owner={owner} />;
+    return (
+        <>
+            <RememberCount hint={rowsHint("addresses")} count={addresses.length} />
+            <AccountAddressesView addresses={addresses} regions={regions} owner={owner} />
+        </>
+    );
 }
 
 /** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
 export default function AddressesPage(props: { params: Promise<{ locale: string }> }) {
     return (
-        <ShopperHole returnTo={routes.account.addresses.generate()} fallback={<AccountSkeleton />}>
+        <ShopperHole returnTo={routes.account.addresses.generate()} fallback={<AddressesSkeleton />}>
             {() => <AddressesPageContent {...props} />}
         </ShopperHole>
     );

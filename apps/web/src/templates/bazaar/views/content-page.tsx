@@ -9,14 +9,13 @@ import { type ContentPage, seoPageOf } from "#/lib/content-page/load";
 import { contentLocale, pageStructuredData, pageTitleIn } from "#/lib/content-page/seo";
 
 import type { ContentContext } from "../composer/content/context";
+import { CONTENT_CRUMBS, CONTENT_PAGE_GRID } from "../composer/content/frame";
+import { CONTENT_LOADING } from "../composer/content/loading";
 import { BAZAAR_KIT } from "../composer/kit";
 import { CONTENT_RENDERERS } from "../composer/registry";
 import { siteContact } from "../lib/content-page";
 import type { ShellData } from "../shell/load-shell";
 import { Breadcrumbs } from "../ui/layout";
-
-/** How many leading sections are awaited before the first HTML is sent (the heading and the first text). */
-const CONTENT_EAGER_SECTIONS = 3;
 
 /** The page's view of the design: its body shown as the content page, its refs joined with the design's. */
 export function contentDesign(design: ResolvedDesign, page: ContentPage): ResolvedDesign {
@@ -30,7 +29,8 @@ export function contentDesign(design: ResolvedDesign, page: ContentPage): Resolv
 /**
  * A merchant's content page (About, FAQ, the policies, landing pages): breadcrumbs, then its `main`
  * zone on `shop-grid` (a full-width image banner can still run edge to edge), then the site footer
- * from the layout. An English URL of a page with no English shows the Persian content in a
+ * from the layout. Every section that has its content in the page renders with it, whatever its place;
+ * one that loads more (a product rail) streams into its own placeholder. An English URL of a page with no English shows the Persian content in a
  * `lang="fa" dir="rtl"` region inside the English chrome. JSON-LD: breadcrumbs, FAQ and contact.
  */
 export function ContentPageView({
@@ -89,13 +89,9 @@ export function ContentPageView({
             : null,
     });
     return (
-        <div
-            className="shop-grid gap-y-5 pb-6 lg:gap-y-8 lg:pb-12"
-            lang={fallback ? "fa" : undefined}
-            dir={fallback ? "rtl" : undefined}
-        >
+        <div className={CONTENT_PAGE_GRID} lang={fallback ? "fa" : undefined} dir={fallback ? "rtl" : undefined}>
             {design.edit ? null : jsonLd.map((data, index) => <JsonLd key={index} data={data} />)}
-            <Breadcrumbs items={[{ label: pageTitleIn(seoPage, shown) }]} className="-mb-2 lg:-mb-4" />
+            <Breadcrumbs items={[{ label: pageTitleIn(seoPage, shown) }]} className={CONTENT_CRUMBS} />
             <Zone
                 page={CONTENT_PAGE}
                 zone="main"
@@ -103,7 +99,7 @@ export function ContentPageView({
                 context={context}
                 renderers={CONTENT_RENDERERS}
                 kit={BAZAAR_KIT}
-                eager={CONTENT_EAGER_SECTIONS}
+                loading={{ sections: CONTENT_LOADING, shapes: null }}
             />
         </div>
     );

@@ -2,7 +2,7 @@ import type { SectionInstance } from "@raayti/composer";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { pdpNavEntries } from "./nav";
+import { leadsZone, pdpNavEntries } from "./nav";
 
 const s = (type: string, hidden?: SectionInstance["hidden"]): SectionInstance => ({
     id: `id_${type}`,
@@ -50,4 +50,20 @@ test("a block hidden on one device hides its tab there only", () => {
         entries.map((e) => e.hideOn),
         ["mobile", "desktop", null],
     );
+});
+
+test("the first section with something to show leads its zone, per device", () => {
+    const zone = [s("pdp_description"), s("pdp_note", { mobile: true }), s("pdp_specs"), s("pdp_reviews")];
+    const noDescription = (section: SectionInstance) => section.type !== "bazaar.pdp_description";
+    assert.deepEqual(
+        leadsZone(zone[0]!, zone, () => true),
+        { mobile: true, desktop: true },
+    );
+    assert.deepEqual(leadsZone(zone[1]!, zone, noDescription), { mobile: true, desktop: true });
+    assert.deepEqual(leadsZone(zone[2]!, zone, noDescription), { mobile: true, desktop: false });
+    assert.deepEqual(
+        leadsZone(zone[2]!, zone, () => true),
+        { mobile: false, desktop: false },
+    );
+    assert.deepEqual(leadsZone(zone[3]!, zone, noDescription), { mobile: false, desktop: false });
 });

@@ -8,6 +8,7 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import { FOCUS_RING } from "../ui/styles";
 
 import type { RecsControlsCopy } from "./recs-copy";
+import { RECS_NOTE_SPACE } from "./recs-note-space";
 
 const loadWhy = () => import("./personal-deals-why").then((m) => m.PersonalDealsWhy);
 /** The Why sheet (Base UI drawer) is fetched only when a shopper first opens it. */
@@ -45,6 +46,7 @@ export function RecsNote({
             <span
                 className={cn(
                     "flex gap-x-2 gap-y-0.5 text-caption leading-4",
+                    RECS_NOTE_SPACE[tone],
                     tone === "deal"
                         ? "flex-col items-center text-deal-foreground"
                         : "flex-nowrap items-center text-muted-foreground",

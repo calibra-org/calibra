@@ -11,7 +11,7 @@ export function generateStaticParams(): { slug: string }[] {
     return [{ slug: "__shell__" }];
 }
 
-/** The listing's client copy (filters, sort, results). */
+/** The listing's client copy. */
 export default function CollectionLayout({ children }: { children: ReactNode }) {
     return <ClientMessages segment="listing">{children}</ClientMessages>;
 }

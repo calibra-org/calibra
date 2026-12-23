@@ -6,7 +6,7 @@ import { getReturn } from "#/lib/account-data";
 import { localDigits } from "#/lib/format";
 import { ShopperHole } from "#/lib/live-hole";
 import { routes } from "#/lib/routes";
-import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
+import { ReturnSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountReturnView } from "#/templates/bazaar/views/account-returns";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; id: string }> }): Promise<Metadata> {
@@ -34,7 +34,7 @@ export default function ReturnPage(props: { params: Promise<{ locale: string; id
     return (
         <ShopperHole
             returnTo={props.params.then(({ id }) => routes.account.return.generate({ id }))}
-            fallback={<AccountSkeleton />}
+            fallback={<ReturnSkeleton />}
         >
             {() => <ReturnPageContent {...props} />}
         </ShopperHole>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Suspense } from "react";
 
 import { resolveDesign } from "#/composer/runtime/resolve-design";
 import { readCatalogParams } from "#/lib/catalog-query";
@@ -7,6 +8,7 @@ import { loadListing } from "#/lib/page-models/catalog";
 import { listingDesign, withDefaultSort } from "#/templates/bazaar/catalog/design-settings";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
 import { ProductsView } from "#/templates/bazaar/views/listing";
+import { ProductsSkeleton } from "#/templates/bazaar/views/listing-skeletons";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("bazaar.catalog");
@@ -24,8 +26,18 @@ export default async function ProductsPage({
     params: Promise<{ locale: string }>;
     searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-    const [{ locale }, raw] = await Promise.all([params, searchParams]);
+    const { locale } = await params;
     setRequestLocale(locale);
+    return (
+        <Suspense fallback={<ProductsSkeleton />}>
+            <Products searchParams={searchParams} />
+        </Suspense>
+    );
+}
+
+/** The listing for the URL. */
+async function Products({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+    const raw = await searchParams;
     const catalog = readCatalogParams(raw);
     /**
      * The design's default sort matters only when the URL names none: with a sort in the URL the

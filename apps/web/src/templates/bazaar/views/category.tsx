@@ -8,15 +8,15 @@ import type { CategoryLandingModel, ListingModel } from "#/lib/page-models/catal
 
 import { categoryListingHref } from "../catalog/category-href";
 import { listingDesign } from "../catalog/design-settings";
+import { FILTERS_BELOW_CHIPS, LANDING_HEAD, LANDING_PAGE, PAGE_COUNT, PAGE_HEAD, PAGE_TITLE } from "../catalog/frame";
+import { SubcategoryChips } from "../catalog/landing-parts";
 import { ListingView } from "../catalog/listing-view";
 import { CategoryShortcuts } from "../catalog/personal-shortcuts";
 import { BAZAAR_KIT } from "../composer/kit";
 import type { ListingContext } from "../composer/listing/context";
 import { LISTING_RENDERERS } from "../composer/listing/sections";
-import { leadingWithoutLoad } from "../composer/product/blocks";
 import type { CategoryNode } from "../lib/category-tree";
 import { ButtonLink } from "../ui/button";
-import { ChipLink } from "../ui/chip";
 import { Breadcrumbs, ChevronForward, type Crumb, Container } from "../ui/layout";
 
 export { categoryListingHref };
@@ -38,7 +38,11 @@ export interface CategoryViewData {
     description: string | null;
 }
 
-/** One dynamic zone of the listing page (renderers, kit, and the streaming split filled in). */
+/**
+ * One dynamic zone of the listing page (renderers and kit filled in). Every block is awaited: the
+ * landing's data is one read the page already waited for, and a block that streamed in later would
+ * push the ones under it (or, above the grid, the grid itself).
+ */
 function ListingZone({ zone, design, context }: { zone: string; design: ResolvedDesign; context: ListingContext }) {
     const sections = design.document.pages.listing?.zones[zone] ?? [];
     return (
@@ -49,7 +53,7 @@ function ListingZone({ zone, design, context }: { zone: string; design: Resolved
             context={context}
             renderers={LISTING_RENDERERS}
             kit={BAZAAR_KIT}
-            eager={leadingWithoutLoad(sections, LISTING_RENDERERS)}
+            eager={sections.length}
         />
     );
 }
@@ -76,38 +80,39 @@ export function CategoryLandingView({
     design: ResolvedDesign;
     context: ListingContext;
 }) {
-    const t = useTranslations("bazaar.catalog");
-    const locale = useLocale();
-    const name = data.node.name;
-    const total = formatNumber(landing.total, locale);
-
     return (
-        <Container className="flex flex-col gap-5 py-3 lg:gap-8 lg:py-5">
+        <Container className={LANDING_PAGE}>
             <Breadcrumbs items={data.crumbs} />
-            <header className="flex items-end justify-between gap-3">
-                <div className="flex flex-col gap-1">
-                    <h1 className="text-title font-black text-foreground lg:text-headline">{name}</h1>
-                    {landing.total > 0 ? (
-                        <p className="text-body-sm text-muted-foreground tabular-nums">
-                            {t("results", { count: landing.total, formatted: total })}
-                        </p>
-                    ) : null}
-                </div>
-                {landing.total > 0 ? (
-                    <ButtonLink
-                        href={categoryListingHref(data.pathname)}
-                        variant="outline"
-                        size="sm"
-                        iconEnd={<ChevronForward className="size-3.5" />}
-                        className="hidden lg:inline-flex"
-                    >
-                        {t("seeAllProducts", { formatted: total, name })}
-                    </ButtonLink>
-                ) : null}
-            </header>
+            <LandingHead name={data.node.name} total={landing.total} pathname={data.pathname} />
             <ListingZone zone="landing" design={design} context={context} />
             {design.edit ? <AboveGridPreview design={design} context={context} /> : null}
         </Container>
+    );
+}
+
+/** The landing's title row: the name, its product count and (desktop) the way to all of them. */
+export function LandingHead({ name, total, pathname }: { name: string; total: number; pathname: string }) {
+    const t = useTranslations("bazaar.catalog");
+    const locale = useLocale();
+    const formatted = formatNumber(total, locale);
+    return (
+        <header className={LANDING_HEAD}>
+            <div className={PAGE_HEAD}>
+                <h1 className={PAGE_TITLE}>{name}</h1>
+                {total > 0 ? <p className={PAGE_COUNT}>{t("results", { count: total, formatted })}</p> : null}
+            </div>
+            {total > 0 ? (
+                <ButtonLink
+                    href={categoryListingHref(pathname)}
+                    variant="outline"
+                    size="sm"
+                    iconEnd={<ChevronForward className="size-3.5" />}
+                    className="hidden lg:inline-flex"
+                >
+                    {t("seeAllProducts", { formatted, name })}
+                </ButtonLink>
+            ) : null}
+        </header>
     );
 }
 
@@ -147,20 +152,6 @@ export function CategoryListingView({
     const children = data.node.children;
     const hasZone = design.edit !== null || (design.document.pages.listing?.zones.above_grid ?? []).length > 0;
     const { defaultSort, cardStyle } = listingDesign(design);
-    const chips =
-        children.length > 0 ? (
-            <nav
-                aria-label={t("subcategories")}
-                data-drag-scroll=""
-                className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:flex-wrap lg:px-0"
-            >
-                {children.map((child) => (
-                    <ChipLink key={child.id} href={child.href}>
-                        {child.name}
-                    </ChipLink>
-                ))}
-            </nav>
-        ) : null;
     return (
         <ListingView
             kind="category"
@@ -173,6 +164,7 @@ export function CategoryListingView({
             noResultsCategories={children.length > 0 ? children : data.roots}
             defaultSort={defaultSort}
             cardStyle={cardStyle}
+            className={children.length > 0 ? FILTERS_BELOW_CHIPS : undefined}
             shortcuts={
                 design.edit || context.shell.recsActive !== true
                     ? undefined
@@ -182,12 +174,10 @@ export function CategoryListingView({
                       }
             }
             above={
-                chips || hasZone ? (
-                    <>
-                        {chips}
-                        {hasZone ? <ListingZone zone="above_grid" design={design} context={context} /> : null}
-                    </>
-                ) : null
+                <>
+                    <SubcategoryChips nodes={children} />
+                    {hasZone ? <ListingZone zone="above_grid" design={design} context={context} /> : null}
+                </>
             }
         />
     );

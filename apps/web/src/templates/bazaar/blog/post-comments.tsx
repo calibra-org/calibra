@@ -31,6 +31,7 @@ import { cn } from "../lib/cn";
 import { Badge } from "../ui/badge";
 import { Button, ButtonLink } from "../ui/button";
 import { Dialog } from "../ui/dialog";
+import { Skeleton, SkeletonText } from "../ui/feedback";
 import { Input, Textarea } from "../ui/field";
 import { ShopLink } from "../ui/link";
 import { useOverlay } from "../ui/overlay";
@@ -39,6 +40,15 @@ import { useToast } from "../ui/toast";
 
 /** The section's copy (`bazaar.blog.comments`, raw: placeholders are filled here), passed from the server view. */
 export type CommentsCopy = Record<string, string>;
+
+/** The list's frame and type, shared with its placeholder. */
+const THREAD_LIST = "flex flex-col divide-y divide-divider rounded-card border border-divider";
+const THREAD_ROW = "px-4 py-4 sm:px-5";
+const COMMENT_BODY = "mt-1.5 text-body leading-7";
+const COMPOSER_ROWS = 4;
+
+/** The most placeholder rows: past them the list is far below the screen anyway. */
+const SKELETON_ROWS = 6;
 
 /** Fills `{name}` placeholders of a raw message. */
 function fill(template: string | undefined, values: Record<string, string | number> = {}): string {
@@ -52,6 +62,8 @@ interface Ctx {
     now: number;
     shopName: string;
     signedIn: boolean;
+    /** Whether the page knows yet if the reader is signed in. */
+    known: boolean;
     signInHref: string;
     open: boolean;
     needsName: boolean;
@@ -91,7 +103,7 @@ export function PostComments({
     const near = useNearViewport(ref);
     const [sort, setSort] = useState<CommentSort>("newest");
     const list = usePostComments(postId, sort, near);
-    const { session, signedIn } = useSession();
+    const { session, signedIn, known } = useSession();
     const pathname = usePathname();
     const writes = useCommentWrites(postId);
     const toast = useToast();
@@ -99,6 +111,9 @@ export function PostComments({
     const [deleting, setDeleting] = useState(false);
     const open = list.meta?.comments_enabled ?? enabled;
     const count = list.meta?.comment_count ?? initialCount;
+    /** The page carries the count, so a post nobody commented on says so at once instead of growing the note later. */
+    const nothing = list.meta ? list.threads.length === 0 : count === 0 && !list.isError;
+    const sortable = list.meta ? list.threads.length > 1 : count > 1;
     const ctx: Ctx = {
         postId,
         copy,
@@ -106,6 +121,7 @@ export function PostComments({
         now: list.readAt,
         shopName,
         signedIn,
+        known,
         signInHref: routes.login.generate(undefined, { next: `${pathname}#${COMMENTS_ANCHOR}` }),
         open,
         needsName: signedIn && !session?.name?.trim(),
@@ -132,7 +148,7 @@ export function PostComments({
             aria-labelledby={titleId}
             className="scroll-mt-[calc(var(--sticky-top)+1rem)] border-t border-divider pt-6"
         >
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className={cn("flex flex-wrap items-center justify-between gap-3", count > 1 && "min-h-9")}>
                 <h2 id={titleId} className="flex items-center gap-2 text-title-sm font-bold text-foreground">
                     <MessageSquareText aria-hidden="true" className="size-4.5 text-muted-foreground" />
                     {copy.title}
@@ -142,7 +158,7 @@ export function PostComments({
                         </span>
                     ) : null}
                 </h2>
-                {list.threads.length > 1 ? <SortSwitch sort={sort} onChange={setSort} copy={copy} /> : null}
+                {sortable ? <SortSwitch sort={sort} onChange={setSort} copy={copy} /> : null}
             </div>
 
             <div className="mt-4">
@@ -160,7 +176,7 @@ export function PostComments({
             ) : null}
 
             <div className="mt-5" aria-busy={list.isLoading || undefined}>
-                {list.isLoading || (!near && count > 0) ? <CommentsSkeleton /> : null}
+                {!list.meta && !list.isError && count > 0 ? <CommentsSkeleton rows={Math.min(count, SKELETON_ROWS)} /> : null}
                 {list.isError ? (
                     <div className="flex items-center justify-between gap-3 rounded-card border border-divider px-4 py-3 text-body-sm text-muted-foreground">
                         {copy.loadError}
@@ -169,7 +185,7 @@ export function PostComments({
                         </Button>
                     </div>
                 ) : null}
-                {list.meta && list.threads.length === 0 && list.pending.length === 0 ? (
+                {nothing && list.pending.length === 0 ? (
                     <div className="flex flex-col items-center gap-1 rounded-card border border-dashed border-divider px-4 py-8 text-center">
                         <MessageCircle aria-hidden="true" className="mb-1 size-6 text-muted-foreground" />
                         <p className="text-body font-bold text-foreground">{copy.emptyTitle}</p>
@@ -177,9 +193,9 @@ export function PostComments({
                     </div>
                 ) : null}
                 {list.threads.length > 0 ? (
-                    <ul className="flex flex-col divide-y divide-divider rounded-card border border-divider">
+                    <ul className={THREAD_LIST}>
                         {list.threads.map((comment) => (
-                            <li key={comment.id} className="px-4 py-4 sm:px-5">
+                            <li key={comment.id} className={THREAD_ROW}>
                                 <Thread comment={comment} ctx={ctx} />
                             </li>
                         ))}
@@ -265,23 +281,55 @@ function ComposerArea({ ctx }: { ctx: Ctx }) {
             </div>
         );
     }
-    if (!ctx.signedIn) {
+    if (!ctx.known) {
         return (
-            <div className="flex flex-col gap-3 rounded-card border border-divider px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <p className="text-body font-bold text-foreground">{copy.guestTitle}</p>
-                    <p className="mt-0.5 text-body-sm text-muted-foreground">{copy.guestBody}</p>
+            <>
+                <div className="in-data-shopper:hidden">
+                    <GuestPrompt ctx={ctx} />
                 </div>
-                <ButtonLink href={ctx.signInHref} size="sm" variant="primary" prefetch="none" className="shrink-0">
-                    {copy.guestCta}
-                </ButtonLink>
-            </div>
+                <ComposerSkeleton copy={copy} />
+            </>
         );
     }
+    if (!ctx.signedIn) return <GuestPrompt ctx={ctx} />;
     return (
         <div className="flex flex-col gap-3">
             {ctx.needsName ? null : <CommenterIdentity ctx={ctx} />}
             <CommentForm ctx={ctx} parentId={null} />
+        </div>
+    );
+}
+
+function GuestPrompt({ ctx }: { ctx: Ctx }) {
+    const { copy } = ctx;
+    return (
+        <div className="flex flex-col gap-3 rounded-card border border-divider px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <p className="text-body font-bold text-foreground">{copy.guestTitle}</p>
+                <p className="mt-0.5 text-body-sm text-muted-foreground">{copy.guestBody}</p>
+            </div>
+            <ButtonLink href={ctx.signInHref} size="sm" variant="primary" prefetch="none" className="shrink-0">
+                {copy.guestCta}
+            </ButtonLink>
+        </div>
+    );
+}
+
+/**
+ * The composer's place in a returning shopper's browser (`<html data-shopper>`, see
+ * `shell/shopper-hint.ts`) until the page knows who they are: the same rows, out of reach.
+ */
+function ComposerSkeleton({ copy }: { copy: CommentsCopy }) {
+    return (
+        <div inert className="hidden flex-col gap-3 in-data-shopper:flex">
+            <div className="flex h-8 items-center gap-2.5">
+                <Skeleton shape="circle" className="size-8 shrink-0" />
+                <SkeletonText className="flex-1 text-body-sm" widths={["w-40"]} />
+            </div>
+            <div className="flex flex-col gap-2">
+                <Textarea readOnly rows={COMPOSER_ROWS} placeholder={copy.composerPlaceholder} />
+                <div className="h-8" />
+            </div>
         </div>
     );
 }
@@ -527,7 +575,7 @@ function CommentForm({
                     setText(event.target.value);
                     if (error) setError(null);
                 }}
-                rows={parentId ? 3 : 4}
+                rows={parentId ? 3 : COMPOSER_ROWS}
                 placeholder={parentId ? copy.replyPlaceholder : copy.composerPlaceholder}
                 invalid={error !== null}
                 aria-describedby={errorId}
@@ -663,7 +711,7 @@ function CommentItem({
                 {editing ? (
                     <EditForm comment={comment} ctx={ctx} onDone={() => setEditing(false)} />
                 ) : (
-                    <p className="mt-1.5 text-body leading-7 break-words whitespace-pre-line text-foreground">{comment.body}</p>
+                    <p className={cn("break-words whitespace-pre-line text-foreground", COMMENT_BODY)}>{comment.body}</p>
                 )}
                 {!editing ? (
                     <footer className="mt-2 flex flex-wrap items-center gap-x-1 gap-y-1">
@@ -820,17 +868,17 @@ function EditForm({ comment, ctx, onDone }: { comment: AnyComment; ctx: Ctx; onD
     );
 }
 
-/** Three placeholder rows while the first page loads (the list's own geometry). */
-function CommentsSkeleton() {
+/** One row per comment the page counted, on a comment's own lines (name, text, actions). */
+function CommentsSkeleton({ rows }: { rows: number }) {
     return (
-        <div aria-hidden="true" className="flex flex-col divide-y divide-divider rounded-card border border-divider">
-            {[0, 1, 2].map((row) => (
-                <div key={row} className="flex gap-3 px-4 py-4 sm:px-5">
-                    <span className="size-9 shrink-0 animate-pulse rounded-full bg-chip" />
-                    <div className="flex flex-1 flex-col gap-2">
-                        <span className="h-3 w-28 animate-pulse rounded-control bg-chip" />
-                        <span className="h-3 w-full animate-pulse rounded-control bg-chip" />
-                        <span className="h-3 w-2/3 animate-pulse rounded-control bg-chip" />
+        <div aria-hidden="true" className={THREAD_LIST}>
+            {Array.from({ length: rows }, (_, row) => (
+                <div key={row} className={cn("flex gap-3", THREAD_ROW)}>
+                    <Skeleton shape="circle" className="size-9 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                        <SkeletonText className="text-body-sm" widths={["w-28"]} />
+                        <SkeletonText className={COMMENT_BODY} widths={["w-4/5"]} />
+                        <div className="mt-2 h-7" />
                     </div>
                 </div>
             ))}

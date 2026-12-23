@@ -14,6 +14,7 @@ import { ActiveFilters } from "./active-filters";
 import { ChipBar } from "./chip-bar";
 import type { CardStyle } from "./design-settings";
 import { FilterSidebar } from "./filter-panel";
+import { LISTING_COLUMNS, LISTING_PAGE, LISTING_RESULTS, LISTING_SIDE, PAGE_COUNT, PAGE_HEAD, PAGE_TITLE } from "./frame";
 import { ListingProvider } from "./listing-context";
 import { NoResults } from "./no-results";
 import { ResultsGrid } from "./results-grid";
@@ -48,6 +49,7 @@ export function ListingView({
     defaultSort = null,
     cardStyle = "standard",
     shortcuts,
+    className,
 }: {
     kind: ListingContextKind;
     /** Locale-less page path the controls build URLs on. */
@@ -72,6 +74,8 @@ export function ListingView({
     cardStyle?: CardStyle;
     /** The shopper's personal shortcuts (W19): one island for the phone chip bar, one for the desktop sort row. */
     shortcuts?: { mobile: ReactNode; desktop: ReactNode };
+    /** Where the filter panel starts (`FILTERS_BELOW_*`) when more than the title is above it. */
+    className?: string;
 }) {
     const t = useTranslations("bazaar.catalog");
     const locale = useLocale();
@@ -91,12 +95,12 @@ export function ListingView({
             defaultSort={defaultSort}
             cardStyle={cardStyle}
         >
-            <Container className="flex flex-col gap-3 py-3 lg:gap-4 lg:py-5">
+            <Container className={cn(LISTING_PAGE, className)}>
                 {crumbs ? <Breadcrumbs items={crumbs} /> : null}
-                <header className="flex flex-col gap-1">
-                    <h1 className="text-title font-black text-foreground lg:text-headline">{title}</h1>
+                <header className={PAGE_HEAD}>
+                    <h1 className={PAGE_TITLE}>{title}</h1>
                     {total > 0 ? (
-                        <p className="text-body-sm text-muted-foreground tabular-nums lg:hidden">
+                        <p className={cn(PAGE_COUNT, "lg:hidden")}>
                             {t("results", { count: total, formatted: formatNumber(total, locale) })}
                         </p>
                     ) : null}
@@ -104,20 +108,15 @@ export function ListingView({
                 {banner}
                 {above}
                 {controls ? <ChipBar trailing={shortcuts?.mobile} /> : null}
-                <div
-                    className={cn(
-                        controls &&
-                            "lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-6 xl:grid-cols-[18rem_minmax(0,1fr)]",
-                    )}
-                >
+                <div className={controls ? LISTING_COLUMNS : undefined}>
                     {controls ? (
-                        <div className="hidden lg:block lg:self-stretch">
+                        <div className={LISTING_SIDE}>
                             <FilterSidebar />
                         </div>
                     ) : null}
-                    <div className="flex min-w-0 flex-col gap-3">
+                    <div className={LISTING_RESULTS}>
                         {controls ? <SortBar className="hidden lg:flex" trailing={shortcuts?.desktop} /> : null}
-                        <ActiveFilters className={cn(!filtered && "hidden")} />
+                        <ActiveFilters />
                         {total === 0 ? (
                             <NoResults
                                 query={kind === "search" ? params.q : undefined}

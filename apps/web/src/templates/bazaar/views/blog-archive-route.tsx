@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { archiveIdParam, blogPageParam } from "#/lib/blog/params";
 import { type ArchiveKind } from "#/lib/blog/paths";
 import { archiveMetadata } from "#/lib/blog/seo";
+import { PageBoundary } from "#/lib/client/page-boundary";
 import {
     getPostCategory,
     getPostList,
@@ -17,6 +18,7 @@ import { formatNumber } from "#/lib/format";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
 
 import { childCategories } from "../blog/category-chips";
+import { BlogArchiveSkeleton } from "../blog/skeletons";
 
 import { BlogArchiveView } from "./blog-archive";
 
@@ -24,8 +26,7 @@ import { BlogArchiveView } from "./blog-archive";
  * The bazaar archive routes' shared loading (`/blog/category/{slug}`, `/blog/tag/{slug}` and their
  * `/page/{n}`), so the four page files stay one line each. The proxy rewrote the slug to the id
  * after checking the signed posts index, and refused pages past the archive's end; a race with that
- * index (the category was deleted, the tag lost its last post) renders the 404 after the data was
- * awaited, as content pages do.
+ * index (the category was deleted, the tag lost its last post) renders the 404 in the page's place.
  */
 
 /** The route's page number: `undefined` (no `[page]` segment) is page 1; a malformed one is `null`. */
@@ -61,6 +62,10 @@ export async function archiveRouteMetadata(
     });
 }
 
+/**
+ * An archive page. A malformed id or page number (the proxy's own 404 path included) answers 404
+ * before anything streams, so the status is right; the archive then streams into its placeholder.
+ */
 export async function ArchiveRoute({
     kind,
     params,
@@ -72,6 +77,14 @@ export async function ArchiveRoute({
     const id = archiveIdParam(params.id);
     const page = pageOf(params.page);
     if (id === null || page === null) notFound();
+    return (
+        <PageBoundary fallback={<BlogArchiveSkeleton kind={kind} page={page} />}>
+            <Archive kind={kind} id={id} page={page} />
+        </PageBoundary>
+    );
+}
+
+async function Archive({ kind, id, page }: { kind: ArchiveKind; id: number; page: number }) {
     if (kind === "category") {
         const [category, list, tree, baseUrl] = await Promise.all([
             getPostCategory(id),

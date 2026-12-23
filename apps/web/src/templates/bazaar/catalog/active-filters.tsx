@@ -8,9 +8,9 @@ import { activeFilterChips, draftChanges, type FilterChip } from "../lib/filter-
 import { Chip } from "../ui/chip";
 import { FOCUS_RING } from "../ui/styles";
 
-import { priceChipText } from "./chip-bar";
 import { useAmountLabel } from "./filter-fields";
 import { useListing } from "./listing-context";
+import { priceChipText } from "./price-text";
 
 /**
  * The applied filters as removable chips (×), plus "clear all" when there are several. Renders

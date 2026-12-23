@@ -7,6 +7,7 @@ import type { ListingModel } from "#/lib/page-models/catalog";
 import { routes } from "#/lib/routes";
 
 import type { CardStyle } from "../catalog/design-settings";
+import { CHIP_LINE } from "../catalog/frame";
 import { ListingView } from "../catalog/listing-view";
 import { RecentSearches } from "../catalog/recent-searches";
 import { type CategoryNode, matchCategories } from "../lib/category-tree";
@@ -19,6 +20,36 @@ import { Container, SectionHeader } from "../ui/layout";
 
 /** How many related categories / brands a search suggests above its results. */
 const RELATED_LIMIT = 6;
+
+/** The categories and brands whose names match a search, as shortcut chips above its results. */
+export function RelatedChips({ q, tree, brands: all }: { q: string; tree: CategoryNode[]; brands: ListingModel["brands"] }) {
+    const t = useTranslations("bazaar.catalog");
+    const categories = matchCategories(tree, q, RELATED_LIMIT);
+    const brands = matchBrands(all, q, RELATED_LIMIT);
+    if (categories.length === 0 && brands.length === 0) return null;
+    return (
+        <nav aria-label={t("relatedCategories")} className={CHIP_LINE}>
+            {categories.map((node) => (
+                <ChipLink
+                    key={`c-${node.id}`}
+                    href={node.href}
+                    iconStart={<CategoryIcon node={node} className="size-3.5 text-muted-foreground" />}
+                >
+                    {node.name}
+                </ChipLink>
+            ))}
+            {brands.map((brand) => (
+                <ChipLink
+                    key={`b-${brand.value}`}
+                    href={routes.products.generate(undefined, { brand: brand.value })}
+                    iconStart={<Tags aria-hidden="true" className="size-3.5 text-muted-foreground" />}
+                >
+                    <bdi>{brand.label}</bdi>
+                </ChipLink>
+            ))}
+        </nav>
+    );
+}
 
 /**
  * `/search?q=…`: the listing filtered by the query, with the categories and brands whose names
@@ -39,34 +70,6 @@ export function SearchResultsView({
 }) {
     const t = useTranslations("bazaar.catalog");
     const q = params.q ?? "";
-    const categories = matchCategories(tree, q, RELATED_LIMIT);
-    const brands = matchBrands(model.brands, q, RELATED_LIMIT);
-    const related =
-        categories.length > 0 || brands.length > 0 ? (
-            <nav
-                aria-label={t("relatedCategories")}
-                className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:flex-wrap lg:px-0"
-            >
-                {categories.map((node) => (
-                    <ChipLink
-                        key={`c-${node.id}`}
-                        href={node.href}
-                        iconStart={<CategoryIcon node={node} className="size-3.5 text-muted-foreground" />}
-                    >
-                        {node.name}
-                    </ChipLink>
-                ))}
-                {brands.map((brand) => (
-                    <ChipLink
-                        key={`b-${brand.value}`}
-                        href={routes.products.generate(undefined, { brand: brand.value })}
-                        iconStart={<Tags aria-hidden="true" className="size-3.5 text-muted-foreground" />}
-                    >
-                        <bdi>{brand.label}</bdi>
-                    </ChipLink>
-                ))}
-            </nav>
-        ) : null;
     return (
         <ListingView
             kind="search"
@@ -74,7 +77,7 @@ export function SearchResultsView({
             params={params}
             model={model}
             title={t("searchTitle", { q })}
-            above={related}
+            above={<RelatedChips q={q} tree={tree} brands={model.brands} />}
             noResultsCategories={tree}
             cardStyle={cardStyle}
         />

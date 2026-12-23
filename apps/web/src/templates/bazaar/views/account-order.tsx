@@ -13,6 +13,8 @@ import { ShopLink } from "#/templates/bazaar/ui/link";
 import { OrderActions, RetryPayment } from "../account/order-actions";
 import { AccountPage, ItemThumb, OrderStatusBadge, Panel, PaymentStatusBadge, ReturnStatusBadge } from "../account/parts";
 import { TotalsList } from "../account/totals";
+import { RememberUnpaid } from "../account/unpaid";
+import { awaitsPayment } from "../account/unpaid-order";
 import { Amount } from "../ui/amount";
 import { ChevronForward } from "../ui/layout";
 import { Notice } from "../ui/notice";
@@ -48,7 +50,7 @@ export function AccountOrderView({ data }: { data: OrderDetailData }) {
     const number = localDigits(order.order_number, locale);
     const shipping = order.shipping_address ?? order.billing_address;
     const tracking = order.shipping_info;
-    const awaitingPayment = (order.status === "pending" || order.status === "failed") && order.order_key;
+    const awaitingPayment = awaitsPayment(order) && order.order_key;
     const eligibility = order.return_eligibility;
     const hasInvoice = order.status !== "cancelled" && order.status !== "failed";
     const regionName = shipping ? (regions.find((r) => r.id === shipping.region_id)?.name ?? shipping.region_text) : null;
@@ -116,6 +118,7 @@ export function AccountOrderView({ data }: { data: OrderDetailData }) {
                 ) : null}
             </Panel>
 
+            <RememberUnpaid orderId={order.id} awaiting={Boolean(awaitingPayment)} methods={methods.length} />
             {awaitingPayment ? (
                 <Notice tone="warning" title={tb("awaitingPaymentTitle")} live={false}>
                     <div className="mt-2">

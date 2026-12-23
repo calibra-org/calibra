@@ -55,7 +55,7 @@ export function Header({
             <div data-shell="mobile-header" className="lg:hidden">
                 <HomeSwitch
                     home={
-                        <div className="flex flex-col gap-1 px-4 pt-2 pb-1.5">
+                        <div data-shell="home-header" className="flex flex-col gap-1 px-4 pt-2 pb-1.5">
                             <div className="flex items-center gap-2">
                                 <SearchOverlay
                                     tree={tree}

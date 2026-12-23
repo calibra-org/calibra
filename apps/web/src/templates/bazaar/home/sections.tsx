@@ -12,6 +12,7 @@ import {
     type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import type { CardProduct } from "#/lib/client/card-product";
 import { formatNumber } from "#/lib/format";
@@ -31,10 +32,12 @@ import {
 } from "../lib/home";
 import { chunk } from "../lib/rail";
 import { BrandTile } from "../product/brand-tile";
+import { CARD_DETAILS, CARD_FRAME, CARD_IMAGE_BOX, CARD_TITLE } from "../product/card-frame";
 import { ProductCard } from "../product/product-card";
 import { ProductImage } from "../product/product-image";
 import type { TitleAttrs } from "../product/product-rail";
 import { CategoryIcon } from "../ui/category-icon";
+import { Skeleton, SkeletonText } from "../ui/feedback";
 import { ChevronForward, SectionHeader } from "../ui/layout";
 import { Rail } from "../ui/rail";
 import { FOCUS_RING } from "../ui/styles";
@@ -44,8 +47,11 @@ import { FOCUS_RING } from "../ui/styles";
  * nothing when its data is empty, so a small shop gets a shorter page instead of empty boxes.
  */
 
-/** The one-line call-to-action bar under the hero: how many products are on sale now → `/deals`. */
-export function PromoStrip({ dealCount, look = STRIP_STYLES.deal }: { dealCount: number | null; look?: StripStyle }) {
+/**
+ * The one-line call-to-action bar under the hero: how many products are on sale now → `/deals`.
+ * `dealCount` is `undefined` while the number is still on its way: only the words wait.
+ */
+export function PromoStrip({ dealCount, look = STRIP_STYLES.deal }: { dealCount: number | null | undefined; look?: StripStyle }) {
     const t = useTranslations("bazaar.home.promo");
     const locale = useLocale();
     if (dealCount === 0) return null;
@@ -55,9 +61,17 @@ export function PromoStrip({ dealCount, look = STRIP_STYLES.deal }: { dealCount:
             className={cn("group flex h-11 items-center gap-3 rounded-pill ps-4 pe-2 lg:h-12", look.bar, FOCUS_RING)}
         >
             <BadgePercent aria-hidden="true" className="size-5 shrink-0" />
-            <span className="min-w-0 flex-1 truncate text-body-sm font-bold lg:text-body">
-                {dealCount ? t("deals", { formatted: formatNumber(dealCount, locale) }) : t("dealsGeneric")}
-            </span>
+            {dealCount === undefined ? (
+                <SkeletonText
+                    className="min-w-0 flex-1 text-body-sm lg:text-body"
+                    widths={["w-44"]}
+                    barClassName="bg-current opacity-30"
+                />
+            ) : (
+                <span className="min-w-0 flex-1 truncate text-body-sm font-bold lg:text-body">
+                    {dealCount ? t("deals", { formatted: formatNumber(dealCount, locale) }) : t("dealsGeneric")}
+                </span>
+            )}
             <span
                 className={cn(
                     "inline-flex h-7 shrink-0 items-center gap-0.5 rounded-pill px-3 text-body-sm font-bold transition-colors",
@@ -148,6 +162,20 @@ export function Shortcuts({ accountLinks = true }: { accountLinks?: boolean }) {
     );
 }
 
+/** The box of an automatic promo banner, shared with its loading state. */
+const PROMO_BANNER_BOX = "aspect-[16/10] overflow-hidden rounded-banner sm:aspect-[2.4/1] lg:aspect-[3/1]";
+const PROMO_BANNER_PAIR = "grid grid-cols-2 gap-2 lg:gap-4";
+
+/** The automatic pair while nothing about it is known. */
+export function PromoBannersSkeleton() {
+    return (
+        <div aria-hidden="true" className={PROMO_BANNER_PAIR}>
+            <Skeleton className={PROMO_BANNER_BOX} />
+            <Skeleton className={PROMO_BANNER_BOX} />
+        </div>
+    );
+}
+
 /** Banner looks, alternating so a pair never repeats: the deal gradient, then the soft accent. */
 const BANNER_TONES = [
     "bg-linear-to-l from-deal to-deal-strong text-deal-foreground rtl:bg-linear-to-r",
@@ -164,7 +192,7 @@ export function PromoBanners({ banners }: { banners: readonly PromoBanner[] }) {
     if (banners.length === 0) return null;
     return (
         <section aria-label={t("label")}>
-            <ul className={cn("grid gap-2 lg:gap-4", banners.length > 1 && "grid-cols-2")}>
+            <ul className={banners.length > 1 ? PROMO_BANNER_PAIR : "grid"}>
                 {banners.map((banner, index) => {
                     const tone = BANNER_TONES[index % BANNER_TONES.length];
                     const onGradient = index % BANNER_TONES.length === 0;
@@ -172,11 +200,7 @@ export function PromoBanners({ banners }: { banners: readonly PromoBanner[] }) {
                         <li key={banner.category.id}>
                             <ShopLink
                                 href={banner.href}
-                                className={cn(
-                                    "group relative flex aspect-[16/10] overflow-hidden rounded-banner sm:aspect-[2.4/1] lg:aspect-[3/1]",
-                                    tone,
-                                    FOCUS_RING,
-                                )}
+                                className={cn("group relative flex", PROMO_BANNER_BOX, tone, FOCUS_RING)}
                             >
                                 <span className="relative z-[1] flex max-w-[64%] flex-col justify-start gap-0.5 ps-3 pt-3 sm:max-w-[58%] sm:justify-center sm:ps-5 sm:pt-0 lg:gap-1.5 lg:ps-8">
                                     <span className="text-body leading-6 font-black sm:text-title-sm lg:text-headline">
@@ -236,6 +260,7 @@ export function CategoryTiles({
     title,
     titleAttrs,
     count = 8,
+    pending = false,
 }: {
     lists: readonly CategoryProducts[];
     tree: readonly CategoryNode[];
@@ -244,16 +269,18 @@ export function CategoryTiles({
     titleAttrs?: TitleAttrs;
     /** How many top categories to show (8 = one desktop row). */
     count?: number;
+    /** The products are still on their way: a category without its own image keeps an empty circle. */
+    pending?: boolean;
 }) {
     const t = useTranslations("bazaar.home");
     if (tree.length === 0) return null;
     const byId = new Map(lists.map((list) => [list.node.id, list.products]));
     const used = new Set<string>();
     return (
-        <section aria-labelledby="home-shop-by-category" className="flex flex-col gap-3">
+        <section aria-labelledby={pending ? undefined : "home-shop-by-category"} className="flex flex-col gap-3">
             <SectionHeader
                 title={
-                    <span id="home-shop-by-category" {...titleAttrs}>
+                    <span id={pending ? undefined : "home-shop-by-category"} {...titleAttrs}>
                         {title || t("shopByCategory")}
                     </span>
                 }
@@ -262,14 +289,20 @@ export function CategoryTiles({
             <ul className="grid grid-cols-4 gap-x-2 gap-y-4 md:grid-cols-6 lg:grid-cols-8">
                 {tree.slice(0, count).map((node) => {
                     const image = categoryTileImage(node, byId.get(node.id) ?? [], used);
+                    const waiting = pending && !image;
                     return (
                         <li key={node.id}>
                             <ShopLink
                                 href={node.href}
                                 className={cn("group flex flex-col items-center gap-2 rounded-tile text-center", FOCUS_RING)}
                             >
-                                <span className="relative grid aspect-square w-full max-w-24 place-items-center overflow-hidden rounded-full bg-muted transition-shadow group-hover:shadow-card-hover lg:max-w-28">
-                                    {image ? (
+                                <span
+                                    className={cn(
+                                        "relative grid aspect-square w-full max-w-24 place-items-center overflow-hidden rounded-full bg-muted transition-shadow group-hover:shadow-card-hover lg:max-w-28",
+                                        waiting && "animate-shimmer",
+                                    )}
+                                >
+                                    {waiting ? null : image ? (
                                         <ProductImage
                                             src={image}
                                             alt=""
@@ -289,6 +322,47 @@ export function CategoryTiles({
                 })}
             </ul>
         </section>
+    );
+}
+
+/** The ranked list's frame, columns and gaps, shared with its loading state. */
+const RANKED_SECTION = "flex flex-col gap-3 lg:rounded-banner lg:border lg:border-divider lg:p-4";
+const RANKED_COLUMN_WIDTH = "w-[17.5rem] lg:w-[calc((100%-2rem)/3)]";
+const RANKED_COLUMN = "flex flex-col divide-y divide-divider";
+
+/** The ranked list while its products load: the heading, the ranks and the rows are already real. */
+export function BestSellersSkeleton({ title, count = 9 }: { title?: ReactNode; count?: number }) {
+    const locale = useLocale();
+    const ranks = Array.from({ length: count }, (_, index) => index + 1);
+    return (
+        <div className={RANKED_SECTION}>
+            <SectionHeader
+                title={title ?? <SkeletonText widths={["w-36"]} />}
+                icon={Trophy}
+                href={routes.products.generate(undefined, { sort: "popularity" })}
+            />
+            <div aria-hidden="true" className="flex gap-4 overflow-hidden">
+                {chunk(ranks, 3).map((column) => (
+                    <div key={column[0]} className={cn("shrink-0", RANKED_COLUMN_WIDTH)}>
+                        <div className={RANKED_COLUMN}>
+                            {column.map((rank) => (
+                                <div key={rank}>
+                                    <div className={CARD_FRAME.mini}>
+                                        <span className="w-6 shrink-0 text-center text-display leading-none font-black text-accent-ink tabular-nums">
+                                            {formatNumber(rank, locale)}
+                                        </span>
+                                        <Skeleton className={cn("shrink-0", CARD_IMAGE_BOX.mini)} />
+                                        <div className={CARD_DETAILS.mini}>
+                                            <SkeletonText className={CARD_TITLE} widths={["w-4/5"]} />
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
     );
 }
 
@@ -313,10 +387,7 @@ export function BestSellers({
     const heading = title || t("bestSellers");
     const columns = chunk(products.slice(0, count), 3);
     return (
-        <section
-            aria-labelledby="home-best-sellers"
-            className="flex flex-col gap-3 lg:rounded-banner lg:border lg:border-divider lg:p-4"
-        >
+        <section aria-labelledby="home-best-sellers" className={RANKED_SECTION}>
             <SectionHeader
                 title={
                     <span id="home-best-sellers" {...titleAttrs}>
@@ -326,9 +397,9 @@ export function BestSellers({
                 icon={Trophy}
                 href={routes.products.generate(undefined, { sort: "popularity" })}
             />
-            <Rail label={heading} itemClassName="w-[17.5rem] lg:w-[calc((100%-2rem)/3)]" className="gap-4" arrows={false}>
+            <Rail label={heading} itemClassName={RANKED_COLUMN_WIDTH} className="gap-4" arrows={false}>
                 {columns.map((column, c) => (
-                    <ol key={c} start={c * 3 + 1} className="flex flex-col divide-y divide-divider">
+                    <ol key={c} start={c * 3 + 1} className={RANKED_COLUMN}>
                         {column.map((product, r) => (
                             <li key={product.id}>
                                 <ProductCard product={product} variant="ranked" rank={c * 3 + r + 1} />
@@ -338,6 +409,30 @@ export function BestSellers({
                 ))}
             </Rail>
         </section>
+    );
+}
+
+/** The width of a brand tile in its row. */
+const BRAND_ITEM = "w-28 lg:w-36";
+
+/** The brand row while it loads: tiles of the real size (`BrandTile`). */
+export function BrandRowSkeleton({ title, count }: { title: ReactNode; count: number }) {
+    return (
+        <div className="flex flex-col gap-3">
+            <SectionHeader title={title} icon={Award} href={routes.brands.generate()} />
+            <div aria-hidden="true" className="flex gap-2 overflow-hidden">
+                {Array.from({ length: count }, (_, index) => (
+                    <div
+                        key={index}
+                        className={cn("shrink-0 rounded-tile border border-divider bg-surface px-2 py-2.5", BRAND_ITEM)}
+                    >
+                        <span className="grid h-12 place-items-center lg:h-14">
+                            <Skeleton shape="line" className="h-4 w-3/4" />
+                        </span>
+                    </div>
+                ))}
+            </div>
+        </div>
     );
 }
 
@@ -367,12 +462,36 @@ export function BrandRow({
                 icon={Award}
                 href={routes.brands.generate()}
             />
-            <Rail label={heading} itemClassName="w-28 lg:w-36">
+            <Rail label={heading} itemClassName={BRAND_ITEM}>
                 {brands.map((brand) => (
                     <BrandTile key={brand.id} brand={brand} label={t("brandProducts", { brand: brand.name })} />
                 ))}
             </Rail>
         </section>
+    );
+}
+
+/** The trust strip's frame, shared with its loading state. */
+const TRUST_STRIP = "rounded-banner p-4 lg:p-6";
+const TRUST_GRID = "grid grid-cols-2 gap-4 lg:grid-cols-4";
+const TRUST_ITEM = "flex items-center gap-3";
+
+/** The trust strip while the shop's numbers are not known. */
+export function TrustStripSkeleton({ surface = "bg-muted" }: { surface?: string }) {
+    return (
+        <div aria-hidden="true" className={cn(TRUST_STRIP, surface)}>
+            <div className={TRUST_GRID}>
+                {Array.from({ length: 4 }, (_, index) => (
+                    <div key={index} className={TRUST_ITEM}>
+                        <Skeleton shape="circle" className="size-11 shrink-0 bg-surface" />
+                        <span className="flex min-w-0 flex-1 flex-col">
+                            <SkeletonText className="text-body-sm lg:text-body" widths={["w-3/4"]} barClassName="bg-border" />
+                            <SkeletonText className="text-caption lg:text-body-sm" widths={["w-1/2"]} barClassName="bg-border" />
+                        </span>
+                    </div>
+                ))}
+            </div>
+        </div>
     );
 }
 
@@ -429,10 +548,10 @@ export function TrustStrip({
         });
     }
     return (
-        <section aria-label={t("label", { shop })} className={cn("rounded-banner p-4 lg:p-6", surface)}>
-            <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <section aria-label={t("label", { shop })} className={cn(TRUST_STRIP, surface)}>
+            <ul className={TRUST_GRID}>
                 {items.map(({ key, icon: Icon, title, body }) => (
-                    <li key={key} className="flex items-center gap-3">
+                    <li key={key} className={TRUST_ITEM}>
                         <span className="grid size-11 shrink-0 place-items-center rounded-full bg-surface text-accent-ink shadow-xs">
                             <Icon aria-hidden="true" strokeWidth={1.7} className="size-5.5" />
                         </span>

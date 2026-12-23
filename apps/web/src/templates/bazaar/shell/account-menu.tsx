@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Heart, LogOut, MapPin, Package, UserRound } from "lucide-react";
+import { Heart, LogOut, MapPin, Package } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { logout } from "#/actions/auth";
@@ -11,7 +11,7 @@ import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { Menu } from "../ui/menu";
 
-import { ACCOUNT_TRIGGER_CLASS } from "./desktop-lazy";
+import { ACCOUNT_TRIGGER_CLASS, AccountTriggerIcons } from "./desktop-lazy";
 
 /**
  * A signed-in shopper's desktop account menu (hover or click): their name and phone, orders, lists,
@@ -26,8 +26,7 @@ export function SignedInAccountMenu({ session }: { session: ShopSession }) {
             openOnHover
             trigger={
                 <button type="button" aria-label={t("accountMenu")} className={ACCOUNT_TRIGGER_CLASS}>
-                    <UserRound aria-hidden="true" className="size-6" />
-                    <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
+                    <AccountTriggerIcons />
                 </button>
             }
             header={

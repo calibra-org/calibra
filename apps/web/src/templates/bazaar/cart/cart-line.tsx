@@ -23,6 +23,7 @@ import { FOCUS_RING } from "../ui/styles";
 import { useToast } from "../ui/toast";
 
 import { focusAfterRemoval } from "./focus-after-removal";
+import { LINE_DETAILS, LINE_FOOT, LINE_IMAGE, LINE_ITEM, LINE_MEDIA, LINE_NAME, LINE_NOTE, LINE_ROW } from "./frame";
 
 /** Below this many units left, the line warns "only N left" (the cap itself comes from the API). */
 const LOW_STOCK_HINT = 5;
@@ -215,18 +216,15 @@ export function CartLine({
             ref={row}
             aria-busy={pending || undefined}
             data-testid="cart-line"
-            className={cn("py-4 transition-opacity", busy === "remove" && "opacity-50")}
+            className={cn(LINE_ITEM, "transition-opacity", busy === "remove" && "opacity-50")}
         >
-            <div className="flex gap-3 lg:gap-5">
-                <div className="flex w-26 shrink-0 flex-col items-center gap-3 lg:w-32">
+            <div className={LINE_ROW}>
+                <div className={LINE_MEDIA}>
                     <ShopLink
                         href={href}
                         tabIndex={-1}
                         aria-hidden="true"
-                        className={cn(
-                            "relative block aspect-square w-full overflow-hidden rounded-card bg-surface",
-                            blocked && "opacity-50 grayscale",
-                        )}
+                        className={cn(LINE_IMAGE, blocked && "opacity-50 grayscale")}
                     >
                         <ProductImage src={line.image} alt={name} sizes="(min-width: 1024px) 128px, 104px" priority={priority} />
                     </ShopLink>
@@ -243,14 +241,8 @@ export function CartLine({
                         />
                     )}
                 </div>
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <ShopLink
-                        href={href}
-                        className={cn(
-                            "line-clamp-2 text-body leading-7 font-medium text-foreground hover:text-accent-ink",
-                            FOCUS_RING,
-                        )}
-                    >
+                <div className={LINE_DETAILS}>
+                    <ShopLink href={href} className={cn("line-clamp-2 hover:text-accent-ink", LINE_NAME, FOCUS_RING)}>
                         {name}
                     </ShopLink>
                     {labels.length > 0 ? (
@@ -261,7 +253,7 @@ export function CartLine({
                         </ul>
                     ) : null}
                     {!blocked ? (
-                        <p className="flex items-center gap-1.5 text-body-sm text-muted-foreground">
+                        <p className={cn("flex items-center gap-1.5", LINE_NOTE)}>
                             <PackageCheck aria-hidden="true" className="size-4 shrink-0 text-success-ink" />
                             {tb("inStock")}
                         </p>
@@ -271,7 +263,7 @@ export function CartLine({
                             {tb("onlyLeft", { formatted: formatNumber(line.max_quantity ?? 0, locale) })}
                         </p>
                     ) : null}
-                    <div className="mt-auto flex flex-wrap items-end justify-between gap-x-3 gap-y-2 pt-2">
+                    <div className={LINE_FOOT}>
                         <div className="flex flex-col">
                             {line.quantity > 1 ? (
                                 <span className="text-caption text-muted-foreground">

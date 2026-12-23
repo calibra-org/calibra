@@ -21,6 +21,9 @@ export interface CartSuggestions {
     recent: Product[];
 }
 
+/** How many best sellers an empty cart suggests. */
+export const POPULAR_LIMIT = 16;
+
 /**
  * Load the cart page's rails: "complete your cart" from the related products of the first few
  * cart products (one detail read each, in parallel), popular picks when the cart is empty (or has
@@ -38,7 +41,7 @@ export async function loadCartSuggestions(cart: Cart | null): Promise<CartSugges
         : await legacyRelated(details, inCart);
     const popular =
         complete.length === 0
-            ? (await productRail({ sort: "popularity", limit: 16 })).filter((product) => !inCart.has(product.id))
+            ? (await productRail({ sort: "popularity", limit: POPULAR_LIMIT })).filter((product) => !inCart.has(product.id))
             : [];
     const recent = recentRows.map((row) => row.product).filter((product) => !inCart.has(product.id));
     return { complete, popular, recent };

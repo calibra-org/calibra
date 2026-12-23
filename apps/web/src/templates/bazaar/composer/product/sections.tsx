@@ -9,13 +9,14 @@ import { isBoughtTogether } from "#/lib/recs/lists";
 import { routes } from "#/lib/routes";
 
 import { PDP_SECTIONS } from "../../lib/pdp";
+import { textFits } from "../../lib/text-fit";
 import { ReviewList, ReviewSummary } from "../../pdp/reviews";
 import { SpecsTable } from "../../pdp/specs-table";
 import { ProductRail } from "../../product/product-rail";
 import { RecentlyViewedRail } from "../../product/recently-viewed-rail";
 import { RecsMeasure } from "../../product/recs-measure";
+import { ProductRailSkeleton } from "../../product/skeletons";
 import { Expandable } from "../../ui/expandable";
-import { Separator } from "../../ui/layout";
 
 import {
     BadgesBlock,
@@ -28,6 +29,7 @@ import {
     TrustBlock,
 } from "./blocks";
 import type { ProductContext, ProductRenderer } from "./context";
+import { DESCRIPTION_HEIGHTS, DETAILS_HEADING, DetailsFrame, RailBlock } from "./frame";
 
 /**
  * The product page's blocks as Composer renderers. With the default composition they render the
@@ -37,62 +39,63 @@ import type { ProductContext, ProductRenderer } from "./context";
  * current product renders nothing for shoppers and a placeholder in the editor's frame.
  */
 
-/** How tall the clamped description is per `collapsed_height` (`medium` is the classic page's). */
-const DESCRIPTION_HEIGHTS: Record<string, string> = { short: "7rem", medium: "11rem", tall: "18rem" };
-
-/** The classic details band: before every details block except the zone's first. */
-function DetailsBand({ section, zone }: { section: SectionInstance; zone: readonly SectionInstance[] }) {
-    return zone[0]?.id === section.id ? null : <Separator variant="band" className="my-0" />;
-}
-
-/** The section wrapper the details blocks share (anchor offset under the sticky tabs, desktop rule). */
-function DetailsSection({
-    id,
-    first,
-    labelledBy,
-    label,
-    children,
-}: {
-    id?: string;
-    first: boolean;
-    labelledBy?: string;
-    label?: string;
-    children: ReactNode;
-}) {
-    return (
-        <section
-            id={id}
-            aria-labelledby={labelledBy}
-            aria-label={label}
-            className={first ? "scroll-mt-32 py-4 lg:py-6" : "scroll-mt-32 py-4 lg:border-t lg:border-divider lg:py-6"}
-        >
-            {children}
-        </section>
-    );
-}
-
 const DETAILS_ONLY = new Set(["bazaar.pdp_description", "bazaar.pdp_specs", "bazaar.pdp_reviews"]);
 
-const isFirst = (section: SectionInstance, zone: readonly SectionInstance[]) => zone[0]?.id === section.id;
+const badgeItems = (section: SectionInstance, locale: string) =>
+    ((section.settings.items as IconItem[] | undefined) ?? []).filter((item) => localText(item.title, locale));
+
+/** Whether a details block renders anything (in the editor an empty one shows its placeholder). */
+function showsDetails(section: SectionInstance, context: ProductContext): boolean {
+    if (context.edit) return true;
+    const { model } = context.shell.data;
+    if (section.type === "bazaar.pdp_description") return Boolean(model.descriptionHtml);
+    if (section.type === "bazaar.pdp_specs") return model.specCount > 0;
+    if (section.type === "bazaar.pdp_badges") return badgeItems(section, context.locale).length > 0;
+    if (section.type === "bazaar.pdp_note") return Boolean(localText(section.settings.body, context.locale));
+    return true;
+}
+
+interface DetailsPlace {
+    section: SectionInstance;
+    context: ProductContext;
+    zone: readonly SectionInstance[];
+}
+
+/** The section wrapper of the description, specifications and reviews (an anchor under the sticky tabs). */
+function DetailsSection({
+    id,
+    labelledBy,
+    context,
+    children,
+    ...place
+}: DetailsPlace & { id: string; labelledBy: string; children: ReactNode }) {
+    return (
+        <DetailsFrame {...place} shows={(entry) => showsDetails(entry, context)} id={id} labelledBy={labelledBy}>
+            {children}
+        </DetailsFrame>
+    );
+}
 
 function Description({ section, context, zone }: { section: SectionInstance; context: ProductContext; zone: SectionInstance[] }) {
     const t = useTranslations("bazaar.pdp");
     const html = context.shell.data.model.descriptionHtml;
     if (!html) return emptyBlock(context, "pdp_description", "noData");
-    const height = DESCRIPTION_HEIGHTS[String(section.settings.collapsed_height)] ?? DESCRIPTION_HEIGHTS.medium;
+    const height = DESCRIPTION_HEIGHTS[String(section.settings.collapsed_height)] ?? DESCRIPTION_HEIGHTS.medium!;
     return (
-        <>
-            <DetailsBand section={section} zone={zone} />
-            <DetailsSection id={PDP_SECTIONS.intro} labelledBy="bz-intro" first={isFirst(section, zone)}>
-                <h2 id="bz-intro" className="mb-3 text-title-sm font-bold text-foreground lg:text-title">
-                    {t("introduction")}
-                </h2>
-                <Expandable moreLabel={t("readMore")} lessLabel={t("readLess")} collapsedHeight={height}>
-                    {/* oxlint-disable-next-line react/no-danger -- operator HTML passed through the server-side allowlist sanitizer (lib/sanitize-html.ts) */}
-                    <div className="bz-rich-text" dangerouslySetInnerHTML={{ __html: html }} />
-                </Expandable>
-            </DetailsSection>
-        </>
+        <DetailsSection id={PDP_SECTIONS.intro} labelledBy="bz-intro" section={section} context={context} zone={zone}>
+            <h2 id="bz-intro" className={DETAILS_HEADING}>
+                {t("introduction")}
+            </h2>
+            <Expandable
+                moreLabel={t("readMore")}
+                lessLabel={t("readLess")}
+                collapsedHeight={`${height}rem`}
+                fits={textFits(html, height)}
+            >
+                {/* oxlint-disable-next-line react/no-danger -- operator HTML passed through the server-side allowlist sanitizer (lib/sanitize-html.ts) */}
+                <div className="bz-rich-text" dangerouslySetInnerHTML={{ __html: html }} />
+            </Expandable>
+        </DetailsSection>
     );
 }
 
@@ -100,20 +103,14 @@ function Specs({ section, context, zone }: { section: SectionInstance; context: 
     const tp = useTranslations("product");
     const { model } = context.shell.data;
     if (model.specCount === 0) return emptyBlock(context, "pdp_specs", "noData");
+    const title = localText(section.settings.title, context.locale) ?? tp("specs");
     return (
-        <>
-            <DetailsBand section={section} zone={zone} />
-            <DetailsSection id={PDP_SECTIONS.specs} labelledBy="bz-specs" first={isFirst(section, zone)}>
-                <h2
-                    id="bz-specs"
-                    {...editable(context, section.id, "title")}
-                    className="mb-3 text-title-sm font-bold text-foreground lg:text-title"
-                >
-                    {localText(section.settings.title, context.locale) ?? tp("specs")}
-                </h2>
-                <SpecsTable groups={model.specGroups} total={model.specCount} />
-            </DetailsSection>
-        </>
+        <DetailsSection id={PDP_SECTIONS.specs} labelledBy="bz-specs" section={section} context={context} zone={zone}>
+            <h2 id="bz-specs" {...editable(context, section.id, "title")} className={DETAILS_HEADING}>
+                {title}
+            </h2>
+            <SpecsTable heading={title} groups={model.specGroups} total={model.specCount} />
+        </DetailsSection>
     );
 }
 
@@ -124,64 +121,37 @@ function Reviews({ section, context, zone }: { section: SectionInstance; context
     const { model } = context.shell.data;
     const { stats } = model;
     return (
-        <>
-            <DetailsBand section={section} zone={zone} />
-            <DetailsSection id={PDP_SECTIONS.reviews} labelledBy="bz-reviews" first={isFirst(section, zone)}>
-                <h2
-                    id="bz-reviews"
-                    className="mb-4 flex items-baseline gap-2 text-title-sm font-bold text-foreground lg:text-title"
-                >
-                    <span {...editable(context, section.id, "title")}>
-                        {localText(section.settings.title, context.locale) ?? tr("title")}
+        <DetailsSection id={PDP_SECTIONS.reviews} labelledBy="bz-reviews" section={section} context={context} zone={zone}>
+            <h2 id="bz-reviews" className="mb-4 flex items-baseline gap-2 text-title-sm font-bold text-foreground lg:text-title">
+                <span {...editable(context, section.id, "title")}>
+                    {localText(section.settings.title, context.locale) ?? tr("title")}
+                </span>
+                {stats.count > 0 ? (
+                    <span className="text-body-sm font-medium text-muted-foreground">
+                        {t("reviewsCount", { count: stats.count, formatted: formatNumber(stats.count, locale) })}
                     </span>
-                    {stats.count > 0 ? (
-                        <span className="text-body-sm font-medium text-muted-foreground">
-                            {t("reviewsCount", { count: stats.count, formatted: formatNumber(stats.count, locale) })}
-                        </span>
-                    ) : null}
-                </h2>
-                <div className="flex flex-col gap-6 lg:flex-row lg:gap-10">
-                    <ReviewSummary
-                        stats={stats}
-                        author={context.shell.author}
-                        className="lg:sticky lg:top-[calc(var(--sticky-top)+4rem)] lg:w-64 lg:shrink-0 lg:self-start"
-                    />
-                    <div className="min-w-0 flex-1">
-                        <ReviewList reviews={model.reviews} stats={stats} author={context.shell.author} />
-                    </div>
+                ) : null}
+            </h2>
+            <div className="flex flex-col gap-6 lg:flex-row lg:gap-10">
+                <ReviewSummary
+                    stats={stats}
+                    author={context.shell.author}
+                    className="lg:sticky lg:top-[calc(var(--sticky-top)+4rem)] lg:w-64 lg:shrink-0 lg:self-start"
+                />
+                <div className="min-w-0 flex-1">
+                    <ReviewList reviews={model.reviews} stats={stats} author={context.shell.author} />
                 </div>
-            </DetailsSection>
-        </>
-    );
-}
-
-/** A details-column wrapper for the new blocks (badges, note, trust): the band, then the block. */
-function DetailsBlock({
-    section,
-    zone,
-    children,
-}: {
-    section: SectionInstance;
-    zone: readonly SectionInstance[];
-    children: ReactNode;
-}) {
-    return (
-        <>
-            <DetailsBand section={section} zone={zone} />
-            <div className={isFirst(section, zone) ? "py-4 lg:py-6" : "py-4 lg:border-t lg:border-divider lg:py-6"}>
-                {children}
             </div>
-        </>
+        </DetailsSection>
     );
 }
 
-/** A rail with its band (only when it has something to show, exactly like the classic page). */
-function RailBlock({ children }: { children: ReactNode }) {
+/** A details-column wrapper for the new blocks (badges, note, trust). */
+function DetailsBlock({ context, children, ...place }: DetailsPlace & { children: ReactNode }) {
     return (
-        <>
-            <Separator variant="band" className="my-0" />
+        <DetailsFrame {...place} shows={(entry) => showsDetails(entry, context)}>
             {children}
-        </>
+        </DetailsFrame>
     );
 }
 
@@ -192,7 +162,7 @@ function Trust({ section, context, zone }: { section: SectionInstance; context: 
     /** Description, specs and reviews are required and live only in `details`: without them this is the rails zone. */
     if (!zone.some((s) => DETAILS_ONLY.has(s.type))) return <RailBlock>{block}</RailBlock>;
     return (
-        <DetailsBlock section={section} zone={zone}>
+        <DetailsBlock section={section} context={context} zone={zone}>
             {block}
         </DetailsBlock>
     );
@@ -324,12 +294,10 @@ export const PRODUCT_RENDERERS: Record<string, ProductRenderer> = {
     },
     "bazaar.pdp_badges": {
         Component: ({ section, context, zone }) => {
-            const items = ((section.settings.items as IconItem[] | undefined) ?? []).filter((item) =>
-                localText(item.title, context.locale),
-            );
+            const items = badgeItems(section, context.locale);
             if (items.length === 0) return emptyBlock(context, "pdp_badges");
             return (
-                <DetailsBlock section={section} zone={zone}>
+                <DetailsBlock section={section} context={context} zone={zone}>
                     <BadgesBlock
                         context={context}
                         section={section}
@@ -346,7 +314,7 @@ export const PRODUCT_RENDERERS: Record<string, ProductRenderer> = {
             const body = localText(section.settings.body, context.locale);
             if (!body) return emptyBlock(context, "pdp_note");
             return (
-                <DetailsBlock section={section} zone={zone}>
+                <DetailsBlock section={section} context={context} zone={zone}>
                     <TextBlock context={context} section={section} title={title} body={body} />
                 </DetailsBlock>
             );
@@ -394,6 +362,11 @@ export const PRODUCT_RENDERERS: Record<string, ProductRenderer> = {
         },
     },
     "bazaar.pdp_collection": {
+        Skeleton: () => (
+            <RailBlock>
+                <ProductRailSkeleton icon={Sparkles} variant="boxed" />
+            </RailBlock>
+        ),
         load: (context, settings) => loadCollectionBlock(context, settings),
         Component: ({ section, context, data }) => {
             const loaded = data as CollectionBlockData;

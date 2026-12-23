@@ -47,3 +47,8 @@ export function sortChange(next: CatalogSort | null, defaultSort: CatalogSort | 
     if (next === defaultSort) return null;
     return next ?? SHOP_ORDER_SORT;
 }
+
+/** The label key of a sort option (`null` is the shop's own order). */
+export function sortKey(sort: string | null): string {
+    return sort ?? "default";
+}

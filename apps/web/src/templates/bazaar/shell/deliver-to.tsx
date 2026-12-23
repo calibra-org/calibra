@@ -10,6 +10,8 @@ import { cn } from "#/templates/bazaar/lib/cn";
 
 import { FOCUS_RING } from "../ui/styles";
 
+import { deliverToClasses } from "./deliver-to-classes";
+
 /** The serializable deliver-to state the server loads (`loadDeliverTo()`). */
 export interface DeliverToData {
     summary: string | null;
@@ -58,9 +60,10 @@ export function DeliverTo({
                     setOpen(true);
                 }}
                 className={cn(
-                    "inline-flex min-w-0 items-center gap-1.5 rounded-control text-body-sm transition-colors",
+                    deliverToClasses(variant),
+                    "transition-colors",
                     FOCUS_RING,
-                    variant === "chip" ? "h-8 px-2 hover:bg-muted" : "h-7 w-full",
+                    variant === "chip" && "hover:bg-muted",
                     data.summary ? "text-foreground" : "font-bold text-accent-ink",
                     className,
                 )}

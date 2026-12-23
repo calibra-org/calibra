@@ -19,10 +19,8 @@ import { type OverlayController, useOverlay } from "../ui/overlay";
 import { Sheet } from "../ui/sheet";
 import { FOCUS_RING, iconButtonClasses } from "../ui/styles";
 
+import { GALLERY, GALLERY_SIZES, GALLERY_THUMBS as THUMBS } from "./product-frame";
 import { useVariationImage } from "./purchase";
-
-/** How many thumbnails the desktop strip shows before the "+N" tile. */
-const THUMBS = 5;
 
 /** An embla carousel in the page direction, with its selected index kept in state. */
 function useCarousel(startIndex = 0, canDrag?: () => boolean) {
@@ -64,6 +62,12 @@ export function Gallery({ images, name, actions }: { images: GalleryImage[]; nam
     const focusMediaId = useVariationImage();
     const mobile = useCarousel();
     const [active, setActive] = useState(0);
+    /** The stage fades from one image to the next, never in on arrival: the loading state already showed the first. */
+    const [switched, setSwitched] = useState(false);
+    const show = (index: number) => {
+        setSwitched(true);
+        setActive(index);
+    };
     const viewer = useOverlay<number>();
     const [seenFocus, setSeenFocus] = useState<number | null>(null);
     const focusIndex = focusMediaId === null ? -1 : images.findIndex((img) => img.mediaId === focusMediaId);
@@ -71,7 +75,7 @@ export function Gallery({ images, name, actions }: { images: GalleryImage[]; nam
     /** A newly picked variation image becomes the stage (state adjusted while rendering, not in an effect). */
     if (focusMediaId !== seenFocus) {
         setSeenFocus(focusMediaId);
-        if (focusIndex >= 0) setActive(focusIndex);
+        if (focusIndex >= 0 && focusIndex !== active) show(focusIndex);
     }
 
     useEffect(() => {
@@ -90,14 +94,14 @@ export function Gallery({ images, name, actions }: { images: GalleryImage[]; nam
     const more = images.length - THUMBS;
 
     return (
-        <section aria-label={t("gallery")} aria-roledescription="carousel" className="flex flex-col gap-3">
-            <div className="relative -mx-4 lg:hidden">
+        <section aria-label={t("gallery")} aria-roledescription="carousel" className={GALLERY.root}>
+            <div className={GALLERY.phone}>
                 <div ref={mobile.ref} className="overflow-hidden">
                     <ul className="flex touch-pan-y">
                         {images.map((img, i) => (
                             <li
                                 key={img.mediaId}
-                                className="min-w-0 shrink-0 grow-0 basis-full px-4"
+                                className={GALLERY.slide}
                                 inert={i !== mobile.index}
                                 aria-hidden={i !== mobile.index || undefined}
                                 aria-roledescription="slide"
@@ -107,19 +111,16 @@ export function Gallery({ images, name, actions }: { images: GalleryImage[]; nam
                                     type="button"
                                     onClick={() => viewer.open(i)}
                                     aria-label={tp("zoomImage", { index: i + 1, name: img.alt || name })}
-                                    className={cn(
-                                        "relative block aspect-square w-full overflow-hidden rounded-tile bg-surface",
-                                        FOCUS_RING,
-                                    )}
+                                    className={cn(GALLERY.slideTile, FOCUS_RING)}
                                 >
                                     <Image
                                         src={img.url}
                                         alt=""
                                         fill
-                                        sizes="100vw"
+                                        sizes={GALLERY_SIZES.phone}
                                         priority={i === 0}
                                         loading={i === 0 ? "eager" : "lazy"}
-                                        className="object-contain p-[4%] mix-blend-multiply"
+                                        className={GALLERY.slideImage}
                                     />
                                 </button>
                             </li>
@@ -127,49 +128,40 @@ export function Gallery({ images, name, actions }: { images: GalleryImage[]; nam
                     </ul>
                 </div>
                 {images.length > 1 ? (
-                    <span
-                        aria-hidden="true"
-                        className="absolute start-7 bottom-3 inline-flex h-7 items-center gap-1.5 rounded-pill bg-toast/80 px-2.5 text-caption font-bold text-toast-foreground tabular-nums"
-                    >
+                    <span aria-hidden="true" className={GALLERY.counter}>
                         <Images className="size-3.5" />
                         {formatNumber(mobile.index + 1, locale)} / {formatNumber(images.length, locale)}
                     </span>
                 ) : null}
                 {images.length > 1 ? (
-                    <div aria-hidden="true" className="mt-2 flex justify-center gap-1">
+                    <div aria-hidden="true" className={GALLERY.dots}>
                         {images.map((img, i) => (
                             <span
                                 key={img.mediaId}
-                                className={cn(
-                                    "h-1.5 rounded-pill transition-all duration-250",
-                                    i === mobile.index ? "w-4 bg-accent" : "w-1.5 bg-border-strong",
-                                )}
+                                className={cn(GALLERY.dot, i === mobile.index ? GALLERY.dotOn : GALLERY.dotOff)}
                             />
                         ))}
                     </div>
                 ) : null}
             </div>
 
-            <div className="hidden gap-3 lg:flex">
-                {actions ? <div className="flex shrink-0 flex-col gap-1">{actions}</div> : null}
-                <div className="flex min-w-0 flex-1 flex-col gap-3">
+            <div className={GALLERY.desktop}>
+                {actions ? <div className={GALLERY.actions}>{actions}</div> : null}
+                <div className={GALLERY.column}>
                     <button
                         type="button"
                         onClick={() => viewer.open(active)}
                         aria-label={tp("zoomImage", { index: active + 1, name: stage.alt || name })}
-                        className={cn(
-                            "group relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-tile bg-surface",
-                            FOCUS_RING,
-                        )}
+                        className={cn("group cursor-zoom-in", GALLERY.stage, FOCUS_RING)}
                     >
                         <Image
                             key={stage.url}
                             src={stage.url}
                             alt=""
                             fill
-                            sizes="(min-width: 1280px) 34vw, 40vw"
+                            sizes={GALLERY_SIZES.desktop}
                             priority={active === 0}
-                            className="animate-fade-in object-contain p-[5%] mix-blend-multiply"
+                            className={cn(GALLERY.stageImage, switched && "animate-fade-in")}
                         />
                         <span
                             aria-hidden="true"
@@ -179,21 +171,22 @@ export function Gallery({ images, name, actions }: { images: GalleryImage[]; nam
                         </span>
                     </button>
                     {images.length > 1 ? (
-                        <ul className="flex gap-2">
+                        <ul className={GALLERY.thumbs}>
                             {images.slice(0, THUMBS).map((img, i) => {
                                 const last = i === THUMBS - 1 && more > 0;
                                 return (
                                     <li key={img.mediaId}>
                                         <button
                                             type="button"
-                                            onClick={() => (last ? viewer.open(i) : setActive(i))}
-                                            onMouseEnter={() => (last ? undefined : setActive(i))}
+                                            onClick={() => (last ? viewer.open(i) : show(i))}
+                                            onMouseEnter={() => (last ? undefined : show(i))}
                                             aria-label={
                                                 last ? tp("moreImages", { count: more + 1 }) : t("showImage", { index: i + 1 })
                                             }
                                             aria-current={i === active && !last ? "true" : undefined}
                                             className={cn(
-                                                "relative block size-18 overflow-hidden rounded-card border bg-surface transition-colors",
+                                                GALLERY.thumb,
+                                                "transition-colors",
                                                 FOCUS_RING,
                                                 i === active && !last
                                                     ? "border-accent"

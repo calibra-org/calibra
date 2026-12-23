@@ -11,14 +11,17 @@ import { cn } from "#/templates/bazaar/lib/cn";
 
 import { DeliverTo, type DeliverToData } from "../shell/deliver-to";
 import { getShellDeliverTo } from "../shell/load-shell";
+import { SkeletonText } from "../ui/feedback";
 
 function Row({
     icon: Icon,
     tone = "muted",
+    className,
     children,
 }: {
     icon: LucideIcon;
     tone?: "muted" | "accent" | "warning";
+    className?: string;
     children: ReactNode;
 }) {
     return (
@@ -32,16 +35,11 @@ function Row({
                     tone === "muted" && "text-muted-foreground",
                 )}
             />
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-body-sm">{children}</div>
+            <div className={cn("flex min-w-0 flex-1 flex-col gap-0.5 text-body-sm", className)}>{children}</div>
         </div>
     );
 }
 
-/**
- * The product's service rows (warranty, delivery estimate to the shopper's deliver-to choice,
- * digital delivery), rendered on the server and slotted into the desktop buy box and the phone's
- * services card. Rows without data are left out.
- */
 /**
  * The shipping row for the shopper's deliver-to choice: reads their cookie / address book and prices
  * shipping for it, so it is a hole of the cached product page and streams in after it.
@@ -57,29 +55,40 @@ async function DeliveryRowLive({ price }: { price: number }) {
     return deliveryRow({ estimate, deliverTo, td, price: (minCost) => formatPrice(minCost, money, locale), locale });
 }
 
-/** The delivery row's box while the shopper's estimate streams in (no layout shift). */
+/**
+ * The delivery row is two lines tall whatever it says ("choose an address" over its button, or the
+ * cost over the estimate): it arrives after the page, and the price and the button sit right under it.
+ */
+const DELIVERY_BOX = "min-h-14";
+
+/** The delivery row while the shopper's estimate streams in. */
 function DeliveryRowPlaceholder() {
     return (
-        <Row icon={Truck}>
-            <span aria-hidden="true" className="h-4 w-44 max-w-full animate-pulse rounded-control bg-muted" />
-            <span aria-hidden="true" className="h-3.5 w-32 max-w-full animate-pulse rounded-control bg-muted" />
+        <Row icon={Truck} className={DELIVERY_BOX}>
+            <SkeletonText widths={["w-44"]} />
+            <SkeletonText className="mt-1" widths={["w-28"]} />
         </Row>
     );
 }
 
 /**
- * Warranty, digital delivery or the shipping estimate. The page around it is cached per shop; the
- * shipping row depends on the shopper's deliver-to choice, so it is a `<Suspense>` hole.
+ * The product's service rows (warranty, then digital delivery or the shipping estimate), rendered on
+ * the server and slotted into the desktop buy box and the phone's services card; rows without data
+ * are left out. The page around it is cached per shop; the shipping row depends on the shopper's
+ * deliver-to choice, so it is a `<Suspense>` hole. `pending` (the page's loading state) keeps that
+ * hole's placeholder and reads nothing.
  */
 export async function ServiceRows({
     warranty,
     digital,
     price,
+    pending = false,
 }: {
     warranty: string | null | undefined;
     digital: boolean;
     /** The product's current price (the estimate's basket amount). */
     price: number;
+    pending?: boolean;
 }) {
     const [t, locale] = await Promise.all([getTranslations("bazaar.pdp"), getLocale()]);
     return (
@@ -93,6 +102,8 @@ export async function ServiceRows({
                 <Row icon={Download} tone="accent">
                     <span className="font-medium text-foreground">{t("digital")}</span>
                 </Row>
+            ) : pending ? (
+                <DeliveryRowPlaceholder />
             ) : (
                 <Suspense fallback={<DeliveryRowPlaceholder />}>
                     <DeliveryRowLive price={price} />
@@ -119,7 +130,7 @@ function deliveryRow({
     if (!estimate) return null;
     if (estimate.kind === "choose") {
         return (
-            <Row icon={Truck}>
+            <Row icon={Truck} className={DELIVERY_BOX}>
                 <span className="text-muted-foreground">{td("pdpChoose")}</span>
                 <DeliverTo data={deliverTo} className="-ms-2 self-start" />
             </Row>
@@ -127,7 +138,7 @@ function deliveryRow({
     }
     if (estimate.kind === "unavailable") {
         return (
-            <Row icon={Truck} tone="warning">
+            <Row icon={Truck} tone="warning" className={DELIVERY_BOX}>
                 <span className="text-warning-ink" data-testid="shipping-estimate">
                     {td("pdpUnavailable", { place: estimate.place })}
                 </span>
@@ -135,7 +146,7 @@ function deliveryRow({
         );
     }
     return (
-        <Row icon={Truck} tone="accent">
+        <Row icon={Truck} tone="accent" className={DELIVERY_BOX}>
             <span className="font-medium text-foreground" data-testid="shipping-estimate">
                 {estimate.minCost === 0
                     ? td("pdpFree", { place: estimate.place })

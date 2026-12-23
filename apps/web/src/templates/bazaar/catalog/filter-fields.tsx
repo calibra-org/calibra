@@ -29,6 +29,8 @@ import { RadioGroup, type RadioOption, RangeSlider, Switch } from "../ui/control
 import { AdornedInput } from "../ui/field";
 import { FOCUS_RING } from "../ui/styles";
 
+import { PRICE_ENDS, PRICE_FIELD_LABEL, PRICE_FIELDS, PRICE_FILTER } from "./frame";
+
 /** A major-unit amount in the locale's digits with the currency label (`۱۲٬۵۰۰٬۰۰۰ تومان`). */
 export function useAmountLabel(currency: string): (value: number) => string {
     const locale = useLocale();
@@ -140,9 +142,9 @@ export function PriceFilter({
     };
 
     return (
-        <div className="flex flex-col gap-3">
+        <div className={PRICE_FILTER}>
             <form
-                className="flex flex-col gap-2"
+                className={PRICE_FIELDS}
                 onSubmit={(event) => {
                     event.preventDefault();
                     commitFields();
@@ -157,7 +159,7 @@ export function PriceFilter({
                     <AdornedInput
                         key={key}
                         id={`${id}-${key}`}
-                        start={<span className="inline-block min-w-7">{label}</span>}
+                        start={<span className={PRICE_FIELD_LABEL}>{label}</span>}
                         end={currency}
                         inputMode="numeric"
                         autoComplete="off"
@@ -189,7 +191,7 @@ export function PriceFilter({
                         }}
                         onValueCommitted={(next) => commit(next[0], next[1])}
                     />
-                    <div className="flex justify-between gap-2 text-caption text-muted-foreground tabular-nums">
+                    <div className={PRICE_ENDS}>
                         <span>{amount(span.min)}</span>
                         <span>{amount(span.max)}</span>
                     </div>

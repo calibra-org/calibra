@@ -15,6 +15,7 @@ import { Spinner } from "../ui/spinner";
 import { FOCUS_RING } from "../ui/styles";
 import { useToast } from "../ui/toast";
 
+import { ORDER_NUMBER_BOX, ORDER_NUMBER_ICON, ORDER_NUMBER_TEXT } from "./frame";
 import { PaymentMethods } from "./payment-methods";
 
 /**
@@ -40,21 +41,19 @@ export function OrderNumberCopy({ value, shown }: { value: string; shown: string
             type="button"
             onClick={copy}
             aria-label={`${t("copy")}: ${shown}`}
-            className={cn(
-                "group inline-flex items-center gap-3 rounded-tile border border-dashed border-border-strong bg-muted px-4 py-2.5 transition-colors hover:border-accent-ink",
-                FOCUS_RING,
-            )}
+            className={cn("group transition-colors hover:border-accent-ink", ORDER_NUMBER_BOX, FOCUS_RING)}
         >
             <span className="flex flex-col items-start">
                 <span className="text-caption text-muted-foreground">{t("orderNumber")}</span>
-                <span data-testid="order-number" className="text-title font-black tracking-wider text-foreground tabular-nums">
+                <span data-testid="order-number" className={ORDER_NUMBER_TEXT}>
                     {shown}
                 </span>
             </span>
             <span
                 aria-hidden="true"
                 className={cn(
-                    "grid size-8 place-items-center rounded-control transition-colors",
+                    "transition-colors",
+                    ORDER_NUMBER_ICON,
                     copied ? "bg-success-soft text-success-ink" : "bg-surface text-muted-foreground group-hover:text-accent-ink",
                 )}
             >

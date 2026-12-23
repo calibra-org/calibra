@@ -5,7 +5,9 @@ import { getReturns } from "#/lib/account-data";
 import { parsePage } from "#/lib/account-orders";
 import { ShopperHole } from "#/lib/live-hole";
 import { routes } from "#/lib/routes";
-import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
+import { ReturnsSkeleton } from "#/templates/bazaar/account/skeleton";
+import { rowsHint } from "#/templates/bazaar/cart/count-hint";
+import { RememberCount } from "#/templates/bazaar/cart/count-hint-mark";
 import { AccountReturnsView } from "#/templates/bazaar/views/account-returns";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -25,13 +27,18 @@ async function ReturnsPageContent({
     setRequestLocale(locale);
     const page = parsePage(query.page);
     const returns = await getReturns(page);
-    return <AccountReturnsView page={page} returns={returns} />;
+    return (
+        <>
+            <RememberCount hint={rowsHint("returns")} count={returns.data.length} />
+            <AccountReturnsView page={page} returns={returns} />
+        </>
+    );
 }
 
 /** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
 export default function ReturnsPage(props: { params: Promise<{ locale: string }>; searchParams: Promise<{ page?: string }> }) {
     return (
-        <ShopperHole returnTo={routes.account.returns.generate()} fallback={<AccountSkeleton />}>
+        <ShopperHole returnTo={routes.account.returns.generate()} fallback={<ReturnsSkeleton />}>
             {() => <ReturnsPageContent {...props} />}
         </ShopperHole>
     );

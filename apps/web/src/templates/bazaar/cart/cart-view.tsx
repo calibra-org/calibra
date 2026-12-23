@@ -2,7 +2,7 @@
 
 import { LockKeyhole, ShieldCheck, ShoppingCart, Truck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { type ReactNode, useCallback, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 
 import { cartBlockers, cartItemCount } from "#/lib/cart";
 import { useCart } from "#/lib/client/use-cart";
@@ -20,7 +20,27 @@ import { Tabs } from "../ui/tabs";
 import { useToast } from "../ui/toast";
 
 import { CartLine } from "./cart-line";
+import { CART_LINES_HINT, rememberCount } from "./count-hint";
 import { CouponBox } from "./coupon-box";
+import {
+    BAR_TOTAL,
+    CART_COLUMNS,
+    CART_EMPTY,
+    CART_HEADING,
+    CART_LINES,
+    CART_LINES_COUNT,
+    CART_LINES_HEAD,
+    CART_PAGE,
+    CART_PANEL,
+    CART_RAILS,
+    CART_TABS,
+    COUPON_CARD,
+    SUMMARY_BAND,
+    SUMMARY_CARD,
+    SUMMARY_NOTE,
+    SUMMARY_NOTE_ICON,
+    TRUST_LINE,
+} from "./frame";
 import { SavedList } from "./saved-list";
 import { SummaryRows } from "./summary-rows";
 
@@ -82,11 +102,13 @@ export function CartView({ initial, initialTab, rails }: { initial: Cart | null;
     const lines = cart?.items ?? [];
     const saved = cart?.saved_items ?? [];
     const count = cartItemCount(cart);
+    /** The next hard load of this page opens on a skeleton with this many lines (or on none). */
+    useEffect(() => rememberCount(CART_LINES_HINT, lines.length), [lines.length]);
     const digits = (value: string) => formatNumber(Number(value), locale);
 
     const cartPanel =
         !cart || lines.length === 0 ? (
-            <div className="pb-6">
+            <div className={CART_EMPTY}>
                 <EmptyState
                     icon={ShoppingCart}
                     title={t("empty")}
@@ -108,19 +130,19 @@ export function CartView({ initial, initialTab, rails }: { initial: Cart | null;
         );
 
     return (
-        <Container className="pt-2 pb-32 lg:pt-6 lg:pb-12">
+        <Container className={CART_PAGE}>
             <h1 className="sr-only">{t("title")}</h1>
             <Tabs
                 value={tab}
                 onValueChange={(next) => changeTab(next === "next" ? "next" : "cart")}
                 formatCount={digits}
-                listClassName="-mx-4 px-2 lg:mx-0 lg:px-0"
+                listClassName={CART_TABS}
                 items={[
                     { value: "cart", label: t("tabCart"), count },
                     { value: "next", label: t("tabNext"), count: saved.length },
                 ]}
                 panels={{
-                    cart: <div className="pt-4">{cartPanel}</div>,
+                    cart: <div className={CART_PANEL}>{cartPanel}</div>,
                     next: (
                         <div className="pt-4 pb-6">
                             <SavedList items={saved} onMoved={() => undefined} />
@@ -128,7 +150,7 @@ export function CartView({ initial, initialTab, rails }: { initial: Cart | null;
                     ),
                 }}
             />
-            {tab === "cart" && rails ? <div className="mt-2 space-y-8 border-t border-divider pt-6 lg:mt-8">{rails}</div> : null}
+            {tab === "cart" && rails ? <div className={CART_RAILS}>{rails}</div> : null}
             <span className="sr-only" aria-live="polite">
                 {t("itemCount", { count, formatted: formatNumber(count, locale) })}
             </span>
@@ -181,16 +203,14 @@ function FilledCart({
         );
 
     return (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6">
+        <div className={CART_COLUMNS}>
             <ShellHide parts={["bottom-nav"]} />
-            <section aria-labelledby="bazaar-cart-lines" className="min-w-0 lg:rounded-tile lg:border lg:border-divider lg:px-5">
-                <div className="flex items-center justify-between gap-3 lg:pt-4">
-                    <h2 id="bazaar-cart-lines" className="text-title-sm font-bold text-foreground">
+            <section aria-labelledby="bazaar-cart-lines" className={CART_LINES}>
+                <div className={CART_LINES_HEAD}>
+                    <h2 id="bazaar-cart-lines" className={CART_HEADING}>
                         {t("title")}
                     </h2>
-                    <span className="text-body-sm text-muted-foreground">
-                        {t("itemCount", { count, formatted: formatNumber(count, locale) })}
-                    </span>
+                    <span className={CART_LINES_COUNT}>{t("itemCount", { count, formatted: formatNumber(count, locale) })}</span>
                 </div>
                 {blockers.length > 0 ? (
                     <Notice
@@ -215,9 +235,9 @@ function FilledCart({
             </section>
 
             <aside className="space-y-3 lg:sticky lg:top-[calc(var(--sticky-top)+1rem)]">
-                <div className="band -mx-4 h-2 lg:hidden" aria-hidden="true" />
-                <div className="space-y-4 lg:rounded-tile lg:border lg:border-divider lg:p-5">
-                    <h2 className="text-title-sm font-bold text-foreground">{t("summary")}</h2>
+                <div className={SUMMARY_BAND} aria-hidden="true" />
+                <div className={SUMMARY_CARD}>
+                    <h2 className={CART_HEADING}>{t("summary")}</h2>
                     <SummaryRows cart={cart} shippingKnown={false} />
                     {discount > 0 ? (
                         <p className="rounded-card bg-success-soft px-3 py-2 text-center text-body-sm font-bold text-success-ink">
@@ -232,15 +252,15 @@ function FilledCart({
                             </p>
                         ) : null}
                     </div>
-                    <p className="flex items-start gap-2 text-body-sm text-muted-foreground">
-                        <Truck aria-hidden="true" className="mt-1 size-4 shrink-0 text-accent-ink" />
+                    <p className={SUMMARY_NOTE}>
+                        <Truck aria-hidden="true" className={SUMMARY_NOTE_ICON} />
                         {tb("shippingNote")}
                     </p>
                 </div>
-                <div className="border-y border-divider px-4 py-1 lg:rounded-tile lg:border lg:px-5">
+                <div className={COUPON_CARD}>
                     <CouponBox cart={cart} />
                 </div>
-                <p className="flex items-center justify-center gap-2 py-1 text-caption text-muted-foreground">
+                <p className={TRUST_LINE}>
                     <ShieldCheck aria-hidden="true" className="size-4 text-success-ink" />
                     {t("trustSecure")}
                 </p>
@@ -256,7 +276,7 @@ function FilledCart({
                 }
             >
                 {checkoutButton("flex-1", "bazaar-checkout-blocked-bar")}
-                <div className="flex shrink-0 flex-col items-end leading-tight">
+                <div className={BAR_TOTAL}>
                     <span className="text-caption text-muted-foreground">{tb("payable")}</span>
                     <Amount value={cart.totals.grand_total} size="lg" className="text-foreground" />
                 </div>

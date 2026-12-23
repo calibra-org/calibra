@@ -1,4 +1,6 @@
-import { Skeleton } from "../ui/feedback";
+import { ProductCardSkeleton } from "../product/skeletons";
+
+import type { CardStyle } from "./design-settings";
 
 /**
  * The hairline product grid every listing cell sits in: 2 columns on phones, 3 from `md`, 4 from
@@ -17,18 +19,36 @@ export const GRID_STYLE_CLASSES = {
     standard: GRID_CLASSES,
     dense: "-me-px grid grid-cols-3 md:grid-cols-4 xl:grid-cols-6 [&>*]:border-e [&>*]:border-b [&>*]:border-divider",
     list: "-me-px grid grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 [&>*]:border-e [&>*]:border-b [&>*]:border-divider",
-} as const;
+} as const satisfies Record<CardStyle, string>;
 
-/** One skeleton cell with the exact geometry of a grid card (no shift when the real card lands). */
-export function GridCardSkeleton() {
-    return (
-        <div aria-hidden="true" className="flex flex-col gap-2 bg-surface p-3 lg:p-4">
-            <span className="h-5" />
-            <Skeleton className="aspect-square w-full" />
-            <Skeleton shape="line" className="mt-1 w-11/12" />
-            <Skeleton shape="line" className="w-2/3" />
-            <span className="h-6 lg:h-10" />
-            <Skeleton shape="line" className="ms-auto h-4 w-1/2" />
-        </div>
-    );
+/** What the rows of a result list are known to carry (the tallest card of a row sets its height). */
+export interface ResultCardRows {
+    rating?: boolean;
+    countdown?: boolean;
+    sold?: boolean;
+}
+
+/**
+ * One result that is still loading, in the merchant's card style: the same variants on the same
+ * frames as the real cell. Most products carry a rating, so its row is on unless told otherwise.
+ */
+export function ResultCardSkeleton({
+    style = "standard",
+    rating = true,
+    countdown = false,
+    sold = false,
+}: { style?: CardStyle } & ResultCardRows) {
+    if (style === "dense") {
+        return <ProductCardSkeleton variant="compact" countdown={countdown} sold={sold} className="h-full rounded-none" />;
+    }
+    const cell = <ProductCardSkeleton variant="grid" rating={rating} countdown={countdown} sold={sold} className="h-full" />;
+    if (style === "list") {
+        return (
+            <>
+                <ProductCardSkeleton variant="row" rating={rating} className="px-3 lg:hidden" />
+                <div className="h-full max-lg:hidden">{cell}</div>
+            </>
+        );
+    }
+    return cell;
 }

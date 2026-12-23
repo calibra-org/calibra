@@ -1,5 +1,5 @@
 import type { SectionInstance } from "@raayti/composer";
-import { Sparkles, Star, ThumbsUp } from "lucide-react";
+import { ThumbsUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -9,7 +9,6 @@ import { productImageSrc } from "#/lib/product-image";
 import { routes } from "#/lib/routes";
 
 import { CategorySpotlight } from "../../home/category-spotlight";
-import { CategoryBlocksSkeleton, RailsSkeleton } from "../../home/home-skeleton";
 import type { HomeCategories, HomeRails, HomeTop } from "../../home/load-home";
 import { OfferCards } from "../../home/offer-cards";
 import { PersonalOfferCards } from "../../home/personal-cards";
@@ -32,7 +31,6 @@ import {
     ratingFloor,
     settingCount,
     settingRef,
-    settingText,
     stripStyle,
     toneClasses,
     topRated,
@@ -42,6 +40,7 @@ import { forYouWidget, type OfferCardData, pageRecsWidgets, personalIsland } fro
 import { onlyLiveDeals, productHref, saleDiscount } from "../../lib/product";
 import { DealsRail, ProductRail } from "../../product/product-rail";
 import { RecentlyViewedRail } from "../../product/recently-viewed-rail";
+import { DealsRailSkeleton, ProductRailSkeleton } from "../../product/skeletons";
 import { EmptySectionPlaceholder } from "../kit";
 import { sectionHref } from "../links";
 
@@ -58,6 +57,18 @@ import {
     sortedProducts,
     spotlightProducts,
 } from "./context";
+import {
+    bestSellersTitle,
+    brandsTitle,
+    dealsTitle,
+    featuredHeading,
+    forYouHeading,
+    type HomeT,
+    newestHeading,
+    offerHeading,
+    own,
+    topRatedHeading,
+} from "./headings";
 
 /**
  * The bazaar home's non-banner sections as Composer renderers. Each reads its settings (validated by
@@ -98,9 +109,6 @@ function EmptyNote({ type, reason }: { type: string; reason: EmptyReason }) {
     return <EmptySectionPlaceholder label={t(`${type.replace("bazaar.", "")}.label`)} hint={t(`kit.empty.${reason}`)} />;
 }
 
-/** The merchant's text of `key` in this locale, or `null` (the template's own copy then). */
-const own = (settings: Settings, key: string, context: HomeContext) => settingText(settings[key], context.locale);
-
 /** In-place text marker of a field (edit mode only). */
 const mark = (context: HomeContext, section: SectionInstance, field: string) => editable(context, section.id, field);
 
@@ -119,8 +127,6 @@ const RECENT_RAIL_ITEMS = 12;
 /** How many of the newest views the page's recently viewed rail shows (0 without one): personal sections skip them. */
 const shownRecent = (zone: readonly SectionInstance[]) =>
     zone.some((entry) => entry.type === "bazaar.recently_viewed") ? RECENT_RAIL_ITEMS : 0;
-
-type HomeT = ReturnType<typeof useTranslations<"bazaar.home">>;
 
 /** The shopper controls' copy every personal section shares (`docs/recommendations-reference.md`). */
 function controlsCopy(t: HomeT, deals = false): RecsControlsCopy {
@@ -156,7 +162,7 @@ function DealsSection({ data, settings, section, context, zone }: SectionArgs<Ho
                 count={count}
                 endsAt={settings.countdown === false ? null : data.dealsEndAt}
                 href={routes.deals.generate()}
-                title={own(settings, "title", context) ?? t("deals")}
+                title={dealsTitle(t, settings, context)}
                 copy={{
                     ...controlsCopy(t, true),
                     title: t("dealsForYou.title"),
@@ -170,7 +176,7 @@ function DealsSection({ data, settings, section, context, zone }: SectionArgs<Ho
     }
     return (
         <DealsRail
-            title={own(settings, "title", context) ?? t("deals")}
+            title={dealsTitle(t, settings, context)}
             titleAttrs={mark(context, section, "title")}
             products={products}
             endsAt={settings.countdown === false ? null : data.dealsEndAt}
@@ -194,8 +200,7 @@ function OfferGridsSection({ data, settings, section, context, zone }: SectionAr
         return {
             key: `cat-${node.id}`,
             categoryId: node.id,
-            title: t(onSale ? "offers.titleOnSale" : "offers.title", { category: node.name }),
-            href: onSale ? routes.products.generate(undefined, { category: node.id, on_sale: "1" }) : node.href,
+            ...offerHeading(t, node, onSale),
             tiles: onSaleFirst(products).map((product) => ({
                 href: productHref(product),
                 image: productImageSrc(product),
@@ -230,18 +235,15 @@ function OfferGridsSection({ data, settings, section, context, zone }: SectionAr
 }
 
 /** "Related to items you viewed" (W9): the fallback rail's data (best sellers or new arrivals). */
-interface ForYouData {
+export interface ForYouData {
     products: CardProduct[];
     rankedBy: "sales" | "engagement" | null;
 }
 
 function ForYouSection({ data, settings, section, context, zone }: SectionArgs<ForYouData>) {
     const t = useTranslations("bazaar.home");
-    const newest = settings.fallback === "newest";
-    const fallbackTitle = newest ? t("newest") : data.rankedBy === "sales" ? t("bestSellers") : t("mostViewed");
-    const title = own(settings, "title", context);
+    const heading = forYouHeading(t, settings, context, data.rankedBy === "sales");
     const variant = settings.card === "boxed" ? "boxed" : "plain";
-    const fallbackHref = routes.products.generate(undefined, { sort: newest ? "newest" : "popularity" });
     /**
      * A shop without personal recommendations shows the plain public rail (no island, no reserved line);
      * the editor's canvas draws the island's fallback, reserved line included, without a request.
@@ -249,14 +251,7 @@ function ForYouSection({ data, settings, section, context, zone }: SectionArgs<F
     if (context.edit && data.products.length === 0) return <Empty context={context} section={section} reason="few_products" />;
     if (context.shell.recsActive !== true) {
         return (
-            <ProductRail
-                title={title ?? fallbackTitle}
-                titleAttrs={mark(context, section, "title")}
-                icon={Sparkles}
-                href={fallbackHref}
-                products={data.products}
-                variant={variant}
-            />
+            <ProductRail {...heading} titleAttrs={mark(context, section, "title")} products={data.products} variant={variant} />
         );
     }
     return (
@@ -264,8 +259,8 @@ function ForYouSection({ data, settings, section, context, zone }: SectionArgs<F
             enabled={!context.edit}
             titleAttrs={mark(context, section, "title")}
             fallback={data.products}
-            fallbackTitle={title ?? fallbackTitle}
-            fallbackHref={fallbackHref}
+            fallbackTitle={heading.title}
+            fallbackHref={heading.href}
             variant={variant}
             widgets={pageRecsWidgets(zone)}
             shownRecent={shownRecent(zone)}
@@ -298,7 +293,7 @@ function CategoryTilesSection({ data, settings, section, context }: SectionArgs<
 }
 
 /** The best-seller section's data: the home's best sellers, plus the trending list when it ranks by trend. */
-interface BestSellersData {
+export interface BestSellersData {
     categories: HomeCategories;
     trending: CardProduct[] | null;
 }
@@ -313,12 +308,13 @@ function BestSellersSection({ data, settings, section, context }: SectionArgs<Be
     const ranked = data.trending ? trendingOrBest(data.trending, categories.bestSellers) : null;
     const products = ranked ? ranked.products : categories.bestSellers;
     if (products.length < 3) return <Empty context={context} section={section} reason="few_products" />;
-    /** An honest default title (W15): "Best sellers" only once the shop's rank is based on real sales. */
-    const honest = categories.bestSellersRankedBy === "sales" ? t("bestSellers") : t("mostViewed");
     return (
         <BestSellers
             products={products}
-            title={own(settings, "title", context) ?? (ranked?.trending ? t("trending") : honest)}
+            title={bestSellersTitle(t, settings, context, {
+                bySales: categories.bestSellersRankedBy === "sales",
+                trending: ranked?.trending ?? false,
+            })}
             titleAttrs={mark(context, section, "title")}
             count={settingCount(settings.count, 9, 3, 9)}
         />
@@ -357,38 +353,36 @@ function CollectionsSection({ data, settings, section, context }: SectionArgs<Ho
                 <ProductRail key={rail.href} title={rail.title} icon={ThumbsUp} href={rail.href} products={rail.products} />
             ))}
             <ProductRail
-                title={own(settings, "featured_title", context) ?? t("featured", { shop: context.shell.brand.name })}
+                {...featuredHeading(t, settings, context)}
                 titleAttrs={mark(context, section, "featured_title")}
-                icon={ThumbsUp}
-                href={routes.products.generate(undefined, { featured: "1" })}
                 products={data.featured}
             />
         </>
     );
 }
 
+/** The top-rated rail's products: enough well-rated ones among the featured and the newest, or none. */
+export const ratedProducts = (data: HomeRails, settings: Settings) =>
+    topRated(unique([...data.featured, ...data.newest]), 4, ratingFloor(settings.min_rating));
+
 function TopRatedSection({ data, settings, section, context }: SectionArgs<HomeRails>) {
     const t = useTranslations("bazaar.home");
-    const rated = topRated(unique([...data.featured, ...data.newest]), 4, ratingFloor(settings.min_rating));
+    const rated = ratedProducts(data, settings);
     if (rated.length === 0) return <Empty context={context} section={section} reason="few_rated" />;
     return (
-        <ProductRail
-            title={own(settings, "title", context) ?? t("topRated")}
-            titleAttrs={mark(context, section, "title")}
-            icon={Star}
-            products={rated}
-        />
+        <ProductRail {...topRatedHeading(t, settings, context)} titleAttrs={mark(context, section, "title")} products={rated} />
     );
 }
 
 function BrandsSection({ data, settings, section, context }: SectionArgs<HomeRails>) {
+    const t = useTranslations("bazaar.home");
     const brands = brandRow(data.brands, settings.logos_only === true);
     if (brands.length < 3) return <Empty context={context} section={section} reason="few_brands" />;
     return (
         <BrandRow
             shop={context.shell.brand.name}
             brands={brands}
-            title={own(settings, "title", context)}
+            title={brandsTitle(t, settings, context)}
             titleAttrs={mark(context, section, "title")}
         />
     );
@@ -399,13 +393,7 @@ function NewestSection({ data, settings, section, context }: SectionArgs<HomeRai
     const products = data.newest.slice(0, settingCount(settings.count, 12, 4, 12));
     if (products.length === 0) return <Empty context={context} section={section} reason="few_products" />;
     return (
-        <ProductRail
-            title={own(settings, "title", context) ?? t("newest")}
-            titleAttrs={mark(context, section, "title")}
-            icon={Sparkles}
-            href={routes.products.generate(undefined, { sort: "newest" })}
-            products={products}
-        />
+        <ProductRail {...newestHeading(t, settings, context)} titleAttrs={mark(context, section, "title")} products={products} />
     );
 }
 
@@ -431,7 +419,7 @@ function RecentSection({ data, settings, section, context }: SectionArgs<CardPro
 }
 
 /** A collection rail's data: the collection as the API resolved it (public, this shop) and its products. */
-interface CollectionRailData {
+export interface CollectionRailData {
     title: string;
     href: string;
     products: CardProduct[];
@@ -454,14 +442,14 @@ function CollectionRailSection({ data, settings, section, context }: SectionArgs
 }
 
 /** A category picked by id: the menu tree's node (icon, children), else the API's resolved name + slug. */
-function pickedCategory(context: HomeContext, id: number) {
+export function pickedCategory(context: HomeContext, id: number) {
     const node = findCategoryNode(context.shell.tree, id);
     if (node) return node;
     const ref = context.refs.categories[String(id)];
     return ref ? { id, name: ref.name, href: routes.category.generate({ slug: ref.slug }), icon: null, children: [] } : null;
 }
 
-interface CategoryRailData {
+export interface CategoryRailData {
     name: string;
     href: string;
     products: CardProduct[];
@@ -559,13 +547,17 @@ const top = { load: () => homeTop() };
 const categories = { load: (ctx: HomeContext) => homeCategories(ctx.shell.tree) };
 const rails = { load: () => homeRails() };
 
+/**
+ * What each section renders and reads. The home draws its loading states from the design
+ * (`loading.tsx`); the `Skeleton`s here serve the content pages that reuse a section.
+ */
 export const HOME_RENDERERS: Record<string, HomeRenderer> = {
     "bazaar.promo_strip": { ...top, Component: render(PromoStripSection) },
     "bazaar.shortcuts": {
         Component: ({ settings }) => <Shortcuts accountLinks={settings.account_links !== false} />,
     },
-    "bazaar.deals_rail": { ...top, Component: render(DealsSection) },
-    "bazaar.offer_grids": { ...categories, Skeleton: CategoryBlocksSkeleton, Component: render(OfferGridsSection) },
+    "bazaar.deals_rail": { ...top, Skeleton: DealsRailSkeleton, Component: render(DealsSection) },
+    "bazaar.offer_grids": { ...categories, Component: render(OfferGridsSection) },
     "bazaar.category_tiles": { ...categories, Component: render(CategoryTilesSection) },
     "bazaar.best_sellers": {
         load: async (ctx, settings): Promise<BestSellersData> => {
@@ -579,10 +571,10 @@ export const HOME_RENDERERS: Record<string, HomeRenderer> = {
         Component: render(BestSellersSection),
     },
     "bazaar.category_rails": { ...categories, Component: render(CategoryRailsSection) },
-    "bazaar.home_collections": { ...rails, Skeleton: RailsSkeleton, Component: render(CollectionsSection) },
+    "bazaar.home_collections": { ...rails, Component: render(CollectionsSection) },
     "bazaar.top_rated": { ...rails, Component: render(TopRatedSection) },
     "bazaar.brands": { ...rails, Component: render(BrandsSection) },
-    "bazaar.newest_rail": { ...rails, Component: render(NewestSection) },
+    "bazaar.newest_rail": { ...rails, Skeleton: ProductRailSkeleton, Component: render(NewestSection) },
     "bazaar.recently_viewed": {
         load: (ctx: HomeContext) => (ctx.edit ? homeRecent() : Promise.resolve(undefined)),
         Component: render(RecentSection),
@@ -608,7 +600,7 @@ export const HOME_RENDERERS: Record<string, HomeRenderer> = {
         },
     },
     "bazaar.collection_rail": {
-        Skeleton: RailsSkeleton,
+        Skeleton: ProductRailSkeleton,
         load: async (ctx, settings): Promise<CollectionRailData | null> => {
             const id = settingRef(settings.collection);
             const ref = id === null ? undefined : ctx.refs.collections[String(id)];
@@ -622,7 +614,7 @@ export const HOME_RENDERERS: Record<string, HomeRenderer> = {
         Component: render(CollectionRailSection),
     },
     "bazaar.category_rail": {
-        Skeleton: RailsSkeleton,
+        Skeleton: ProductRailSkeleton,
         load: async (ctx, settings): Promise<CategoryRailData | null> => {
             const id = settingRef(settings.category);
             const category = id === null ? null : pickedCategory(ctx, id);
@@ -648,7 +640,6 @@ export const HOME_RENDERERS: Record<string, HomeRenderer> = {
         Component: render(CategoryRailSection),
     },
     "bazaar.category_spotlight": {
-        Skeleton: CategoryBlocksSkeleton,
         load: async (ctx, settings) => {
             const id = settingRef(settings.category);
             const category = id === null ? null : pickedCategory(ctx, id);
@@ -658,7 +649,7 @@ export const HOME_RENDERERS: Record<string, HomeRenderer> = {
         Component: render(CategorySpotlightSection),
     },
     "bazaar.for_you_rail": {
-        Skeleton: RailsSkeleton,
+        Skeleton: ProductRailSkeleton,
         load: async (ctx, settings): Promise<ForYouData> => {
             const limit = settingCount(settings.count, 12, 6, 24);
             if (settings.fallback === "newest") return { products: await sortedProducts("newest", limit), rankedBy: null };

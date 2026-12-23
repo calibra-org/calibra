@@ -10,6 +10,7 @@ import { routes } from "#/lib/routes";
 
 import { CategoryChips, type CategoryChip } from "../blog/category-chips";
 import { EmptyBlog } from "../blog/empty-blog";
+import { LIST_COUNT, LIST_DESCRIPTION, LIST_KICKER, LIST_PAGE, LIST_TITLE } from "../blog/frame";
 import { EAGER_POST_CARDS, PostGrid } from "../blog/post-card";
 import { type Crumb, Breadcrumbs, Container } from "../ui/layout";
 import { Pager } from "../ui/pager";
@@ -74,26 +75,20 @@ export function BlogArchiveView(
         ...(pageLabel ? [{ label: pageLabel }] : []),
     ];
     return (
-        <Container className="flex flex-col gap-5 py-4 pb-bottom-nav lg:gap-8 lg:py-6">
+        <Container className={LIST_PAGE}>
             {jsonLd.map((data, index) => (
                 <JsonLd key={index} data={data} />
             ))}
             <Breadcrumbs items={crumbs} />
             <header className="flex flex-col gap-1" lang={fallback ? "fa" : undefined} dir={fallback ? "rtl" : undefined}>
-                {kind === "category" ? (
-                    <p className="text-body-sm font-medium text-muted-foreground">{t("archive.category")}</p>
-                ) : null}
-                <h1 className="text-headline font-black text-foreground lg:text-display">
+                {kind === "category" ? <p className={LIST_KICKER}>{t("archive.category")}</p> : null}
+                <h1 className={LIST_TITLE}>
                     {title}
                     {pageLabel ? <span className="ms-2 text-title-sm font-medium text-muted-foreground">{pageLabel}</span> : null}
                 </h1>
-                {category?.description ? (
-                    <p className="max-w-[68ch] text-body leading-7 text-muted-foreground">{category.description}</p>
-                ) : null}
+                {category?.description ? <p className={LIST_DESCRIPTION}>{category.description}</p> : null}
                 {archive.post_count > 0 ? (
-                    <p className="text-body-sm text-muted-foreground">
-                        {t("archive.postCount", { count: formatNumber(archive.post_count, locale) })}
-                    </p>
+                    <p className={LIST_COUNT}>{t("archive.postCount", { count: formatNumber(archive.post_count, locale) })}</p>
                 ) : null}
             </header>
             {props.kind === "category" ? <CategoryChips categories={props.subcategories} activeId={archive.id} /> : null}

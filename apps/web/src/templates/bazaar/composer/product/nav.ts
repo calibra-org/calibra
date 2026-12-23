@@ -37,3 +37,21 @@ export function pdpNavEntries(
     }
     return out;
 }
+
+/**
+ * Per device, whether `section` is the first of its zone the shopper sees: every section before it
+ * is hidden there or has nothing to show (`shows`). The first one sits right under the tabs' own
+ * line, so it gets no separator.
+ */
+export function leadsZone(
+    section: SectionInstance,
+    zone: readonly SectionInstance[],
+    shows: (section: SectionInstance) => boolean,
+): { mobile: boolean; desktop: boolean } {
+    const index = zone.findIndex((entry) => entry.id === section.id);
+    const before = zone.slice(0, Math.max(index, 0)).filter(shows);
+    return {
+        mobile: before.every((entry) => entry.hidden?.mobile === true),
+        desktop: before.every((entry) => entry.hidden?.desktop === true),
+    };
+}

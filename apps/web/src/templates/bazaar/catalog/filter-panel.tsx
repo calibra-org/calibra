@@ -27,6 +27,7 @@ import { Sheet } from "../ui/sheet";
 import { FOCUS_RING } from "../ui/styles";
 
 import { AttributeFilter, attributeValueLabel, BrandFilter, PriceFilter, ToggleFilters, useAmountLabel } from "./filter-fields";
+import { FILTER_BODY, FILTER_HEAD, FILTER_PANEL, FILTER_TITLE } from "./frame";
 import { useListing } from "./listing-context";
 
 /** A facet the mobile sheet can drill into (and the chip bar can open directly). */
@@ -129,16 +130,9 @@ export function FilterSidebar({ className }: { className?: string }) {
     }
 
     return (
-        <aside
-            ref={panel}
-            aria-label={t("filters")}
-            className={cn(
-                "sticky top-[calc(var(--sticky-top)+1rem)] flex max-h-[calc(100dvh-var(--sticky-top)-2rem)] flex-col overflow-hidden rounded-banner border border-divider bg-surface transition-[top]",
-                className,
-            )}
-        >
-            <div className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-divider px-4">
-                <h2 className="flex items-center gap-2 text-title-sm font-bold text-foreground">
+        <aside ref={panel} aria-label={t("filters")} className={cn(FILTER_PANEL, className)}>
+            <div className={FILTER_HEAD}>
+                <h2 className={FILTER_TITLE}>
                     {t("filters")}
                     {count > 0 ? (
                         <span className="grid h-5 min-w-5 place-items-center rounded-pill bg-accent px-1.5 text-caption font-bold text-accent-foreground tabular-nums">
@@ -159,7 +153,7 @@ export function FilterSidebar({ className }: { className?: string }) {
                     </button>
                 ) : null}
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-2 scroll-shadow-y scrollbar-thin [scrollbar-gutter:stable]">
+            <div className={FILTER_BODY}>
                 <ToggleFilters
                     value={params}
                     fixed={fixed}

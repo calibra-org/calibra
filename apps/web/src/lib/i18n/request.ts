@@ -28,7 +28,7 @@ function bazaarMessages(locale: Locale): Catalog {
 /**
  * The `[locale]` root param of the route being rendered. Unlike next-intl's own fallback (a request
  * header), it is not a request API, so components that render without `setRequestLocale` having run
- * first (a segment's `loading.tsx`) still belong to the cached shell. `undefined` outside a
+ * first (a page's loading state) still belong to the cached shell. `undefined` outside a
  * `[locale]` tree and where root params are unavailable (route handlers, server actions).
  */
 async function routeLocale(): Promise<string | undefined> {

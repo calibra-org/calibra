@@ -9,8 +9,10 @@ import { cartItemCount } from "#/lib/cart";
 import { CART_FIX_CODES, type CheckoutController, type CheckoutProblem, problemTone } from "#/lib/client/use-checkout";
 import { formatNumber } from "#/lib/format";
 import { routes } from "#/lib/routes";
+import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
+import { BAR_TOTAL } from "../cart/frame";
 import { SummaryRows } from "../cart/summary-rows";
 import { Amount } from "../ui/amount";
 import { Button, ButtonLink } from "../ui/button";
@@ -19,6 +21,7 @@ import { Notice } from "../ui/notice";
 import { Spinner } from "../ui/spinner";
 
 import type { CheckoutStepKey } from "./checkout-progress";
+import { ORDER_CARD, ORDER_EDIT, ORDER_HEAD, ORDER_TERMS, ORDER_TITLE } from "./frame";
 
 /** The primary action's label and handler for the current step (`compact`: no amount — the bar shows the total beside it). */
 function usePrimaryAction(checkout: CheckoutController, step: CheckoutStepKey, onContinue: () => void, compact = false) {
@@ -171,10 +174,10 @@ export function CheckoutSummary({
     const count = cartItemCount(checkout.cart);
     return (
         <aside aria-label={t("yourOrder")} className="space-y-3 lg:sticky lg:top-20">
-            <div className="space-y-4 lg:rounded-tile lg:border lg:border-divider lg:p-5">
-                <div className="flex items-baseline justify-between gap-3">
-                    <h2 className="text-title-sm font-bold text-foreground">{t("yourOrder")}</h2>
-                    <ShopLink href={routes.cart.generate()} className="text-body-sm font-bold text-accent-ink hover:underline">
+            <div className={ORDER_CARD}>
+                <div className={ORDER_HEAD}>
+                    <h2 className={ORDER_TITLE}>{t("yourOrder")}</h2>
+                    <ShopLink href={routes.cart.generate()} className={cn(ORDER_EDIT, "hover:underline")}>
                         {tc("edit")}
                         <span className="sr-only"> ({tb("itemCount", { count, formatted: formatNumber(count, locale) })})</span>
                     </ShopLink>
@@ -199,7 +202,7 @@ export function CheckoutSummary({
                         </Button>
                     )}
                 </div>
-                <p className="flex items-start gap-2 text-caption leading-5 text-muted-foreground">
+                <p className={ORDER_TERMS}>
                     <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success-ink" />
                     {t("terms")}
                 </p>
@@ -232,7 +235,7 @@ export function CheckoutActionBar({
             >
                 {action.label}
             </Button>
-            <div className="flex shrink-0 flex-col items-end leading-tight">
+            <div className={BAR_TOTAL}>
                 <span className="text-caption text-muted-foreground">{tb("payable")}</span>
                 <Amount value={checkout.cart.totals.grand_total} size="lg" className="text-foreground" />
             </div>

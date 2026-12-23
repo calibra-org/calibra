@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { ClientMessages } from "#/lib/i18n/client-messages";
 
-/** The listing's client copy (filters, sort, results). */
+/** The listing's client copy. */
 export default function ProductsLayout({ children }: { children: ReactNode }) {
     return <ClientMessages segment="listing">{children}</ClientMessages>;
 }

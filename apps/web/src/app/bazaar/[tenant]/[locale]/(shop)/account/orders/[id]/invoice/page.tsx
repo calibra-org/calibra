@@ -8,7 +8,7 @@ import { apiError } from "#/lib/errors";
 import { localDigits } from "#/lib/format";
 import { ShopperHole } from "#/lib/live-hole";
 import { routes } from "#/lib/routes";
-import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
+import { InvoiceSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountInvoiceView } from "#/templates/bazaar/views/account-invoice";
 
 type Params = Promise<{ locale: string; id: string }>;
@@ -45,7 +45,7 @@ export default function InvoicePage(props: { params: Params }) {
     return (
         <ShopperHole
             returnTo={props.params.then(({ id }) => routes.account.orderInvoice.generate({ id }))}
-            fallback={<AccountSkeleton />}
+            fallback={<InvoiceSkeleton />}
         >
             {() => <InvoicePageContent {...props} />}
         </ShopperHole>

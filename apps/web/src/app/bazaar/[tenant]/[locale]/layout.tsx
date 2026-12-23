@@ -25,6 +25,7 @@ import { EditingBar } from "#/templates/bazaar/composer/editing-bar";
 import { bazaarThemeFromSettings, bazaarThemeStylesheet } from "#/templates/bazaar/lib/tokens";
 import { BazaarProviders } from "#/templates/bazaar/providers";
 import { SessionSeedHole } from "#/templates/bazaar/session-seed";
+import { shopperHintScript } from "#/templates/bazaar/shell/shopper-hint";
 
 import "../../../../templates/bazaar/styles.css";
 
@@ -139,6 +140,10 @@ export default async function BazaarLayout({
             <head>
                 {/* oxlint-disable-next-line react/no-danger -- server-generated stylesheet from the validated tenant palette; the accent is pattern-checked in readAccent(), every other value comes from a lookup table */}
                 <style id="shop-theme" dangerouslySetInnerHTML={{ __html: themeCss(tenant.branding, editor.draftTheme) }} />
+                {editor.edit ? null : (
+                    /* oxlint-disable-next-line react/no-danger -- a fixed, server-built script (no input): marks a returning shopper's browser before first paint so the cached shell reserves the right space for the parts that stream in (`shopper-hint.ts`) */
+                    <script dangerouslySetInnerHTML={{ __html: shopperHintScript() }} />
+                )}
                 {editor.edit || tenant.recs_active !== true ? null : (
                     /* oxlint-disable-next-line react/no-danger -- a fixed, server-built script (no input): marks a browser with viewed products before first paint so personal slots reserve a skeleton instead of flashing (docs/recommendations-reference.md) */
                     <script dangerouslySetInnerHTML={{ __html: noFlashScript() }} />

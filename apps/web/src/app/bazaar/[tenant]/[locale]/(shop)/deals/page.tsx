@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Suspense } from "react";
 
 import { resolveDesign } from "#/composer/runtime/resolve-design";
 import { readCatalogParams } from "#/lib/catalog-query";
@@ -8,6 +9,7 @@ import { loadListing } from "#/lib/page-models/catalog";
 import { listingDesign } from "#/templates/bazaar/catalog/design-settings";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
 import { DealsView, dealsFixed } from "#/templates/bazaar/views/listing";
+import { DealsSkeleton } from "#/templates/bazaar/views/listing-skeletons";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("bazaar.catalog");
@@ -25,8 +27,18 @@ export default async function DealsPage({
     params: Promise<{ locale: string }>;
     searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-    const [{ locale }, raw] = await Promise.all([params, searchParams]);
+    const { locale } = await params;
     setRequestLocale(locale);
+    return (
+        <Suspense fallback={<DealsSkeleton />}>
+            <Deals searchParams={searchParams} />
+        </Suspense>
+    );
+}
+
+/** The offers for the URL. */
+async function Deals({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+    const raw = await searchParams;
     const catalog = readCatalogParams(raw);
     delete catalog.deal;
     /** The shell and the design load while the deals block decides what the listing filters on. */

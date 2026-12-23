@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { parseScrollMemory, rememberScroll, restoreStep, scrollKey } from "./scroll-memory";
+import { parseScrollMemory, rememberScroll, restoreStep, SCROLL_MEMORY_LIMIT, scrollKey } from "./scroll-memory";
 import { keyboardInset } from "./touch";
 
 /** sessionStorage key of the remembered scroll positions. */
@@ -93,7 +93,24 @@ function useScrollRestoration(): void {
                 /** Storage can be unavailable (private mode, quota); the in-memory map still works in this tab. */
             }
         };
+        /** The element each URL's page starts with, and the URL last seen on screen. */
+        const pages = new Map<string, WeakRef<Element>>();
+        let lastKey: string | null = null;
+        /**
+         * Next keeps the last pages in the document, hidden (`<Activity>`): going back to one adds no
+         * node, it only shows it again, sometimes before `popstate` even fires. A step within one page
+         * (another filter) keeps its element, so there only new nodes tell.
+         */
+        const keptPageShown = (key: string) => {
+            const page = pages.get(key)?.deref();
+            const left = lastKey === null ? undefined : pages.get(lastKey)?.deref();
+            return page !== undefined && page !== left && page === shownPage();
+        };
         const save = (key: string, y: number) => {
+            const page = shownPage();
+            if (page) pages.set(key, new WeakRef(page));
+            if (pages.size > SCROLL_MEMORY_LIMIT) pages.delete(pages.keys().next().value!);
+            lastKey = key;
             memory = new Map(rememberScroll([...memory], key, y));
         };
 
@@ -173,6 +190,7 @@ function useScrollRestoration(): void {
                     stop();
                     return;
                 }
+                rendered ||= keptPageShown(scrollKey(location));
                 if (rendered) {
                     const max = document.documentElement.scrollHeight - window.innerHeight;
                     const step = restoreStep(target, window.scrollY, max);
@@ -223,6 +241,12 @@ function useScrollRestoration(): void {
             history.scrollRestoration = previous;
         };
     }, []);
+}
+
+/** The first child of `<main>` that belongs to the page on screen (a kept page's are `display: none`). */
+function shownPage(): Element | null {
+    const main = document.getElementById("main");
+    return [...(main?.children ?? [])].find((child) => (child as HTMLElement).style.display !== "none") ?? null;
 }
 
 function safeRead(): string | null {

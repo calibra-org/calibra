@@ -27,6 +27,16 @@ export const MEGA_TRIGGER_CLASS = cn(
 /** The account menu trigger's look, shared with the real trigger in `account-menu.tsx`. */
 export const ACCOUNT_TRIGGER_CLASS = cn("inline-flex h-11 items-center gap-1 rounded-control px-2 hover:bg-muted", FOCUS_RING);
 
+/** What the account menu's button shows, shared by the real trigger and its stand-ins. */
+export function AccountTriggerIcons() {
+    return (
+        <>
+            <UserRound aria-hidden="true" className="size-6" />
+            <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
+        </>
+    );
+}
+
 function MegaMenuPlaceholder() {
     const t = useTranslations("bazaar.shell");
     return (
@@ -41,8 +51,7 @@ function AccountMenuPlaceholder() {
     const t = useTranslations("bazaar.shell");
     return (
         <button type="button" aria-label={t("accountMenu")} className={ACCOUNT_TRIGGER_CLASS}>
-            <UserRound aria-hidden="true" className="size-6" />
-            <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
+            <AccountTriggerIcons />
         </button>
     );
 }

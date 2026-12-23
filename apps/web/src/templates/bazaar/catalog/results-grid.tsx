@@ -17,7 +17,8 @@ import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 
 import type { CardStyle } from "./design-settings";
-import { GRID_STYLE_CLASSES, GridCardSkeleton } from "./grid";
+import { RESULTS_FOOT } from "./frame";
+import { GRID_STYLE_CLASSES, ResultCardSkeleton } from "./grid";
 import { RESULTS_ANCHOR, useListing } from "./listing-context";
 
 /** How early the next page starts loading: this far before the sentinel scrolls into view. */
@@ -54,7 +55,7 @@ export function ResultsGrid({ initial }: { initial: ProductPage }) {
     const t = useTranslations("bazaar.catalog");
     const tc = useTranslations("bazaar.common");
     const locale = useLocale();
-    const { pathname, params, fixed, pending, defaultSort, cardStyle } = useListing();
+    const { pathname, applied: params, fixed, pending, defaultSort, cardStyle } = useListing();
     const query = useMemo(
         () => listingQuery(params, fixed, defaultSort ? { sort: defaultSort } : {}),
         [params, fixed, defaultSort],
@@ -112,8 +113,8 @@ export function ResultsGrid({ initial }: { initial: ProductPage }) {
                     ))}
                     {isFetchingNextPage
                         ? Array.from({ length: 4 }, (_, i) => (
-                              <li key={`skeleton-${i}`}>
-                                  <GridCardSkeleton />
+                              <li key={`skeleton-${i}`} className="bg-surface">
+                                  <ResultCardSkeleton style={cardStyle} />
                               </li>
                           ))
                         : null}
@@ -128,7 +129,7 @@ export function ResultsGrid({ initial }: { initial: ProductPage }) {
                 </div>
             ) : null}
             <div ref={sentinel} aria-hidden="true" />
-            <div className="flex min-h-16 items-center justify-center py-4 text-body-sm text-muted-foreground" aria-live="polite">
+            <div className={RESULTS_FOOT} aria-live="polite">
                 {isError ? (
                     <span className="flex flex-col items-center gap-2">
                         {t("loadError")}

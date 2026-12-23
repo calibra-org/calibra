@@ -477,7 +477,7 @@ export interface SectionRenderer<S = Record<string, unknown>> {
     Component: (props: SectionProps<S>) => ReactNode | Promise<ReactNode>;
     /** Data this section needs; started before rendering so nothing waterfalls. */
     load?: (ctx: PageContext, settings: S) => Promise<unknown>;
-    /** Shown while a streamed section resolves (reuses home-skeleton parts). */
+    /** Shown while a streamed section resolves (built from the section's own frame; see "Loading states" in AGENTS.md). */
     Skeleton?: () => ReactNode;
 }
 export const BAZAAR_RENDERERS: Record<string, SectionRenderer>;

@@ -25,6 +25,25 @@ import { LISTING_RENDERERS } from "../listing/sections";
 import { localText } from "../product/blocks";
 
 import type { ContentContext, ContentRenderer } from "./context";
+import {
+    CONTACT_CARD,
+    CONTACT_LIST,
+    CONTACT_NOTE,
+    CONTACT_ROW,
+    FAQ_BOX,
+    FAQ_TITLE,
+    PAGE_HEAD,
+    PAGE_HEAD_INTRO,
+    PAGE_HEAD_TITLE,
+    PAGE_HEAD_UPDATED,
+    TEXT_BODY,
+    TEXT_H2,
+    TOC_BOX,
+    TOC_COLUMNS,
+    TOC_ENTRY,
+    TOC_LABEL,
+    TOC_LIST,
+} from "./frame";
 
 /**
  * The bazaar content page's own sections (docs/pages.md §4.3, §7.3): the page heading, formatted
@@ -65,20 +84,20 @@ function PageHeading({ section, settings, context }: Props) {
     return (
         <header
             data-setting-align={align}
-            className="group/heading flex flex-col gap-2 pt-1 data-[setting-align=center]:items-center data-[setting-align=center]:text-center lg:gap-3 lg:pt-2"
+            className={cn(
+                "group/heading data-[setting-align=center]:items-center data-[setting-align=center]:text-center",
+                PAGE_HEAD,
+            )}
         >
-            <h1 className="text-headline font-black text-foreground lg:text-display" {...editable(context, section.id, "title")}>
+            <h1 className={PAGE_HEAD_TITLE} {...editable(context, section.id, "title")}>
                 {title}
             </h1>
             {intro || context.edit ? (
-                <p
-                    className="max-w-[44rem] text-body leading-7 whitespace-pre-line text-muted-foreground lg:text-title-sm lg:leading-8"
-                    {...editable(context, section.id, "intro")}
-                >
+                <p className={cn("whitespace-pre-line", PAGE_HEAD_INTRO)} {...editable(context, section.id, "intro")}>
                     {intro}
                 </p>
             ) : null}
-            {updated ? <p className="text-body-sm text-muted-foreground">{t("updated", { date: updated })}</p> : null}
+            {updated ? <p className={PAGE_HEAD_UPDATED}>{t("updated", { date: updated })}</p> : null}
         </header>
     );
 }
@@ -86,8 +105,8 @@ function PageHeading({ section, settings, context }: Props) {
 /** The prose recipe: a 2× line height, generous heading rhythm, accent markers and links. */
 function proseClasses(locale: string): RichTextClasses {
     return {
-        root: "text-body leading-8 text-foreground lg:text-title-sm lg:leading-9",
-        h2: "mt-9 mb-3 scroll-mt-[calc(var(--sticky-top)+1rem)] text-title font-black text-foreground first:mt-0 lg:text-headline",
+        root: TEXT_BODY,
+        h2: cn("mt-9 mb-3 scroll-mt-[calc(var(--sticky-top)+1rem)] first:mt-0", TEXT_H2),
         h3: "mt-7 mb-2 scroll-mt-[calc(var(--sticky-top)+1rem)] text-title-sm font-bold text-foreground first:mt-0 lg:text-title",
         p: "mb-4 last:mb-0",
         quote: "my-6 rounded-e-card border-s-4 border-accent bg-muted px-4 py-3 text-muted-foreground",
@@ -104,18 +123,16 @@ function proseClasses(locale: string): RichTextClasses {
 
 function Toc({ entries, label }: { entries: { id: string; text: string }[]; label: string }) {
     return (
-        <nav
-            aria-label={label}
-            className="rounded-card border border-divider bg-surface p-4 lg:sticky lg:top-[calc(var(--sticky-top)+1rem)]"
-        >
-            <p className="mb-2 text-body-sm font-bold text-muted-foreground">{label}</p>
-            <ol className="flex flex-col gap-1 text-body">
+        <nav aria-label={label} className={cn("lg:sticky lg:top-[calc(var(--sticky-top)+1rem)]", TOC_BOX)}>
+            <p className={TOC_LABEL}>{label}</p>
+            <ol className={TOC_LIST}>
                 {entries.map((entry) => (
                     <li key={entry.id}>
                         <a
                             href={`#${entry.id}`}
                             className={cn(
-                                "block rounded-control px-2 py-1.5 text-foreground transition-colors hover:bg-muted hover:text-accent-ink",
+                                TOC_ENTRY,
+                                "text-foreground transition-colors hover:bg-muted hover:text-accent-ink",
                                 FOCUS_RING,
                             )}
                         >
@@ -168,8 +185,7 @@ function RichTextSection(props: Props) {
                 dir={picked.fallback ? "rtl" : undefined}
                 className={cn(
                     "me-auto w-full data-[setting-width=contained]:max-w-[46rem]",
-                    toc.length > 0 &&
-                        "data-[setting-width=contained]:max-w-[64rem] lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-10",
+                    toc.length > 0 && cn("data-[setting-width=contained]:max-w-[64rem]", TOC_COLUMNS),
                 )}
             >
                 {toc.length > 0 ? (
@@ -201,15 +217,11 @@ function FaqSection(props: Props) {
             className="me-auto w-full max-w-[46rem]"
         >
             {title || context.edit ? (
-                <h2
-                    id={headingId}
-                    className="mb-2 text-title font-black text-foreground lg:text-headline"
-                    {...editable(context, section.id, "title")}
-                >
+                <h2 id={headingId} className={FAQ_TITLE} {...editable(context, section.id, "title")}>
                     {title}
                 </h2>
             ) : null}
-            <div className="rounded-card border border-divider bg-surface px-4">
+            <div className={FAQ_BOX}>
                 <Accordion
                     headingLevel={title ? 3 : 2}
                     defaultValue={settings.open_first === true && items[0] ? [items[0].id] : []}
@@ -230,7 +242,7 @@ function FaqSection(props: Props) {
 
 function ContactRow({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
     return (
-        <li className="flex items-start gap-3 py-3">
+        <li className={CONTACT_ROW}>
             <span
                 aria-hidden="true"
                 className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-ink"
@@ -247,7 +259,8 @@ function ContactRow({ icon, label, children }: { icon: ReactNode; label: string;
 
 const linkClass = cn("rounded-control hover:text-accent-ink", FOCUS_RING);
 
-function ContactDetails(props: Props & { regions: { code: string; name: string }[] }) {
+/** The shop's contact card. Without `regions` the address leaves out its province's name. */
+export function ContactDetails(props: Props & { regions: { code: string; name: string }[] }) {
     const { section, settings, context, regions } = props;
     const t = useTranslations("bazaar.pages.contact");
     const { site, businessAddress } = context.shell.page;
@@ -276,15 +289,11 @@ function ContactDetails(props: Props & { regions: { code: string; name: string }
                 map || mapHref ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : "me-auto w-full max-w-[46rem]",
             )}
         >
-            <div className="rounded-card border border-divider bg-surface p-4 lg:p-6">
-                <h2
-                    id={headingId}
-                    className="text-title font-black text-foreground lg:text-headline"
-                    {...editable(context, section.id, "title")}
-                >
+            <div className={CONTACT_CARD}>
+                <h2 id={headingId} className={TEXT_H2} {...editable(context, section.id, "title")}>
                     {title}
                 </h2>
-                <ul className="mt-2 divide-y divide-divider">
+                <ul className={CONTACT_LIST}>
                     {phones.length > 0 ? (
                         <ContactRow icon={<Phone className="size-4" />} label={t("phone")}>
                             <span className="flex flex-wrap gap-x-4">
@@ -344,7 +353,7 @@ function ContactDetails(props: Props & { regions: { code: string; name: string }
                 </ul>
                 {note || context.edit ? (
                     <p
-                        className="mt-4 rounded-tile bg-muted px-4 py-3 text-body leading-7 whitespace-pre-line text-muted-foreground"
+                        className={cn("whitespace-pre-line text-muted-foreground", CONTACT_NOTE)}
                         {...editable(context, section.id, "note")}
                     >
                         {note}

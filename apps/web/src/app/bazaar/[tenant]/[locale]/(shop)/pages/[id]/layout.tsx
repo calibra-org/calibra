@@ -12,7 +12,10 @@ export function generateStaticParams(): { id: string }[] {
     return [{ id: "__shell__" }];
 }
 
-/** A content page's client copy (the reused home rails and banners). */
+/**
+ * A content page's client copy (the reused home rails and banners). No `fallback`, as on the home: the
+ * copy is there with the chrome, and the page has its own placeholder, which knows the page's title.
+ */
 export default function ContentPageLayout({ children }: { children: ReactNode }) {
     return <ClientMessages segment="content">{children}</ClientMessages>;
 }

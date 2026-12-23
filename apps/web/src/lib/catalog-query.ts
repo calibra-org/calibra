@@ -90,12 +90,11 @@ export function toProductQuery(params: CatalogParams, money: MoneyFormatConfig) 
     };
 }
 
-/** Build a catalog URL with some params changed (`null` removes one); page resets unless set. */
-export function catalogHref(
-    pathname: string,
+/** The params after some changes (`null` removes one); page resets unless set. */
+export function changedParams(
     params: CatalogParams,
     changes: Partial<Record<keyof CatalogParams, string | null>>,
-): string {
+): CatalogParams {
     const next: Record<string, string> = {};
     for (const [key, value] of Object.entries(params)) if (value !== undefined) next[key] = value;
     if (!("page" in changes)) delete next.page;
@@ -103,7 +102,16 @@ export function catalogHref(
         if (value === null || value === undefined || value === "") delete next[key];
         else next[key] = value;
     }
-    const qs = new URLSearchParams(next).toString();
+    return next;
+}
+
+/** Build a catalog URL with some params changed (`null` removes one); page resets unless set. */
+export function catalogHref(
+    pathname: string,
+    params: CatalogParams,
+    changes: Partial<Record<keyof CatalogParams, string | null>>,
+): string {
+    const qs = new URLSearchParams(changedParams(params, changes) as Record<string, string>).toString();
     return qs ? `${pathname}?${qs}` : pathname;
 }
 

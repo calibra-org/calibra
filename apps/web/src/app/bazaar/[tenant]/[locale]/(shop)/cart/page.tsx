@@ -3,7 +3,9 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { toCardProduct } from "#/lib/client/card-product";
 import { loadCart } from "#/lib/data";
+import { LiveHole } from "#/lib/live-hole";
 import { loadCartSuggestions } from "#/lib/page-models/cart";
+import { CartSkeleton } from "#/templates/bazaar/cart/skeleton";
 import { CartPageView } from "#/templates/bazaar/views/cart";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
     return { title: t("title"), robots: { index: false } };
 }
 
-/** `/cart` (bazaar): the cart (a failed load throws to the route's error boundary) and its suggestion rails. */
+/** `/cart` (bazaar): the cart and its suggestion rails, one live hole in the cached chrome. */
 export default async function CartPage({
     params,
     searchParams,
@@ -19,9 +21,18 @@ export default async function CartPage({
     params: Promise<{ locale: string }>;
     searchParams: Promise<{ tab?: string | string[] }>;
 }) {
-    const [{ locale }, query] = await Promise.all([params, searchParams]);
+    const { locale } = await params;
     setRequestLocale(locale);
-    const cart = await loadCart();
+    return (
+        <LiveHole fallback={<CartSkeleton />}>
+            <CartContent searchParams={searchParams} />
+        </LiveHole>
+    );
+}
+
+/** The shopper's cart (a failed load throws to the route's error boundary). */
+async function CartContent({ searchParams }: { searchParams: Promise<{ tab?: string | string[] }> }) {
+    const [query, cart] = await Promise.all([searchParams, loadCart()]);
     const suggestions = await loadCartSuggestions(cart);
     return (
         <CartPageView

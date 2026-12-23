@@ -10,7 +10,7 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { Badge } from "../ui/badge";
-import { Skeleton } from "../ui/feedback";
+import { Skeleton, SkeletonText } from "../ui/feedback";
 import { FOCUS_RING, iconButtonClasses } from "../ui/styles";
 import type { BadgeTone } from "../ui/styles";
 
@@ -29,13 +29,15 @@ export function AccountPage({
     children,
     className,
 }: {
-    title?: string;
-    barTitle?: string;
+    /** A placeholder element while the page is loading. */
+    title?: ReactNode;
+    barTitle?: ReactNode;
     subtitle?: ReactNode;
     actions?: ReactNode;
     children: ReactNode;
     className?: string;
 }) {
+    const Title = typeof title === "string" ? "h1" : "div";
     return (
         <>
             <AccountTopBar title={barTitle ?? title} />
@@ -44,7 +46,7 @@ export function AccountPage({
                     <div className={cn("flex flex-wrap items-center gap-3", !actions && "max-lg:hidden")}>
                         {title ? (
                             <div className="min-w-0 flex-1 max-lg:hidden">
-                                <h1 className="text-headline font-bold text-foreground">{title}</h1>
+                                <Title className="text-headline font-bold text-foreground">{title}</Title>
                                 {subtitle ? <p className="text-body text-muted-foreground">{subtitle}</p> : null}
                             </div>
                         ) : null}
@@ -120,6 +122,24 @@ export function ItemThumb({
             )}
         </span>
     );
+}
+
+/** {@link ItemThumb} while its image is not known yet. */
+export function ItemThumbSkeleton({ size = 64 }: { size?: number }) {
+    return (
+        <span
+            aria-hidden="true"
+            className="block shrink-0 overflow-hidden rounded-card border border-divider bg-surface"
+            style={{ width: size, height: size }}
+        >
+            <Skeleton className="size-full rounded-none" />
+        </span>
+    );
+}
+
+/** A status badge while the status is not known yet (`size="sm"`, as every account badge). */
+export function BadgeSkeleton({ className = "w-18" }: { className?: string }) {
+    return <Skeleton className={cn("h-6 shrink-0 rounded-pill", className)} />;
 }
 
 const ORDER_TONE: Record<string, BadgeTone> = {
@@ -249,15 +269,23 @@ function EditProfileLink() {
 
 /**
  * {@link AccountIdentity}'s place while the shopper's name streams in (the account sidebar's live
- * hole): the same avatar circle and row height, two lines for the name and phone, the real pencil.
+ * hole): the same avatar, the name's and the phone's own lines, the real pencil.
  */
-export function AccountIdentitySkeleton({ className }: { className?: string }) {
+export function AccountIdentitySkeleton({ size = "md", className }: { size?: "md" | "lg"; className?: string }) {
     return (
         <div className={cn("flex items-center gap-3", className)} aria-busy="true">
-            <Skeleton shape="circle" className="size-12 shrink-0" />
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
-                <Skeleton shape="line" className="h-4 w-28" />
-                <Skeleton shape="line" className="h-3.5 w-24" />
+            <span
+                aria-hidden="true"
+                className={cn(
+                    "grid shrink-0 place-items-center rounded-full bg-accent-soft text-accent-ink",
+                    size === "lg" ? "size-14" : "size-12",
+                )}
+            >
+                <UserRound className={size === "lg" ? "size-7" : "size-6"} />
+            </span>
+            <div className="min-w-0 flex-1">
+                <SkeletonText className={size === "lg" ? "text-title" : "text-title-sm"} widths={["w-28"]} />
+                <SkeletonText className="text-body" widths={["w-24"]} />
             </div>
             <EditProfileLink />
         </div>

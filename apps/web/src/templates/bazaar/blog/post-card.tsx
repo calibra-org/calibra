@@ -11,6 +11,7 @@ import { ShopLink } from "../ui/link";
 import { badgeClasses, FOCUS_RING, PRESSABLE } from "../ui/styles";
 
 import { PostImage } from "./body/post-image";
+import { CARD_BOX, CARD_COVER, CARD_EXCERPT, CARD_META, CARD_PAD, CARD_TEXT, CARD_TITLE, HERO, POST_GRID } from "./frame";
 
 export type PostCardVariant = "default" | "hero" | "compact" | "row";
 
@@ -60,11 +61,12 @@ export function PostCard({
                 row
                     ? cn("-mx-2 rounded-card p-2 hover:bg-muted", PRESSABLE.row)
                     : cn(
-                          "rounded-card border border-divider bg-surface transition-shadow hover:shadow-card-hover has-[[data-own-press]:hover]:shadow-none",
+                          CARD_BOX,
+                          "transition-shadow hover:shadow-card-hover has-[[data-own-press]:hover]:shadow-none",
                           PRESSABLE.card,
                       ),
                 compact ? cn("flex-row items-center gap-3", !row && "p-2") : "flex-col",
-                hero && "lg:flex-row",
+                hero && HERO.card,
             )}
         >
             <div
@@ -73,12 +75,8 @@ export function PostCard({
                     shot ? "bg-surface" : "bg-muted",
                     shot && compact && "ring-1 ring-divider",
                     shot && !compact && "border-b border-divider",
-                    row
-                        ? "aspect-square w-16 rounded-control"
-                        : compact
-                          ? "aspect-square w-24 rounded-control"
-                          : "aspect-[16/10] w-full",
-                    hero && "lg:w-3/5",
+                    row ? "aspect-square w-16 rounded-control" : compact ? "aspect-square w-24 rounded-control" : CARD_COVER,
+                    hero && HERO.cover,
                 )}
             >
                 {post.cover ? (
@@ -100,13 +98,7 @@ export function PostCard({
                     </span>
                 )}
             </div>
-            <div
-                className={cn(
-                    "flex min-w-0 flex-1 flex-col gap-2",
-                    row ? "gap-1" : compact ? "py-1 pe-1" : "p-4",
-                    hero && "lg:justify-center lg:p-8",
-                )}
-            >
+            <div className={cn(CARD_TEXT, row ? "gap-1" : compact ? "py-1 pe-1" : CARD_PAD, hero && HERO.text)}>
                 {!compact && (post.primary_category || post.pinned) ? (
                     <div className="flex flex-wrap items-center gap-1.5">
                         {post.pinned ? (
@@ -139,8 +131,8 @@ export function PostCard({
                             ? "line-clamp-2 text-meta leading-6"
                             : compact
                               ? "line-clamp-2 text-body"
-                              : "line-clamp-2 text-title-sm",
-                        hero && "lg:text-headline lg:leading-9",
+                              : cn("line-clamp-2", CARD_TITLE),
+                        hero && HERO.title,
                     )}
                 >
                     <ShopLink
@@ -151,11 +143,11 @@ export function PostCard({
                     </ShopLink>
                 </Heading>
                 {!compact && post.excerpt ? (
-                    <p className={cn("text-body-sm leading-6 text-muted-foreground", hero ? "line-clamp-3" : "line-clamp-2")}>
+                    <p className={cn(CARD_EXCERPT, "text-muted-foreground", hero ? "line-clamp-3" : "line-clamp-2")}>
                         {post.excerpt}
                     </p>
                 ) : null}
-                <p className={cn("flex flex-wrap items-center gap-x-2 text-caption text-muted-foreground", !row && "mt-auto")}>
+                <p className={cn("flex flex-wrap items-center gap-x-2 text-muted-foreground", CARD_META, !row && "mt-auto")}>
                     <time dateTime={post.published_at}>{formatDate(post.published_at, locale)}</time>
                     <span aria-hidden="true">·</span>
                     <span>{t("readingTime", { minutes: formatNumber(post.reading_minutes, locale) })}</span>
@@ -183,7 +175,7 @@ export function PostGrid({
     className?: string;
 }) {
     return (
-        <ul className={cn("grid gap-4 sm:grid-cols-2 lg:grid-cols-3", className)}>
+        <ul className={cn(POST_GRID, className)}>
             {posts.map((post, index) => (
                 <li key={post.id} className="flex">
                     <div className="flex w-full flex-col [&>article]:flex-1">

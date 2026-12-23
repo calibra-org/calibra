@@ -1,22 +1,24 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { LocaleAlternate } from "#/components/layout/locale-alternate";
 import { draftClock } from "#/composer/runtime/clock";
 import { resolveDesign } from "#/composer/runtime/resolve-design";
-import { readCatalogParams } from "#/lib/catalog-query";
+import type { ResolvedDesign } from "#/composer/runtime/types";
+import { type CatalogParams, readCatalogParams } from "#/lib/catalog-query";
 import { redirect } from "#/lib/i18n/navigation";
 import { loadCategoryLanding, loadListing } from "#/lib/page-models/catalog";
 import { categoryPath, loadCategory } from "#/lib/page-models/category";
 import { routes } from "#/lib/routes";
 import { htmlToText } from "#/lib/sanitize-html";
+import { loadCategoryView } from "#/templates/bazaar/catalog/category-view";
 import { listingDesign, withDefaultSort } from "#/templates/bazaar/catalog/design-settings";
 import type { ListingContext } from "#/templates/bazaar/composer/listing/context";
-import { withCategoryIconNodes } from "#/templates/bazaar/lib/category-icon-nodes";
-import { type CategoryNode, categoryHref, categoryIcon, categoryImage } from "#/templates/bazaar/lib/category-tree";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
 import { CategoryLandingView, CategoryListingView, type CategoryViewData } from "#/templates/bazaar/views/category";
+import { CategoryListingSkeleton, CategorySkeleton } from "#/templates/bazaar/views/category-skeleton";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
     const { slug } = await params;
@@ -51,36 +53,39 @@ export default async function CategoryPage({
      */
     const model = await loadCategory(slug);
     if (!model) notFound();
-    const { category, trail, children, descendants } = model;
+    const { category } = model;
     if (category.slug && decodeURIComponent(slug) !== category.slug) {
         redirect({ href: categoryPath(category), locale });
     }
-    const [raw, shell, design] = await Promise.all([searchParams, getBazaarShell(), resolveDesign("bazaar")]);
+    return (
+        <>
+            <LocaleAlternate path={routes.category.generate({ slug: category.id })} />
+            <Suspense fallback={<CategorySkeleton slug={slug} />}>
+                <CategoryContent locale={locale} slug={slug} searchParams={searchParams} />
+            </Suspense>
+        </>
+    );
+}
 
-    const toNode = (c: typeof category): CategoryNode => ({
-        id: c.id,
-        name: (c.name ?? "").trim(),
-        href: categoryHref(c),
-        image: categoryImage(c),
-        icon: categoryIcon(c),
-        children: [],
-    });
-    const [tiles, [node]] = await Promise.all([
-        withCategoryIconNodes(descendants.map(toNode)),
-        withCategoryIconNodes([{ ...toNode(category), children: children.map(toNode) }]),
+/** The landing or the listing. */
+async function CategoryContent({
+    locale,
+    slug,
+    searchParams,
+}: {
+    locale: string;
+    slug: string;
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+    const [raw, shell, design, data] = await Promise.all([
+        searchParams,
+        getBazaarShell(),
+        resolveDesign("bazaar"),
+        loadCategoryView(slug),
     ]);
-    const data: CategoryViewData = {
-        node: node!,
-        tiles,
-        crumbs: trail.map((c, index) =>
-            index === trail.length - 1 ? { label: c.name ?? "" } : { label: c.name ?? "", href: categoryHref(c) },
-        ),
-        pathname: categoryPath(category),
-        id: category.id,
-        roots: shell.tree,
-        description: htmlToText(category.description).trim() || null,
-    };
+    if (!data) notFound();
     const catalog = readCatalogParams(raw);
+    const children = data.node.children;
     const landing = children.length > 0 && Object.keys(catalog).length === 0;
 
     /** No clock for shoppers (countdowns tick on the browser's clock); the editor's draft render gets one. */
@@ -96,33 +101,48 @@ export default async function CategoryPage({
 
     if (landing) {
         const landingModel = await loadCategoryLanding(
-            category.id,
+            data.id,
             data.tiles.filter((tile) => !tile.image),
         );
         return (
-            <>
-                <LocaleAlternate path={routes.category.generate({ slug: category.id })} />
-                <CategoryLandingView
-                    data={data}
-                    landing={landingModel}
-                    design={design}
-                    context={context(landingModel.total, landingModel)}
-                />
-            </>
+            <CategoryLandingView
+                data={data}
+                landing={landingModel}
+                design={design}
+                context={context(landingModel.total, landingModel)}
+            />
         );
     }
+    const listing = <CategoryListing data={data} catalog={catalog} design={design} context={context} />;
+    if (children.length === 0) return listing;
+    /**
+     * A category with sub-categories whose URL carries a filter or sort shows its listing: the
+     * page's skeleton stands for its landing, so the listing waits behind its own.
+     */
+    return <Suspense fallback={<CategoryListingSkeleton data={data} params={catalog} />}>{listing}</Suspense>;
+}
+
+/** The product grid of a category, for the URL's filters. */
+async function CategoryListing({
+    data,
+    catalog,
+    design,
+    context,
+}: {
+    data: CategoryViewData;
+    catalog: CatalogParams;
+    design: ResolvedDesign;
+    context: (total: number, landing: ListingContext["shell"]["landing"]) => ListingContext;
+}) {
     const { defaultSort } = listingDesign(design);
-    const listing = await loadListing(withDefaultSort(catalog, defaultSort), { category: String(category.id) });
+    const listing = await loadListing(withDefaultSort(catalog, defaultSort), { category: String(data.id) });
     return (
-        <>
-            <LocaleAlternate path={routes.category.generate({ slug: category.id })} />
-            <CategoryListingView
-                data={data}
-                params={catalog}
-                model={listing}
-                design={design}
-                context={context(listing.page.meta.total, null)}
-            />
-        </>
+        <CategoryListingView
+            data={data}
+            params={catalog}
+            model={listing}
+            design={design}
+            context={context(listing.page.meta.total, null)}
+        />
     );
 }

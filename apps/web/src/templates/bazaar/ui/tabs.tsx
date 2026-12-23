@@ -86,6 +86,7 @@ export function Tabs({
                 ))}
                 {variant === "underline" ? (
                     <BaseTabs.Indicator
+                        renderBeforeHydration
                         className="absolute bottom-0 h-0.5 w-(--active-tab-width) translate-x-(--active-tab-left) rounded-pill bg-accent transition-[translate,width] duration-250 ease-(--ease-out-expo)"
                         style={INDICATOR_ORIGIN}
                     />

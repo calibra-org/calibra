@@ -1,9 +1,13 @@
+import { ChevronDown, MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 
 import { cn } from "#/templates/bazaar/lib/cn";
 
+import { LabelSkeleton } from "../ui/feedback";
+
 import { DeliverTo } from "./deliver-to";
+import { deliverToClasses } from "./deliver-to-classes";
 import { getShellDeliverTo } from "./load-shell";
 
 type Variant = "chip" | "line";
@@ -15,22 +19,19 @@ async function DeliverToLive({ variant, className }: { variant: Variant; classNa
 }
 
 /**
- * What the cached shell shows until the shopper's own choice streams in: the same box as the control
- * ("choose an address"), not a button yet, so nothing shifts and nothing can be tapped half-loaded.
+ * What the cached shell shows until the shopper's own choice streams in: the same box and icons as
+ * the control with a bar for its label (as wide as "choose an address", what most visitors see), not
+ * a button yet, so nothing shifts and nothing can be tapped half-loaded.
  */
 function DeliverToPlaceholder({ variant, className }: { variant: Variant; className?: string }) {
     const t = useTranslations("delivery");
     return (
-        <span
-            aria-hidden="true"
-            className={cn(
-                "inline-flex min-w-0 items-center gap-1.5 rounded-control text-body-sm text-muted-foreground",
-                variant === "chip" ? "h-8 px-2" : "h-7 w-full",
-                className,
-            )}
-        >
-            <span className="size-4 shrink-0 rounded-pill bg-muted" />
-            <span className="truncate">{t("chooseAddress")}</span>
+        <span aria-hidden="true" className={cn(deliverToClasses(variant), "text-muted-foreground", className)}>
+            <MapPin className="size-4 shrink-0" />
+            <span className="truncate font-bold">
+                <LabelSkeleton>{t("chooseAddress")}</LabelSkeleton>
+            </span>
+            <ChevronDown className="size-3.5 shrink-0" />
         </span>
     );
 }

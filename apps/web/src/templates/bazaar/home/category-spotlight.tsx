@@ -7,9 +7,12 @@ import { ShopLink } from "#/templates/bazaar/ui/link";
 import type { CategoryNode } from "../lib/category-tree";
 import { ProductCard } from "../product/product-card";
 import type { TitleAttrs } from "../product/product-rail";
+import { ProductCardSkeleton } from "../product/skeletons";
 import { CategoryIcon } from "../ui/category-icon";
 import { ChevronForward } from "../ui/layout";
 import { buttonClasses, chipClasses } from "../ui/styles";
+
+import type { CardShape } from "./shapes";
 
 /**
  * A category stage: the category's name (or the merchant's own heading) with its icon, its
@@ -21,6 +24,7 @@ export function CategorySpotlight({
     title,
     titleAttrs,
     products,
+    pending,
     subcategories,
     surface,
 }: {
@@ -29,13 +33,15 @@ export function CategorySpotlight({
     title: string | null;
     titleAttrs?: TitleAttrs;
     products: readonly CardProduct[];
+    /** The products are still on their way: draw these card placeholders in their places. */
+    pending?: readonly CardShape[];
     /** Sub-category chips (already limited by the caller); empty hides the row. */
     subcategories: readonly Pick<CategoryNode, "id" | "name" | "href">[];
     /** Tone classes (`toneClasses()`). */
     surface: string;
 }) {
     const t = useTranslations("bazaar.common");
-    if (products.length === 0) return null;
+    if (products.length === 0 && !pending) return null;
     const heading = title || category.name;
     return (
         <section aria-label={heading} className={cn("flex flex-col gap-4 rounded-banner p-4 lg:p-6", surface)}>
@@ -66,6 +72,11 @@ export function CategorySpotlight({
                 </ul>
             ) : null}
             <ul className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
+                {pending?.map((card, index) => (
+                    <li key={index} aria-hidden="true" className="overflow-hidden rounded-tile bg-surface">
+                        <ProductCardSkeleton variant="compact" countdown={card.countdown} sold={card.sold} />
+                    </li>
+                ))}
                 {products.slice(0, 4).map((product) => (
                     <li key={product.id} className="overflow-hidden rounded-tile bg-surface">
                         <ProductCard product={product} variant="compact" />

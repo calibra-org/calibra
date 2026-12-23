@@ -9,6 +9,8 @@ import { cn } from "#/templates/bazaar/lib/cn";
 
 import { Amount } from "../ui/amount";
 
+import { MONEY_ROW, MONEY_ROWS, MONEY_TOTAL } from "./frame";
+
 /**
  * The money rows of a cart or checkout summary, straight from the API's totals (never re-added):
  * items price with the unit count, the discount as "your savings" in green, shipping ("calculated at
@@ -33,11 +35,11 @@ export function SummaryRows({
     const count = cartItemCount(cart);
     const rows = totalRows(cart.totals, { showShipping: cart.totals.needs_shipping });
     return (
-        <dl className={cn("space-y-3 text-body", className)}>
+        <dl className={cn(MONEY_ROWS, className)}>
             {rows.map((row) => {
                 if (row.key === "total") {
                     return (
-                        <div key={row.key} className="flex items-baseline justify-between gap-4 border-t border-divider pt-3">
+                        <div key={row.key} className={cn(MONEY_ROW, MONEY_TOTAL)}>
                             <dt className="font-bold text-foreground">{tb("payable")}</dt>
                             <dd>
                                 <Amount value={row.amount} size="lg" className="text-foreground" />
@@ -58,7 +60,7 @@ export function SummaryRows({
                     value = <span className="text-body-sm font-bold text-success-ink">{t("free")}</span>;
                 }
                 return (
-                    <div key={row.key} className="flex items-baseline justify-between gap-4">
+                    <div key={row.key} className={MONEY_ROW}>
                         <dt className={row.key === "discount" ? "text-success-ink" : "text-muted-foreground"}>{label}</dt>
                         <dd>{value}</dd>
                     </div>

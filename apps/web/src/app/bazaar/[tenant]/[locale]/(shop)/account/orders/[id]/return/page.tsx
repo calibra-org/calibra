@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { getAccountOrder } from "#/lib/account-data";
 import { ShopperHole } from "#/lib/live-hole";
 import { routes } from "#/lib/routes";
-import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
+import { ReturnRequestSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountReturnRequestView } from "#/templates/bazaar/views/account-returns";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -29,7 +29,7 @@ export default function ReturnRequestPage(props: { params: Promise<{ locale: str
     return (
         <ShopperHole
             returnTo={props.params.then(({ id }) => routes.account.orderReturn.generate({ id }))}
-            fallback={<AccountSkeleton />}
+            fallback={<ReturnRequestSkeleton />}
         >
             {() => <ReturnRequestPageContent {...props} />}
         </ShopperHole>

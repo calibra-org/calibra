@@ -15,6 +15,7 @@ import type { CategoryNode } from "../../lib/category-tree";
 import { cn } from "../../lib/cn";
 import { footerColumns, footerContact, footerSeals, footerSocial, socialLayout } from "../../lib/footer";
 import { badgeItems, settingText } from "../../lib/home";
+import { textFits } from "../../lib/text-fit";
 import type { ShopBrand } from "../../shell/brand";
 import { FooterAccordion, FooterLinkItem } from "../../shell/footer-parts";
 import { TrustBadges } from "../../shell/trust-badges";
@@ -224,6 +225,9 @@ function SocialBlock({ section, settings, context }: BlockProps) {
     );
 }
 
+/** Three lines: an about text this short shows whole instead of folding its last few words. */
+const ABOUT_WHOLE_REM = 5.25;
+
 function AboutBlock({ section, settings, context }: BlockProps) {
     const t = useTranslations("bazaar.shell.footer");
     const brand = context.shell.brand;
@@ -236,7 +240,12 @@ function AboutBlock({ section, settings, context }: BlockProps) {
             <BlockTitle id={headingId} mark={editable(context, section.id, "title")}>
                 {title}
             </BlockTitle>
-            <Expandable moreLabel={t("readMore")} lessLabel={t("readLess")} collapsedHeight="4.75rem">
+            <Expandable
+                moreLabel={t("readMore")}
+                lessLabel={t("readLess")}
+                collapsedHeight="4.75rem"
+                fits={textFits(body, ABOUT_WHOLE_REM)}
+            >
                 <p
                     className="text-body leading-7 whitespace-pre-line text-muted-foreground"
                     {...editable(context, section.id, "body")}

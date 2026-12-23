@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { postIdParam } from "#/lib/blog/params";
 import { getPostPreview, getPostProducts, getShopOrigin } from "#/lib/data";
 import { LiveHole } from "#/lib/live-hole";
-import { PostPreviewSkeleton } from "#/templates/bazaar/blog/preview-skeleton";
+import { PostSkeleton } from "#/templates/bazaar/blog/skeletons";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
 import { Container } from "#/templates/bazaar/ui/layout";
 import { Notice } from "#/templates/bazaar/ui/notice";
@@ -35,7 +35,7 @@ export default async function PostPreviewPage({ params, searchParams }: { params
     const { locale, id } = await params;
     setRequestLocale(locale);
     return (
-        <LiveHole fallback={<PostPreviewSkeleton />}>
+        <LiveHole fallback={<PostSkeleton preview />}>
             <PreviewHole id={id} searchParams={searchParams} />
         </LiveHole>
     );

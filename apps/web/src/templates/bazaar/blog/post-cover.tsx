@@ -4,6 +4,7 @@ import type { StorefrontPost } from "#/lib/data";
 import { cn } from "../lib/cn";
 
 import { PostImage } from "./body/post-image";
+import { POST_COVER_SHOT } from "./frame";
 
 /** Below this width-to-height ratio a cover is a product shot (square or tall), not a banner. */
 const BANNER_MIN_RATIO = 1.4;
@@ -19,11 +20,8 @@ export function PostCover({ cover }: { cover: NonNullable<StorefrontPost["cover"
         cover.width !== null && cover.height !== null && cover.height > 0 && cover.width / cover.height < BANNER_MIN_RATIO;
     return (
         <figure
-            className={cn(
-                "relative overflow-hidden rounded-card media-shimmer",
-                shot ? "border border-divider bg-surface" : "bg-muted",
-            )}
-            style={{ aspectRatio: shot ? "2" : String(coverRatio(cover.width, cover.height)) }}
+            className={cn("relative overflow-hidden rounded-card media-shimmer", shot ? POST_COVER_SHOT.box : "bg-muted")}
+            style={{ aspectRatio: shot ? POST_COVER_SHOT.ratio : String(coverRatio(cover.width, cover.height)) }}
         >
             <PostImage
                 src={cover.url}

@@ -23,6 +23,52 @@ export function Skeleton({ shape = "block", className }: { shape?: "line" | "blo
 }
 
 /**
+ * Placeholder for text that is still loading: every line is a REAL line box of the text it stands
+ * for, with the shimmer bar drawn inside it, so the final words land on the same pixels. Give it the
+ * real element's type classes (`text-*`, `leading-*`, font face) and its usual number of lines.
+ * `widths` are width classes, one per line, and can carry the alignment too (`"ms-auto w-1/2"`,
+ * `"mx-auto w-12"`, `"w-20 lg:w-32"`); a line without one is full width, the last of several
+ * two thirds. Percent widths need a parent with a width: in a shrink-to-fit row use fixed ones.
+ *
+ * ```tsx
+ * <SkeletonText className="font-heading text-title-sm lg:text-title" widths={["w-36"]} />
+ * <SkeletonText className="text-body-sm leading-6" lines={2} />
+ * ```
+ */
+export function SkeletonText({
+    lines = 1,
+    widths,
+    className,
+    barClassName,
+}: {
+    lines?: number;
+    widths?: readonly string[];
+    className?: string;
+    /** The bar's own look (`bg-border` when the text sits on a muted ground). */
+    barClassName?: string;
+}) {
+    return (
+        <span aria-hidden="true" className={cn("block", className)}>
+            {Array.from({ length: lines }, (_, line) => (
+                <span
+                    key={line}
+                    className={cn(
+                        "relative block max-w-full select-none",
+                        widths?.[line] ?? (lines > 1 && line === lines - 1 ? "w-2/3" : "w-full"),
+                    )}
+                >
+                    {"\u00a0"}
+                    <Skeleton
+                        shape="line"
+                        className={cn("absolute inset-x-0 top-1/2 h-[0.75em] -translate-y-1/2", barClassName)}
+                    />
+                </span>
+            ))}
+        </span>
+    );
+}
+
+/**
  * A label that is not known yet: `children` (the likeliest wording) holds the space, invisible, and
  * a shimmering bar shows in its place, so nothing moves when the real words arrive. The control
  * around it needs its own `aria-label` meanwhile.

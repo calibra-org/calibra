@@ -5,6 +5,8 @@ import { routes } from "#/lib/routes";
 
 import { ChipLink } from "../ui/chip";
 
+import { CHIPS_NAV, CHIPS_ROW } from "./frame";
+
 /** One chip's category: the tree node fields the chips read. */
 export type CategoryChip = Pick<StorefrontPostCategoryNode, "id" | "slug" | "name">;
 
@@ -24,8 +26,8 @@ export function CategoryChips({
     const t = useTranslations("bazaar.blog");
     if (categories.length === 0) return null;
     return (
-        <nav aria-label={t("categories")} className="-mx-4 overflow-x-auto scrollbar-none px-4 lg:mx-0 lg:px-0.5">
-            <ul className="flex gap-2 pt-0.5 pb-1">
+        <nav aria-label={t("categories")} className={CHIPS_NAV}>
+            <ul className={CHIPS_ROW}>
                 <li>
                     <ChipLink href={routes.blog.generate()} active={activeId === null}>
                         {t("allPosts")}

@@ -8,7 +8,7 @@ import { ShopLink } from "#/templates/bazaar/ui/link";
 import type { CategoryNode } from "../lib/category-tree";
 import { ButtonLink } from "../ui/button";
 import { ChipLink } from "../ui/chip";
-import { EmptyState, Skeleton } from "../ui/feedback";
+import { EmptyState } from "../ui/feedback";
 import { Container } from "../ui/layout";
 
 /**
@@ -46,29 +46,6 @@ export function NotFoundView({ tree = [], after }: { tree?: CategoryNode[]; afte
             <p className="sr-only">
                 <ShopLink href={routes.search.generate()}>{t("search")}</ShopLink>
             </p>
-        </Container>
-    );
-}
-
-/** The generic page skeleton (a title bar and a grid of card blocks) for route-level `loading.tsx`. */
-export function PageSkeleton() {
-    const t = useTranslations("bazaar.common");
-    return (
-        <Container className="py-4" as="section">
-            <output aria-busy="true" className="flex flex-col gap-4">
-                <span className="sr-only">{t("loading")}</span>
-                <Skeleton shape="line" className="h-4 w-40" />
-                <Skeleton className="aspect-[2/1] w-full rounded-banner lg:aspect-[3.6/1]" />
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-5">
-                    {Array.from({ length: 10 }, (_, i) => (
-                        <div key={i} className="flex flex-col gap-2">
-                            <Skeleton className="aspect-square w-full" />
-                            <Skeleton shape="line" className="w-5/6" />
-                            <Skeleton shape="line" className="w-1/2" />
-                        </div>
-                    ))}
-                </div>
-            </output>
         </Container>
     );
 }

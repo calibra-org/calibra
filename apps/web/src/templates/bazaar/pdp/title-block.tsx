@@ -128,7 +128,7 @@ export function DealStrip({
             )}
             data-testid="deal-strip"
         >
-            <div className="flex items-center gap-2">
+            <div className="flex min-h-7 items-center gap-2">
                 <BadgePercent aria-hidden="true" className="size-5 fill-deal-foreground/25" />
                 <span className="flex-1 text-body font-black">{t("specialOffer")}</span>
                 <Countdown endsAt={endsAt} tone="onDeal" size="md" />

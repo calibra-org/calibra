@@ -3,9 +3,11 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { blogMetadata } from "#/lib/blog/seo";
+import { PageBoundary } from "#/lib/client/page-boundary";
 import { getPostList, getPostTaxonomy, getShopOrigin } from "#/lib/data";
+import { BlogPostsSkeleton } from "#/templates/bazaar/blog/skeletons";
 import { getBazaarShell } from "#/templates/bazaar/shell/load-shell";
-import { BlogIndexView } from "#/templates/bazaar/views/blog-index";
+import { BlogIndexFrame, BlogIndexView } from "#/templates/bazaar/views/blog-index";
 
 type Params = Promise<{ locale: string }>;
 
@@ -24,11 +26,21 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 /**
  * `/blog` (bazaar): the blog's first page, the pinned post as its hero. Cached per shop and locale,
- * tagged `posts` + `posttax` (blog spec §7.6).
+ * tagged `posts` + `posttax` (blog spec §7.6). The heading waits for nothing; the posts stream under it.
  */
 export default async function BlogPage({ params }: { params: Params }) {
     const { locale } = await params;
     setRequestLocale(locale);
+    return (
+        <BlogIndexFrame page={1}>
+            <PageBoundary fallback={<BlogPostsSkeleton page={1} />}>
+                <FirstPosts />
+            </PageBoundary>
+        </BlogIndexFrame>
+    );
+}
+
+async function FirstPosts() {
     const [list, pinned, categories, baseUrl] = await Promise.all([
         getPostList(1),
         getPostList(1, { pinned: true }),

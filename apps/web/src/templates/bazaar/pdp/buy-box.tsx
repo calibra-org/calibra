@@ -1,21 +1,10 @@
 "use client";
 
-import {
-    BellRing,
-    CircleAlert,
-    CircleCheck,
-    Clock,
-    ExternalLink,
-    Flame,
-    PackageX,
-    ShoppingCart,
-    TrendingDown,
-} from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { BellRing, CircleAlert, CircleCheck, ExternalLink, ShoppingCart, TrendingDown } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { useLineQuantity } from "#/lib/client/use-cart";
-import { formatNumber } from "#/lib/format";
 import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
@@ -27,9 +16,16 @@ import { StickyActionBar } from "../ui/layout";
 import { QuantityStepper } from "../ui/quantity-stepper";
 import { buttonClasses, FOCUS_RING } from "../ui/styles";
 
+import { BUY_BOX, BUY_BOX_PRICE, BUY_BOX_ROWS } from "./product-frame";
 import { usePurchase } from "./purchase";
+import { OnlyLeft, StockLabel } from "./stock-label";
 
 type CtaSize = "md" | "lg";
+
+/** Every state of the CTA is as tall as its button, so nothing moves when the cart says the item is in it. */
+const CTA_HEIGHT: Record<CtaSize, string> = { md: "h-11", lg: "h-12" };
+/** The stepper's own box is 2px taller than the button of the same size. */
+const STEPPER_BOX: Record<CtaSize, string> = { md: "h-11 p-px", lg: "h-12 p-px" };
 
 /**
  * The one purchase control, in four states: an external "buy from the seller" link; the cart
@@ -58,7 +54,12 @@ export function PurchaseCta({ size = "lg", compact = false }: { size?: CtaSize; 
     if (!state.needsChoice && state.stock === "out_of_stock") {
         if (hasAlert("back_in_stock")) {
             return (
-                <p className="flex h-12 w-full items-center justify-center gap-2 rounded-control bg-success-soft px-3 text-body font-bold text-success-ink">
+                <p
+                    className={cn(
+                        "flex w-full items-center justify-center gap-2 rounded-control bg-success-soft px-3 text-body font-bold text-success-ink",
+                        CTA_HEIGHT[size],
+                    )}
+                >
                     <CircleCheck aria-hidden="true" className="size-5 shrink-0" />
                     <span className="truncate">{ta("subscribedStock")}</span>
                 </p>
@@ -115,6 +116,7 @@ function InCart({
                 busy={quantity.isSyncing}
                 size={size}
                 label={product.name}
+                className={STEPPER_BOX[size]}
             />
             <div className={cn("flex min-w-0 flex-col", compact && "max-lg:hidden")}>
                 <span className="text-body-sm text-muted-foreground">{t("inYourCart")}</span>
@@ -134,44 +136,14 @@ function InCart({
     );
 }
 
-/** In stock / backorder / sold out, plus "only N left" urgency when the API flags low stock. */
+/**
+ * The stock of the current choice. While a variant is still to be chosen it is the product's own
+ * (in stock as soon as one variant is), so the line never appears later and pushes the price down.
+ */
 export function StockLine({ className }: { className?: string }) {
-    const t = useTranslations("product");
-    const tp = useTranslations("bazaar.pdp");
-    const locale = useLocale();
-    const { state, lowStockCount } = usePurchase();
-    if (state.needsChoice) return null;
-    let content: ReactNode;
-    if (state.stock === "out_of_stock") {
-        content = (
-            <span className="flex items-center gap-1.5 text-danger-ink">
-                <PackageX aria-hidden="true" className="size-4.5" />
-                {t("outOfStock")}
-            </span>
-        );
-    } else if (state.stock === "on_backorder") {
-        content = (
-            <span className="flex items-center gap-1.5 text-warning-ink">
-                <Clock aria-hidden="true" className="size-4.5" />
-                {t("onBackorder")}
-            </span>
-        );
-    } else if (lowStockCount !== null) {
-        content = (
-            <span className="flex items-center gap-1.5 text-sale-ink">
-                <Flame aria-hidden="true" className="size-4.5" />
-                {tp("onlyLeft", { count: lowStockCount, formatted: formatNumber(lowStockCount, locale) })}
-            </span>
-        );
-    } else {
-        content = (
-            <span className="flex items-center gap-1.5 text-success-ink">
-                <CircleCheck aria-hidden="true" className="size-4.5" />
-                {t("inStock")}
-            </span>
-        );
-    }
-    return <p className={cn("text-body-sm font-bold", className)}>{content}</p>;
+    const { product, state, lowStockCount } = usePurchase();
+    const stock = state.needsChoice ? product.stock_status : state.stock;
+    return <StockLabel stock={stock} lowStockCount={state.needsChoice ? null : lowStockCount} className={className} />;
 }
 
 /** The add-to-cart refusal (out of stock, only N left…) in the shopper's language. */
@@ -252,16 +224,10 @@ export function PriceDropLink({ className }: { className?: string }) {
 export function BuyBox({ services, className }: { services?: ReactNode; className?: string }) {
     const t = useTranslations("bazaar.pdp");
     return (
-        <section
-            aria-label={t("buyBox")}
-            className={cn("flex flex-col gap-4 rounded-tile border border-divider bg-surface p-4 xl:p-5", className)}
-            data-testid="buy-box"
-        >
+        <section aria-label={t("buyBox")} className={cn(BUY_BOX, className)} data-testid="buy-box">
             <StockLine />
-            {services ? (
-                <div className="flex flex-col divide-y divide-divider border-y border-divider first:border-t-0">{services}</div>
-            ) : null}
-            <PurchasePrice size="lg" />
+            {services ? <div className={BUY_BOX_ROWS}>{services}</div> : null}
+            <PurchasePrice size="lg" className={cn("flex flex-col", BUY_BOX_PRICE)} />
             <PurchaseCta size="lg" />
             <PurchaseError />
             <PriceDropLink className="self-start" />
@@ -274,18 +240,10 @@ export function BuyBox({ services, className }: { services?: ReactNode; classNam
  * and an urgency/refusal row above.
  */
 export function StickyBuyBar() {
-    const tp = useTranslations("bazaar.pdp");
-    const locale = useLocale();
     const { error, lowStockCount, state } = usePurchase();
     let above: ReactNode = null;
     if (error) above = <span className="text-danger-ink">{error}</span>;
-    else if (lowStockCount !== null && state.stock !== "out_of_stock")
-        above = (
-            <span className="flex items-center gap-1.5 font-bold text-sale-ink">
-                <Flame aria-hidden="true" className="size-4" />
-                {tp("onlyLeft", { count: lowStockCount, formatted: formatNumber(lowStockCount, locale) })}
-            </span>
-        );
+    else if (lowStockCount !== null && state.stock !== "out_of_stock") above = <OnlyLeft count={lowStockCount} />;
     return (
         <StickyActionBar above={above}>
             <div className="min-w-0 flex-1">

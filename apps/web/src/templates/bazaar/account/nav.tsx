@@ -2,6 +2,7 @@
 
 import { ArrowRight, LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 
 import { logout } from "#/actions/auth";
 import { ACCOUNT_NAV, activeNavItem } from "#/lib/account-nav";
@@ -111,7 +112,7 @@ export function accountParentPath(pathname: string): string | null {
  * the overview shows the account title and the cart; inner pages show back (one level up) and the
  * section title. `title` overrides the section name (an order number, a list name).
  */
-export function AccountTopBar({ title }: { title?: string }) {
+export function AccountTopBar({ title }: { title?: ReactNode }) {
     const t = useTranslations("accountNav");
     const tc = useTranslations("bazaar.account");
     const pathname = usePathname();
@@ -127,7 +128,7 @@ export function AccountTopBar({ title }: { title?: string }) {
             ) : (
                 <span aria-hidden="true" className="w-2" />
             )}
-            <p className="min-w-0 flex-1 truncate text-title-sm font-bold text-foreground">{heading}</p>
+            <div className="min-w-0 flex-1 truncate text-title-sm font-bold text-foreground">{heading}</div>
             <CartLink />
         </div>
     );

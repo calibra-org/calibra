@@ -16,7 +16,8 @@ import { IconLink } from "../ui/button";
 import { LabelSkeleton } from "../ui/feedback";
 import { buttonClasses, iconButtonClasses, localizedCountLabel } from "../ui/styles";
 
-import { LazyAccountMenu } from "./desktop-lazy";
+import { ACCOUNT_TRIGGER_CLASS, AccountTriggerIcons, LazyAccountMenu } from "./desktop-lazy";
+import { rememberHint, SIGNED_IN_KEY } from "./shopper-hint";
 
 /** Scroll travel (px, in one direction) before the desktop nav row hides or returns. */
 const NAV_TRAVEL = 48;
@@ -28,6 +29,11 @@ const NAV_PIN_DEPTH = 160;
  * while scrolling down and returns on scroll up (the main row with search stays), and a soft shadow
  * appears once the page has scrolled. `--nav-h` follows, so sticky sidebars and tabs below the
  * header (`top-(--sticky-top)`) move with it.
+ *
+ * On phones the header takes no space of its own: `--shell-head` (its height on this page, in
+ * `styles.css`) comes off its margin and `<main>` pads by the same amount. The header is taller on
+ * the home page and absent on a product page; this way `<main>` starts at the top on all of them,
+ * so moving between them never shifts it.
  *
  * The header's layout height never changes: the nav row is an overlay hanging under the main row
  * that slides with a transform, and a static spacer holds its place in the page flow. Animating its
@@ -83,7 +89,7 @@ export function HeaderFrame({ children }: { children: ReactNode }) {
                 data-nav-hidden={navHidden || undefined}
                 data-scrolled={scrolled || undefined}
                 className={cn(
-                    "group/header sticky top-0 z-header bg-surface pt-[env(safe-area-inset-top,0px)] transition-shadow duration-150",
+                    "group/header sticky top-0 z-header -mb-(--shell-head) bg-surface pt-[env(safe-area-inset-top,0px)] transition-shadow duration-150",
                     "after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-divider after:transition-opacity after:duration-150 after:content-['']",
                     "lg:after:opacity-0 lg:data-nav-hidden:after:opacity-100",
                     scrolled && "shadow-header lg:shadow-none lg:data-nav-hidden:shadow-header",
@@ -149,22 +155,49 @@ export function CartLink({ className, hideOnCart = false }: { className?: string
 export function AccountMenu() {
     const t = useTranslations("bazaar.shell");
     const pathname = usePathname();
-    const { session, known } = useSession();
+    const { session, signedIn, known } = useSession();
+    useEffect(() => {
+        if (known) rememberHint(SIGNED_IN_KEY, signedIn);
+    }, [known, signedIn]);
 
     /**
      * The cached page cannot know who is looking until the session streams in. Until then the button
-     * keeps its size and shows a skeleton for its label, and leads to the account: the proxy sends a guest on to the
-     * sign-in, so an early click is right for everyone.
+     * is the guest's with a skeleton for its label or, in a browser that was signed in last time
+     * (`<html data-shopper>`), the account menu's button: whichever is about to take its place, at
+     * its size. Both lead to the account: the proxy sends a guest on to the sign-in, so an early
+     * click is right for everyone.
      */
+    if (!known) {
+        const account = routes.account.overview.generate();
+        return (
+            <>
+                <ShopLink
+                    href={account}
+                    aria-label={t("nav.account")}
+                    className={buttonClasses({ variant: "outline", size: "md", className: "gap-2 in-data-shopper:hidden" })}
+                >
+                    <UserRound aria-hidden="true" className="size-5" />
+                    <LabelSkeleton>{t("signInOrUp")}</LabelSkeleton>
+                </ShopLink>
+                <ShopLink
+                    href={account}
+                    aria-label={t("accountMenu")}
+                    className={cn(ACCOUNT_TRIGGER_CLASS, "hidden in-data-shopper:inline-flex")}
+                >
+                    <AccountTriggerIcons />
+                </ShopLink>
+            </>
+        );
+    }
+
     if (!session) {
         return (
             <ShopLink
-                href={known ? routes.login.generate(undefined, { next: pathname }) : routes.account.overview.generate()}
-                aria-label={known ? undefined : t("nav.account")}
+                href={routes.login.generate(undefined, { next: pathname })}
                 className={buttonClasses({ variant: "outline", size: "md", className: "gap-2" })}
             >
                 <UserRound aria-hidden="true" className="size-5" />
-                {known ? t("signInOrUp") : <LabelSkeleton>{t("signInOrUp")}</LabelSkeleton>}
+                {t("signInOrUp")}
             </ShopLink>
         );
     }

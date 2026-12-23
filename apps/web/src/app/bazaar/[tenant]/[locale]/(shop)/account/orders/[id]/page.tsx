@@ -7,7 +7,7 @@ import { getOrderHistory, getOrderNotes, getPaymentMethods, getRegions } from "#
 import { localDigits } from "#/lib/format";
 import { ShopperHole } from "#/lib/live-hole";
 import { routes } from "#/lib/routes";
-import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
+import { OrderDetailSkeleton } from "#/templates/bazaar/account/skeleton";
 import { AccountOrderView } from "#/templates/bazaar/views/account-order";
 
 type Params = Promise<{ locale: string; id: string }>;
@@ -43,7 +43,7 @@ export default function OrderPage(props: { params: Params }) {
     return (
         <ShopperHole
             returnTo={props.params.then(({ id }) => routes.account.order.generate({ id }))}
-            fallback={<AccountSkeleton />}
+            fallback={<OrderDetailSkeleton />}
         >
             {() => <OrderPageContent {...props} />}
         </ShopperHole>

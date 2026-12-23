@@ -8,11 +8,15 @@ import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
+import { AmountSkeleton } from "../cart/skeleton-parts";
 import { Amount } from "../ui/amount";
+import { SkeletonText } from "../ui/feedback";
 import { ChevronForward } from "../ui/layout";
 import { FOCUS_RING } from "../ui/styles";
 
-import { ItemThumb, OrderStatusBadge, PaymentStatusBadge } from "./parts";
+import { BadgeSkeleton, ItemThumb, ItemThumbSkeleton, OrderStatusBadge, PaymentStatusBadge } from "./parts";
+import { RememberUnpaid } from "./unpaid";
+import { awaitsPayment } from "./unpaid-order";
 
 export const ORDER_TAB_ICONS = { current: Truck, delivered: CircleCheckBig, returned: RotateCcw, cancelled: CircleX } as const;
 
@@ -63,6 +67,51 @@ export function OrderCounters({ counts, className }: { counts: OrderTabCounts | 
     );
 }
 
+const ORDER_CARD = "rounded-tile border border-divider bg-surface";
+const ORDER_CARD_HEAD = "flex flex-wrap items-center gap-2 border-b border-divider px-4 py-3";
+const ORDER_CARD_LINK = "ms-auto inline-flex items-center gap-0.5 text-body-sm font-bold text-accent-ink";
+const ORDER_CARD_BODY = "px-4 py-3";
+const ORDER_CARD_FACTS = "flex flex-wrap gap-x-5 gap-y-1 text-body-sm";
+const ORDER_CARD_ITEMS = "mt-3 flex gap-2";
+
+/** {@link OrderCard} while it loads: its labels, and placeholders for what this order says. */
+export function OrderCardSkeleton() {
+    const t = useTranslations("accountOrders");
+    const tOrder = useTranslations("order");
+    const ta = useTranslations("bazaar.account");
+    const facts = [
+        { label: t("placed"), value: <SkeletonText className="w-16" /> },
+        { label: t("orderNumber"), value: <SkeletonText className="w-9" /> },
+        { label: tOrder("total"), value: <AmountSkeleton className="w-20" /> },
+    ];
+    return (
+        <div aria-hidden="true" className={ORDER_CARD}>
+            <div className={ORDER_CARD_HEAD}>
+                <BadgeSkeleton className="w-22" />
+                <BadgeSkeleton />
+                <span className={ORDER_CARD_LINK}>
+                    {ta("orderDetails")}
+                    <ChevronForward className="size-3.5" />
+                </span>
+            </div>
+            <div className={ORDER_CARD_BODY}>
+                <dl className={ORDER_CARD_FACTS}>
+                    {facts.map((fact) => (
+                        <div key={fact.label} className="flex gap-1.5">
+                            <dt className="text-muted-foreground">{fact.label}</dt>
+                            <dd>{fact.value}</dd>
+                        </div>
+                    ))}
+                </dl>
+                <div className={ORDER_CARD_ITEMS}>
+                    <ItemThumbSkeleton />
+                    <ItemThumbSkeleton />
+                </div>
+            </div>
+        </div>
+    );
+}
+
 /**
  * One order in a list: status and payment badges, number, date and the API's grand total, a strip of
  * item thumbnails (with a quantity bubble and "+N"), and tracking once shipped. The whole card opens
@@ -76,18 +125,19 @@ export function OrderCard({ order }: { order: AccountOrder }) {
     const preview = order.items_preview.slice(0, 5);
     const more = order.items_preview.length - preview.length;
     return (
-        <article className="rounded-tile border border-divider bg-surface transition-shadow hover:shadow-card-hover">
+        <article className={cn(ORDER_CARD, "transition-shadow hover:shadow-card-hover")}>
+            <RememberUnpaid orderId={order.id} awaiting={awaitsPayment(order)} />
             <ShopLink href={routes.account.order.generate({ id: order.id })} className={cn("block rounded-tile", FOCUS_RING)}>
-                <div className="flex flex-wrap items-center gap-2 border-b border-divider px-4 py-3">
+                <div className={ORDER_CARD_HEAD}>
                     <OrderStatusBadge status={order.status} />
                     <PaymentStatusBadge status={order.payment_status} />
-                    <span className="ms-auto inline-flex items-center gap-0.5 text-body-sm font-bold text-accent-ink">
+                    <span className={ORDER_CARD_LINK}>
                         {ta("orderDetails")}
                         <ChevronForward className="size-3.5" />
                     </span>
                 </div>
-                <div className="px-4 py-3">
-                    <dl className="flex flex-wrap gap-x-5 gap-y-1 text-body-sm">
+                <div className={ORDER_CARD_BODY}>
+                    <dl className={ORDER_CARD_FACTS}>
                         <div className="flex gap-1.5">
                             <dt className="text-muted-foreground">{t("placed")}</dt>
                             <dd className="font-medium text-foreground">{formatDate(order.created_at, locale)}</dd>
@@ -107,7 +157,7 @@ export function OrderCard({ order }: { order: AccountOrder }) {
                     </dl>
                     {preview.length > 0 ? (
                         <ul
-                            className="mt-3 flex gap-2 overflow-x-auto scrollbar-none"
+                            className={cn(ORDER_CARD_ITEMS, "overflow-x-auto scrollbar-none")}
                             aria-label={t("itemsLabel", { count: order.item_count ?? order.items_preview.length })}
                         >
                             {preview.map((item) => (

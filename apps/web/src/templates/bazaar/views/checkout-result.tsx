@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX, Hourglass, type LucideIcon, Package, Truck, Wallet } from "lucide-react";
+import { CircleCheck, CircleX, Copy, Hourglass, type LucideIcon, Package, RotateCw, Sparkles, Truck, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -8,21 +8,28 @@ import type { CheckoutFailedModel, CheckoutSuccessModel, FailedQuery } from "#/l
 import { routes } from "#/lib/routes";
 import { cn } from "#/templates/bazaar/lib/cn";
 
+import { AmountSkeleton } from "../cart/skeleton-parts";
 import { AccountWelcomeNote } from "../checkout/account-welcome";
+import { ORDER_NUMBER_BOX, ORDER_NUMBER_ICON, ORDER_NUMBER_TEXT } from "../checkout/frame";
 import { NextOrderRailLazy } from "../checkout/next-order-lazy";
 import { AutoRecheck, OrderNumberCopy, RetryPaymentPanel } from "../checkout/result-parts";
+import { RailCardsSkeleton } from "../home/rail-cards-skeleton";
+import { RECS_NOTE_SPACE } from "../home/recs-note-space";
+import { RAIL_CARDS_SHOWN } from "../home/shapes";
+import { RAIL_SECTION } from "../product/card-frame";
 import { Amount } from "../ui/amount";
-import { ButtonLink } from "../ui/button";
-import { Skeleton } from "../ui/feedback";
-import { Container } from "../ui/layout";
+import { Button, ButtonLink } from "../ui/button";
+import { LabelSkeleton, Skeleton, SkeletonText } from "../ui/feedback";
+import { Container, SectionHeader } from "../ui/layout";
 import { Notice } from "../ui/notice";
 
-type ResultTone = "success" | "warning" | "danger";
+type ResultTone = "success" | "warning" | "danger" | "loading";
 
 const TONE: Record<ResultTone, string> = {
     success: "bg-success-soft text-success-ink ring-success-soft/50",
     warning: "bg-warning-soft text-warning-ink ring-warning-soft/50",
     danger: "bg-danger-soft text-danger-ink ring-danger-soft/50",
+    loading: "bg-muted text-muted-foreground ring-muted/50",
 };
 
 /**
@@ -34,13 +41,17 @@ function ResultFrame({
     tone,
     icon: Icon,
     title,
+    titleAs: Title = "h1",
     body,
     children,
     actions,
     after,
 }: {
     tone: ResultTone;
-    icon: LucideIcon;
+    /** Left out while the outcome is not known yet. */
+    icon?: LucideIcon;
+    /** `div` while the headline is still loading. */
+    titleAs?: "h1" | "div";
     title: ReactNode;
     body: ReactNode;
     children?: ReactNode;
@@ -52,9 +63,9 @@ function ResultFrame({
         <Container className="py-6 lg:py-12">
             <div className="mx-auto max-w-lg text-center lg:rounded-tile lg:border lg:border-divider lg:bg-surface lg:p-10 lg:shadow-xs">
                 <div className={cn("mx-auto mb-5 grid size-18 place-items-center rounded-full ring-8", TONE[tone])}>
-                    <Icon aria-hidden="true" className="size-9" strokeWidth={1.8} />
+                    {Icon ? <Icon aria-hidden="true" className="size-9" strokeWidth={1.8} /> : null}
                 </div>
-                <h1 className="text-headline font-extrabold text-foreground">{title}</h1>
+                <Title className="text-headline font-extrabold text-foreground">{title}</Title>
                 <p className="mx-auto mt-2 max-w-md text-body leading-7 text-muted-foreground">{body}</p>
                 {children ? <div className="mt-6 space-y-5">{children}</div> : null}
                 <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:justify-center">{actions}</div>
@@ -146,6 +157,7 @@ export function CheckoutSuccessView({
             after={
                 nextOrder && nextOrder.fallback.length > 0 ? (
                     <NextOrderRailLazy
+                        placeholder={<NextOrderSkeleton />}
                         enabled={recsActive}
                         fallback={nextOrder.fallback}
                         fallbackTitle={nextOrder.rankedBy === "sales" ? th("bestSellers") : th("mostViewed")}
@@ -297,24 +309,139 @@ export function CheckoutFailedView({ model, query }: { model: CheckoutFailedMode
     );
 }
 
-/** A result page's loading state: the icon ring, headline, body, order-number token and two actions in place. */
-export function CheckoutResultSkeleton() {
+const NEXT_ORDER_CARDS = Array.from({ length: RAIL_CARDS_SHOWN }, () => ({}));
+
+/** The rail under the confirmation, at its own size (with the source line `PersonalRail` reserves), until its code and list are there. */
+function NextOrderSkeleton() {
+    return (
+        <div aria-hidden="true" className={RAIL_SECTION}>
+            <SectionHeader title={<SkeletonText widths={["w-36"]} />} icon={Sparkles} />
+            <span className={RECS_NOTE_SPACE.plain} />
+            <RailCardsSkeleton cards={NEXT_ORDER_CARDS} />
+        </div>
+    );
+}
+
+/** The copyable order number's box, with its label. */
+function OrderNumberSkeleton() {
+    const t = useTranslations("bazaar.checkout.result");
+    return (
+        <div className={ORDER_NUMBER_BOX}>
+            <span className="flex flex-col items-start">
+                <span className="text-caption text-muted-foreground">{t("orderNumber")}</span>
+                <SkeletonText className={ORDER_NUMBER_TEXT} widths={["w-16"]} />
+            </span>
+            <span aria-hidden="true" className={`${ORDER_NUMBER_ICON} bg-surface text-muted-foreground`}>
+                <Copy className="size-4" />
+            </span>
+        </div>
+    );
+}
+
+/** The headline and the body of a result that is not known yet. */
+function loadingWords(bodyLines: 1 | 2) {
+    return {
+        tone: "loading",
+        titleAs: "div",
+        title: <SkeletonText className="mx-auto w-64" />,
+        body: <SkeletonText className="[&>span]:mx-auto" lines={bodyLines} widths={["w-full", "w-40"]} />,
+    } as const;
+}
+
+/**
+ * `/checkout/success` while it loads: the outcome stays open (a transfer is not a payment yet), the rest
+ * is what the page always has. A shopper who was signed in last time gets the order's facts and its
+ * button, a guest the "keep this number" note.
+ */
+export function CheckoutSuccessSkeleton() {
+    const t = useTranslations("result");
+    const tb = useTranslations("bazaar.checkout.result");
+    const tk = useTranslations("checkout");
+    const tc = useTranslations("bazaar.common");
     return (
         <div aria-busy="true">
-            <Container className="py-6 lg:py-12">
-                <div className="mx-auto flex max-w-lg flex-col items-center lg:rounded-tile lg:border lg:border-divider lg:p-10">
-                    <Skeleton shape="circle" className="mb-5 size-18" />
-                    <Skeleton shape="line" className="h-5 w-56" />
-                    <Skeleton shape="line" className="mt-3 w-72 max-w-full" />
-                    <Skeleton shape="line" className="mt-2 w-60 max-w-full" />
-                    <Skeleton className="mt-6 h-16 w-48 rounded-tile" />
-                    <Skeleton className="mt-5 h-24 w-full rounded-tile" />
-                    <div className="mt-8 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
-                        <Skeleton className="h-12 w-full sm:w-36" />
-                        <Skeleton className="h-12 w-full sm:w-36" />
-                    </div>
+            <output className="sr-only">{tc("loading")}</output>
+            <ResultFrame
+                {...loadingWords(1)}
+                after={<NextOrderSkeleton />}
+                actions={
+                    <>
+                        <Skeleton className="hidden h-12 w-full in-data-shopper:block sm:w-34" />
+                        <ButtonLink href={routes.home.generate()} variant="outline" size="lg">
+                            {t("backToShop")}
+                        </ButtonLink>
+                    </>
+                }
+            >
+                <OrderNumberSkeleton />
+                <div className="hidden in-data-shopper:block">
+                    <FactList
+                        rows={[
+                            { label: tb("status"), value: <SkeletonText className="w-20" /> },
+                            { label: tk("payment"), value: <SkeletonText className="w-16" /> },
+                            { label: tb("total"), value: <AmountSkeleton size="sm" /> },
+                        ]}
+                    />
                 </div>
-            </Container>
+                <NextSteps steps={[{ icon: Package, text: tb("nextPaid") }]} />
+                <div className="in-data-shopper:hidden">
+                    <Notice tone="info" live={false} className="text-start">
+                        {tb("guestKeep")}
+                    </Notice>
+                </div>
+            </ResultFrame>
+        </div>
+    );
+}
+
+/**
+ * `/checkout/failed` while it loads: the outcome stays open (the bank may still be settling), under it the
+ * reason's box and "pay again" with its methods.
+ */
+export function CheckoutFailedSkeleton() {
+    const t = useTranslations("result");
+    const tb = useTranslations("bazaar.checkout.result");
+    const tc = useTranslations("bazaar.common");
+    return (
+        <div aria-busy="true">
+            <output className="sr-only">{tc("loading")}</output>
+            <ResultFrame
+                {...loadingWords(2)}
+                actions={
+                    <>
+                        <Skeleton className="hidden h-12 w-full in-data-shopper:block sm:w-34" />
+                        <ButtonLink href={routes.home.generate()} variant="ghost" size="lg">
+                            {t("backToShop")}
+                        </ButtonLink>
+                    </>
+                }
+            >
+                <OrderNumberSkeleton />
+                <div className="hidden in-data-shopper:block">
+                    <FactList rows={[{ label: t("orderStatus"), value: <SkeletonText className="w-20" /> }]} />
+                </div>
+                <Notice tone="neutral" live={false} title={<SkeletonText widths={["w-40"]} />} className="text-start">
+                    <LabelSkeleton>{tb("noCharge")}</LabelSkeleton>
+                </Notice>
+                <div inert className="space-y-3 text-start">
+                    <p className="text-body font-bold text-foreground">{t("retryWith")}</p>
+                    <div className="grid gap-2">
+                        {[0, 1].map((method) => (
+                            <div key={method} className="flex items-center gap-3 rounded-tile border border-border p-3">
+                                <span className="size-5 shrink-0 rounded-full border-2 border-border" />
+                                <Skeleton className="size-10 shrink-0 rounded-card" />
+                                <div className="min-w-0 flex-1">
+                                    <SkeletonText className="text-body" widths={["w-28"]} />
+                                    <SkeletonText className="text-body-sm" widths={["w-40"]} />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    <Button block size="lg" iconStart={<RotateCw aria-hidden="true" className="size-4.5" />}>
+                        {t("retryPayment")}
+                    </Button>
+                </div>
+            </ResultFrame>
         </div>
     );
 }

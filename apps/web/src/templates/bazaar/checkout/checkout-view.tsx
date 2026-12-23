@@ -25,6 +25,7 @@ import { useToast } from "../ui/toast";
 import { type CheckoutStepKey, CheckoutProgress } from "./checkout-progress";
 import { CheckoutActionBar, CheckoutSummary } from "./checkout-summary";
 import { DeliveryStep } from "./delivery-step";
+import { CHECKOUT_COLUMNS, CHECKOUT_PAGE, CHECKOUT_STEPS } from "./frame";
 import { PaymentStep } from "./payment-step";
 import { PhoneVerificationSheet } from "./phone-verification";
 
@@ -151,7 +152,7 @@ export function CheckoutView(props: CheckoutViewProps) {
     const itemCount = cart.items.reduce((sum, line) => sum + line.quantity, 0);
 
     return (
-        <Container className="pb-40 lg:pb-12">
+        <Container className={CHECKOUT_PAGE}>
             <h1 className="sr-only">{t("title")}</h1>
             <CheckoutProgress step={step} onDelivery={goToDelivery} />
             {checkout.blockers.length > 0 ? (
@@ -179,8 +180,8 @@ export function CheckoutView(props: CheckoutViewProps) {
                     {t("cartNeedsAttentionBody")}
                 </Notice>
             ) : null}
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6">
-                <fieldset disabled={busy} className={cn("min-w-0 space-y-4", busy && "opacity-70")}>
+            <div className={CHECKOUT_COLUMNS}>
+                <fieldset disabled={busy} className={cn(CHECKOUT_STEPS, busy && "opacity-70")}>
                     <legend className="sr-only">
                         {step === "delivery" ? tb("stepDelivery") : tb("stepPayment")}
                         {` · ${tb("itemCount", { count: itemCount, formatted: formatNumber(itemCount, locale) })}`}

@@ -200,7 +200,8 @@
 
 /* Sticky geometry, read by sticky sidebars/tabs (`top-(--sticky-top)`) and page bottoms. */
 :root {
-    --header-h: 3.8125rem;
+    --header-h: 3.75rem;
+    --shell-head: 0rem;
     --nav-h: 0rem;
     --sticky-top: calc(var(--header-h) + var(--nav-h));
     --bottom-nav-space: 0rem;
@@ -216,10 +217,23 @@
 /*
  * Page-controlled shell parts (`<ShellHide parts={[…]} />`): pure CSS via `:has()`, so the server
  * HTML is already right. The bottom nav bar reserves `--bottom-nav-space` below `lg`.
+ *
+ * `--shell-head` is the phone header's height on this page: `<main>` starts at the top of the
+ * document and pads by it (`HeaderFrame`), so it stays put when a navigation swaps the inner pages'
+ * header (60px) for the home page's (90px) or for a page's own toolbar (`--header-h` is then that
+ * toolbar's height: what sticky bars sit under).
  */
 @media (width < 64rem) {
     :root {
-        --bottom-nav-space: 3.75rem;
+        --bottom-nav-space: 3.8125rem;
+        --shell-head: 3.75rem;
+    }
+    :root:has([data-shell="home-header"]) {
+        --shell-head: 5.625rem;
+    }
+    :root:has([data-shell-hide~="mobile-header"]) {
+        --shell-head: 0rem;
+        --header-h: 3.5625rem;
     }
     :root:has([data-shell-hide~="bottom-nav"]) {
         --bottom-nav-space: 0rem;
@@ -288,6 +302,14 @@ body:has([data-shell-hide~="footer"]) [data-shell="footer"] {
  * Section-heading type (rail and section titles, through `SectionHeader`): the theme's heading
  * face. A single-weight display face is never synthesized bold (`--font-heading-synthesis: none`).
  */
+/*
+ * A loading state for something that is usually there within a blink, or may not come at all: it holds
+ * its space unseen and fades in only when the wait gets noticeable.
+ */
+@utility appear-late {
+    animation: fade-in 200ms ease-out 400ms both;
+}
+
 @utility font-heading {
     font-family: var(--font-heading, var(--font-sans));
     font-synthesis-weight: var(--font-heading-synthesis, auto);

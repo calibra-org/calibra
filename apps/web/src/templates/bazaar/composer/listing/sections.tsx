@@ -201,7 +201,7 @@ function CategoryHero({ section, context }: LandingProps) {
 }
 
 /** Wide category banners: 1800×400 artwork on desktop, 1200×600 on phones. */
-const BANNERS_ASPECT = { desktop: { width: 1800, height: 400 }, mobile: { width: 1200, height: 600 } };
+export const BANNERS_ASPECT = { desktop: { width: 1800, height: 400 }, mobile: { width: 1200, height: 600 } };
 
 function Banners({ section, context }: LandingProps) {
     const banners = slidesToBanners((section.settings.slides as Slide[] | undefined) ?? [], context.refs, context.locale);

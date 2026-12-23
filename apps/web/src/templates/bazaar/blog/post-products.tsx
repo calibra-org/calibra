@@ -12,6 +12,7 @@ import { Rail } from "../ui/rail";
 import { FOCUS_RING, PRESSABLE } from "../ui/styles";
 
 import { PostProductTile } from "./body/blocks";
+import { ASIDE_ROW, ASIDE_ROW_IMAGE, ASIDE_ROW_KIND, ASIDE_ROW_NAME } from "./frame";
 import { BlogSectionHeader } from "./section-header";
 
 /** Up to this many products sit in a grid (four across from `sm`); more become a quiet rail. */
@@ -64,20 +65,15 @@ export function PostProductsList({ products }: { products: readonly CardProduct[
                 const name = splitProductName(product.name ?? "");
                 return (
                     <li key={product.id}>
-                        <article
-                            className={cn(
-                                "group relative flex items-center gap-3 rounded-control p-2 hover:bg-muted",
-                                PRESSABLE.row,
-                            )}
-                        >
-                            <div className="relative size-12 shrink-0 overflow-hidden rounded-control bg-surface ring-1 ring-divider">
+                        <article className={cn("group relative hover:bg-muted", ASIDE_ROW, PRESSABLE.row)}>
+                            <div className={cn("relative overflow-hidden bg-surface ring-1 ring-divider", ASIDE_ROW_IMAGE)}>
                                 <ProductImage src={productImageSrc(product)} alt="" sizes="48px" />
                             </div>
                             <div className="flex min-w-0 flex-1 flex-col">
                                 {name.kind ? (
-                                    <p className="truncate text-caption leading-5 text-muted-foreground">{name.kind}</p>
+                                    <p className={cn("truncate text-muted-foreground", ASIDE_ROW_KIND)}>{name.kind}</p>
                                 ) : null}
-                                <p className="truncate text-meta leading-6 font-bold text-foreground">
+                                <p className={cn("truncate text-foreground", ASIDE_ROW_NAME)}>
                                     <ShopLink
                                         href={productHref(product)}
                                         title={product.name ?? undefined}

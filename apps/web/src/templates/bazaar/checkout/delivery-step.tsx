@@ -2,7 +2,7 @@
 
 import { CalendarClock, LogIn, MapPin, RotateCcw, Truck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import type { FormEvent } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 
 import type { AddressOwner } from "#/lib/address";
 import type { CheckoutController } from "#/lib/client/use-checkout";
@@ -15,6 +15,7 @@ import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { AddressCard } from "../address/address-card";
 import { AddressFields } from "../address/address-fields";
+import { RATES_HINT, rememberCount } from "../cart/count-hint";
 import { ProductImage } from "../product/product-image";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/controls";
@@ -25,6 +26,21 @@ import { Notice } from "../ui/notice";
 import { Spinner } from "../ui/spinner";
 import { FOCUS_RING } from "../ui/styles";
 
+import {
+    CHOSEN_ADDRESS,
+    CHOSEN_ADDRESS_TITLE,
+    ITEM_COUNT,
+    ITEM_THUMB,
+    ITEM_THUMBS,
+    NEW_ADDRESS,
+    RATES_NOTE,
+    RATES_TITLE,
+    SECTION_LINK,
+    SIGN_IN_LINK,
+    SIGN_IN_ROW,
+    SIGNED_IN_AS,
+} from "./frame";
+import { RatesSkeleton } from "./rates-skeleton";
 import { CheckoutSection } from "./section";
 import { ShippingOptions } from "./shipping-options";
 import { SlotPicker } from "./slot-picker";
@@ -65,17 +81,14 @@ export function DeliveryStep({
     return (
         <form onSubmit={onSubmit} noValidate className="space-y-4">
             {!signedIn ? (
-                <div className="-mx-4 flex items-center gap-3 border-b-8 border-band px-4 pb-4 lg:mx-0 lg:rounded-tile lg:border lg:border-divider lg:p-4">
+                <div className={SIGN_IN_ROW}>
                     <LogIn aria-hidden="true" className="size-5 shrink-0 text-accent-ink" />
                     <p className="min-w-0 flex-1 text-body-sm text-foreground">
                         {checkout.verifiesPhone ? tv("guestPrompt") : tb("guestPrompt")}
                     </p>
                     <ShopLink
                         href={routes.login.generate(undefined, { next: routes.checkout.start.generate() })}
-                        className={cn(
-                            "shrink-0 rounded-control px-2 py-1 text-body-sm font-bold text-accent-ink hover:underline",
-                            FOCUS_RING,
-                        )}
+                        className={cn(SIGN_IN_LINK, "hover:underline", FOCUS_RING)}
                     >
                         {t("signInToTrack")}
                     </ShopLink>
@@ -92,10 +105,7 @@ export function DeliveryStep({
                             type="button"
                             onClick={onChangeAddress}
                             data-testid="change-address"
-                            className={cn(
-                                "inline-flex items-center gap-0.5 rounded-control px-1 py-1 text-body-sm font-bold text-accent-ink hover:underline",
-                                FOCUS_RING,
-                            )}
+                            className={cn(SECTION_LINK, "hover:underline", FOCUS_RING)}
                         >
                             {t("changeAddress")}
                             <ChevronForward className="size-3.5" />
@@ -104,11 +114,8 @@ export function DeliveryStep({
                 }
             >
                 {usingSaved && selected ? (
-                    <div
-                        data-testid="selected-address"
-                        className="rounded-tile border border-accent-ink/50 bg-accent-soft/40 p-4"
-                    >
-                        <p className="mb-2 text-caption font-bold text-accent-ink">{t("shipToSelected")}</p>
+                    <div data-testid="selected-address" className={CHOSEN_ADDRESS}>
+                        <p className={CHOSEN_ADDRESS_TITLE}>{t("shipToSelected")}</p>
                         <AddressCard address={selected} provinceName={provinceName(selected.region_id)} />
                     </div>
                 ) : (
@@ -162,17 +169,9 @@ export function DeliveryStep({
                         {checkout.stepError.address}
                     </p>
                 ) : null}
-                {signedInAs ? (
-                    <p className="mt-3 text-caption text-muted-foreground">
-                        {t("signedInAs", { who: localDigits(signedInAs, locale) })}
-                    </p>
-                ) : null}
+                {signedInAs ? <p className={SIGNED_IN_AS}>{t("signedInAs", { who: localDigits(signedInAs, locale) })}</p> : null}
                 {signedIn && usingSaved ? (
-                    <button
-                        type="button"
-                        onClick={onAddAddress}
-                        className={cn("mt-2 text-body-sm font-bold text-accent-ink hover:underline", FOCUS_RING)}
-                    >
+                    <button type="button" onClick={onAddAddress} className={cn(NEW_ADDRESS, "hover:underline", FOCUS_RING)}>
                         + {tb("newAddress")}
                     </button>
                 ) : null}
@@ -196,6 +195,16 @@ function ShipmentSection({ checkout }: { checkout: CheckoutController }) {
     const locale = useLocale();
     const { cart, selectedRate, ratesPending, slotPending } = checkout;
     const count = cart.items.reduce((sum, line) => sum + line.quantity, 0);
+    /**
+     * Whether the rates were ever asked for. The controller asks right after the first render, so until
+     * then an empty list means "not known yet", not "nothing ships here".
+     */
+    const [asked, setAsked] = useState(false);
+    if (ratesPending && !asked) setAsked(true);
+    const rateCount = cart.shipping_rates.length;
+    useEffect(() => {
+        if (rateCount > 0) rememberCount(RATES_HINT, rateCount);
+    }, [rateCount]);
 
     let rates;
     if (checkout.ratesError) {
@@ -219,14 +228,9 @@ function ShipmentSection({ checkout }: { checkout: CheckoutController }) {
             </Notice>
         );
     } else if (!checkout.destination.regionId) {
-        rates = <p className="rounded-card bg-muted px-4 py-3 text-body-sm text-muted-foreground">{t("shippingNeedsAddress")}</p>;
-    } else if (ratesPending && cart.shipping_rates.length === 0) {
-        rates = (
-            <div className="space-y-2" aria-busy="true">
-                <Skeleton className="h-13 w-full" />
-                <Skeleton className="h-13 w-full" />
-            </div>
-        );
+        rates = <p className={RATES_NOTE}>{t("shippingNeedsAddress")}</p>;
+    } else if ((ratesPending || !asked) && cart.shipping_rates.length === 0) {
+        rates = <RatesSkeleton />;
     } else if (cart.shipping_rates.length === 0) {
         rates = (
             <Notice tone="warning" title={t("noShipping")}>
@@ -255,19 +259,13 @@ function ShipmentSection({ checkout }: { checkout: CheckoutController }) {
             aside={
                 <span className="flex items-center gap-2">
                     {ratesPending || slotPending ? <Spinner className="size-4 text-muted-foreground" /> : null}
-                    <span className="rounded-pill bg-muted px-2 py-0.5 text-caption font-bold text-muted-foreground">
-                        {tb("itemCount", { count, formatted: formatNumber(count, locale) })}
-                    </span>
+                    <span className={ITEM_COUNT}>{tb("itemCount", { count, formatted: formatNumber(count, locale) })}</span>
                 </span>
             }
         >
-            <ul
-                data-drag-scroll=""
-                className="relative -mx-4 mb-3 flex gap-2 overflow-x-auto scrollbar-none px-4 pt-0.5 pb-1.5 lg:mx-0 lg:px-0.5"
-                aria-label={tb("orderItems")}
-            >
+            <ul data-drag-scroll="" className={ITEM_THUMBS} aria-label={tb("orderItems")}>
                 {cart.items.map((line, index) => (
-                    <li key={line.id} className="relative size-18 shrink-0 rounded-card border border-divider bg-surface">
+                    <li key={line.id} className={ITEM_THUMB}>
                         <span className="absolute inset-0 overflow-hidden rounded-card">
                             <ProductImage src={line.image} alt={line.name ?? ""} sizes="72px" priority={index < 4} />
                         </span>
@@ -280,7 +278,7 @@ function ShipmentSection({ checkout }: { checkout: CheckoutController }) {
                 ))}
             </ul>
 
-            <h3 className="mb-1 text-body-sm font-bold text-foreground">{t("shipping")}</h3>
+            <h3 className={RATES_TITLE}>{t("shipping")}</h3>
             {rates}
             {checkout.stepError.shipping ? (
                 <p role="alert" className="mt-2 text-body-sm text-danger-ink">

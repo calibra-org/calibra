@@ -12,7 +12,7 @@ import type {
 import { logoUrl, providerBrand, providerName } from "@raayti/shared/provider-logos";
 import { ArrowDown, Info, Lightbulb, type LucideIcon, OctagonX, TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { rankOrdinal } from "#/lib/blog/ordinal";
 import { type CardProduct, cardRating } from "#/lib/client/card-product";
@@ -106,15 +106,17 @@ export function PostFigure({ image }: { image: PostBodyImage }) {
     const zoomable = (image.width ?? 0) >= ZOOM_MIN_WIDTH;
     /**
      * A product shot (square or tall, on white) sits whole in a hairline frame, at most 24rem high,
-     * instead of filling the column with one phone.
+     * instead of filling the column with one phone. Its width comes from its own ratio (the 24rem
+     * less the padding), so the frame has its final size before the picture has loaded.
      */
     const shot = image.width !== null && image.height !== null && image.height > 0 && image.width / image.height < 1.4;
     const frame = shot ? "border border-divider bg-surface" : undefined;
-    const picClass = shot ? "mx-auto max-h-[24rem] w-auto object-contain p-3" : undefined;
+    const picClass = shot ? "mx-auto w-[min(100%,calc(22.5rem*var(--shot-ratio)+1.5rem))] object-contain p-3" : undefined;
     return (
         <figure
             data-wide={full ? "" : undefined}
             className={cn(BLOCK, "flex flex-col gap-3", IMAGE_WIDTH[image.size], !full && IMAGE_ALIGN[image.align])}
+            style={shot ? ({ "--shot-ratio": image.width! / image.height! } as CSSProperties) : undefined}
         >
             {zoomable ? (
                 <ZoomablePicture

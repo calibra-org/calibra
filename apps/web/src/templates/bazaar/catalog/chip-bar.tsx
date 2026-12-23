@@ -7,17 +7,16 @@ import { type ReactNode, useState } from "react";
 import { localDigits } from "#/lib/format";
 import { cn } from "#/templates/bazaar/lib/cn";
 
-import { activeFilterChips, activeFilterCount, type FilterChip, TOGGLE_KEYS, TOGGLE_ON } from "../lib/filter-model";
+import { activeFilterChips, activeFilterCount, TOGGLE_KEYS, TOGGLE_ON } from "../lib/filter-model";
 import { Chip } from "../ui/chip";
 
-import { effectiveSort } from "./design-settings";
+import { effectiveSort, sortKey } from "./design-settings";
 import { attributeValueLabel, useAmountLabel } from "./filter-fields";
 import { type FacetScreen, FilterSheet } from "./filter-panel";
+import { ATTRIBUTE_CHIPS, CHIP_BAR, CHIP_BAR_DIVIDER, CHIP_BAR_ROW } from "./frame";
 import { useListing } from "./listing-context";
-import { sortKey, SortSheet } from "./sort-control";
-
-/** How many attribute facets get their own chip in the mobile bar (the rest live in the sheet). */
-const ATTRIBUTE_CHIPS = 2;
+import { priceChipText } from "./price-text";
+import { SortSheet } from "./sort-control";
 
 /**
  * The mobile chip bar, sticky under the header: Sort (opens the sort sheet), Filter with the active
@@ -43,13 +42,8 @@ export function ChipBar({ className, trailing }: { className?: string; trailing?
     };
 
     return (
-        <div
-            className={cn(
-                "sticky top-(--sticky-top) z-sticky-bar -mx-4 border-b border-divider bg-surface/95 px-4 py-2 backdrop-blur-sm lg:hidden",
-                className,
-            )}
-        >
-            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none">
+        <div className={cn(CHIP_BAR, className)}>
+            <div className={CHIP_BAR_ROW}>
                 <Chip
                     iconStart={<ArrowDownWideNarrow aria-hidden="true" className="size-4" />}
                     active={sort !== null}
@@ -76,7 +70,7 @@ export function ChipBar({ className, trailing }: { className?: string; trailing?
                 >
                     {t("filter")}
                 </Chip>
-                <span aria-hidden="true" className="my-1 w-px shrink-0 bg-divider" />
+                <span aria-hidden="true" className={CHIP_BAR_DIVIDER} />
                 {TOGGLE_KEYS.filter((key) => key !== "featured" && !(key in fixed)).map((key) => {
                     const on = Boolean(params[key]);
                     return (
@@ -127,15 +121,4 @@ export function ChipBar({ className, trailing }: { className?: string; trailing?
             <FilterSheet open={filterOpen} onOpenChange={setFilterOpen} initialScreen={screen} />
         </div>
     );
-}
-
-/** The words for a price chip (`from A to B`, `from A`, `up to B`). */
-export function priceChipText(
-    chip: Extract<FilterChip, { key: "price" }>,
-    amount: (value: number) => string,
-    t: ReturnType<typeof useTranslations<"bazaar.catalog">>,
-): string {
-    if (chip.min !== null && chip.max !== null) return t("priceRange", { min: amount(chip.min), max: amount(chip.max) });
-    if (chip.min !== null) return t("priceAtLeast", { min: amount(chip.min) });
-    return t("priceAtMost", { max: amount(chip.max ?? 0) });
 }

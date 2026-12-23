@@ -5,7 +5,9 @@ import { getAccountOrders, getOrderTabCounts } from "#/lib/account-data";
 import { parseOrderTab, parsePage } from "#/lib/account-orders";
 import { ShopperHole } from "#/lib/live-hole";
 import { routes } from "#/lib/routes";
-import { AccountSkeleton } from "#/templates/bazaar/account/skeleton";
+import { OrdersSkeleton } from "#/templates/bazaar/account/skeleton";
+import { rowsHint } from "#/templates/bazaar/cart/count-hint";
+import { RememberCount } from "#/templates/bazaar/cart/count-hint-mark";
 import { AccountOrdersView } from "#/templates/bazaar/views/account-orders";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,7 +28,12 @@ async function OrdersPageContent({
     const tab = parseOrderTab(query.tab);
     const page = parsePage(query.page);
     const [counts, orders] = await Promise.all([getOrderTabCounts(), getAccountOrders(tab, page)]);
-    return <AccountOrdersView tab={tab} page={page} counts={counts} orders={orders} />;
+    return (
+        <>
+            {tab === "current" && page === 1 ? <RememberCount hint={rowsHint("orders")} count={orders.data.length} /> : null}
+            <AccountOrdersView tab={tab} page={page} counts={counts} orders={orders} />
+        </>
+    );
 }
 
 /** The personal content streams into the cached account frame (signed-in only; a guest goes to the sign-in). */
@@ -35,7 +42,7 @@ export default function OrdersPage(props: {
     searchParams: Promise<{ tab?: string; page?: string }>;
 }) {
     return (
-        <ShopperHole returnTo={routes.account.orders.generate()} fallback={<AccountSkeleton />}>
+        <ShopperHole returnTo={routes.account.orders.generate()} fallback={<OrdersSkeleton />}>
             {() => <OrdersPageContent {...props} />}
         </ShopperHole>
     );
