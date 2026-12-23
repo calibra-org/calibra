@@ -618,15 +618,6 @@ html[lang="fa"] {
     --mk-preset-forest-organic: 158 100% 26.6%;
     --mk-preset-mono-minimal: 217 13.7% 23.9%;
 
-    /**
-     * The accent every new shop starts with (`DEFAULT_PALETTE.accent` in the API, `oklch(60% 0.18 250)`),
-     * as the storefront's theme engine renders it: the fill, and the deeper end of its banner gradient.
-     * The sign-up's preview wears it, so it promises the colour the shop really opens in
-     * (`src/mocks/signup-preview/signup-preview.test.ts`).
-     */
-    --mk-new-shop-accent: 207.2 100% 42.4%;
-    --mk-new-shop-accent-strong: 219.5 80.5% 42.2%;
-
     /** The brand page's stages: the palette's Ink, Cloud and the sheet's faint violet wash (`src/content/brand.ts`). */
     --mk-brand-ink: 246 33% 6%;
     --mk-brand-cloud: 250 38% 97%;

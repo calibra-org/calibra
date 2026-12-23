@@ -3,7 +3,7 @@ import { expect, type Page, test, type TestInfo } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { isPhone, openReady } from "../ready";
+import { openReady } from "../ready";
 
 /**
  * Signup e2e, run by `playwright.signup.config.ts` against a finished build and the scripted API
@@ -66,9 +66,15 @@ async function toKindStep(page: Page, phone = "09120000001", query = "?ref=hero"
     await expect(heading(page)).toHaveText(COPY.kindTitle);
 }
 
+/** Beside the preview a tile is chosen and «ادامه» moves on; on a narrower screen the tap itself does. */
+async function choose(page: Page, kind: string) {
+    await button(page, kind).click();
+    if (page.viewportSize()!.width >= 1024) await button(page, "ادامه").click();
+}
+
 async function toShopStep(page: Page, phone?: string) {
     await toKindStep(page, phone);
-    await button(page, "خوراکی").click();
+    await choose(page, "خوراکی");
     await expect(heading(page)).toHaveText(COPY.shopTitle);
 }
 
@@ -127,7 +133,7 @@ test.describe("signup with JavaScript", () => {
         await expect(heading(page)).toHaveText(COPY.kindTitle);
         await expect(page.locator(".su-kinds button")).toHaveCount(8);
         await shot(page, info, "signup-03-kind");
-        await button(page, "زیبایی و بهداشت").click();
+        await choose(page, "زیبایی و بهداشت");
 
         await expect(heading(page)).toHaveText(COPY.shopTitle);
         const name = page.locator("#signup-shopName");
@@ -136,7 +142,7 @@ test.describe("signup with JavaScript", () => {
         await name.fill("گل‌فروشی بهار");
         await expect(page.locator("#signup-slug")).toHaveValue(/^[a-z-]+bahar$/);
         await expect(page.locator("#signup-slug-status")).toHaveText("این نشانی آزاد است.");
-        await expect(preview(page).locator(".sp-shop")).toHaveText("گل‌فروشی بهار");
+        await expect(preview(page).locator(".sp-head > .sp-shop")).toHaveText("گل‌فروشی بهار");
 
         const slug = fresh("bahar");
         await page.locator("#signup-slug").fill(slug.toUpperCase());
@@ -189,7 +195,7 @@ test.describe("signup with JavaScript", () => {
         await button(page, "تغییر دسته").click();
         await expect(heading(page)).toHaveText(COPY.kindTitle);
         await expect(button(page, "خوراکی")).toHaveAttribute("aria-pressed", "true");
-        await button(page, "طلا و زیورآلات").click();
+        await choose(page, "طلا و زیورآلات");
         await expect(page.locator("#signup-shopName")).toHaveValue("نان و قهوه");
         await expect(preview(page)).toHaveAttribute("data-kind", "jewellery");
 
@@ -244,15 +250,27 @@ test.describe("signup with JavaScript", () => {
         await page.waitForURL(ADMIN);
     });
 
-    test("a tile tries its shelves on in the preview under the pointer and the focus", async ({ page }, info) => {
-        test.skip(isPhone(page) || info.project.use.hasTouch === true, "a mouse's hover");
+    test("beside the preview a tile is chosen, looked at and only then taken", async ({ page }) => {
+        test.skip(page.viewportSize()!.width < 1024, "the preview stands beside the tiles from 1024 up");
         await toKindStep(page);
+        const next = button(page, "ادامه");
         await expect(preview(page)).toHaveAttribute("data-kind", "other");
         await button(page, "مد و پوشاک").hover();
+        await expect(next).toHaveAttribute("aria-disabled", "true");
+        await next.hover();
+        await expect(page.getByRole("tooltip")).toBeVisible();
+        await next.click({ force: true });
+        await expect(heading(page)).toHaveText(COPY.kindTitle);
+
+        await button(page, "مد و پوشاک").click();
+        await expect(button(page, "مد و پوشاک")).toHaveAttribute("aria-pressed", "true");
         await expect(preview(page)).toHaveAttribute("data-kind", "fashion");
-        await page.mouse.move(5, 5);
-        await expect(preview(page)).toHaveAttribute("data-kind", "other");
-        await button(page, "خوراکی").focus();
+        await button(page, "خوراکی").press("Enter");
+        await expect(button(page, "مد و پوشاک")).toHaveAttribute("aria-pressed", "false");
+        await expect(preview(page)).toHaveAttribute("data-kind", "food");
+        await expect(heading(page)).toHaveText(COPY.kindTitle);
+        await next.click();
+        await expect(heading(page)).toHaveText(COPY.shopTitle);
         await expect(preview(page)).toHaveAttribute("data-kind", "food");
     });
 
@@ -502,7 +520,7 @@ test.describe("signup with JavaScript", () => {
         await expect(heading(page)).toHaveText(COPY.kindTitle);
         expect((await stub("sms"))[phone]).toEqual({ sent: 1, tried: 1 });
 
-        await button(page, "خوراکی").click();
+        await choose(page, "خوراکی");
         await expect(heading(page)).toHaveText(COPY.shopTitle, { timeout: 500 });
         const slug = fresh("kond");
         await create(page, slug);
@@ -545,7 +563,7 @@ test.describe("signup with JavaScript", () => {
         const skip = (await button(page, "فعلاً رد می‌شوم").boundingBox())!;
         expect(skip.y + skip.height).toBeLessThan(page.viewportSize()!.height);
         expect(await sideways()).toBe(0);
-        await button(page, "خوراکی").click();
+        await choose(page, "خوراکی");
         await page.locator("#signup-shopName").fill("فروشگاه بزرگ صنایع دستی و هدیه‌های اصیل ایرانی خانوادهٔ");
         expect(await sideways()).toBe(0);
     });
@@ -568,7 +586,7 @@ test.describe("signup with JavaScript", () => {
         await expect(heading(page)).toHaveText(COPY.kindTitle);
         await expectNoViolations(page, info);
         await expectTallTargets(page);
-        await button(page, "خوراکی").click();
+        await choose(page, "خوراکی");
         await page.locator("#signup-slug").fill("taken");
         await expect(page.locator("#signup-slug-status")).toHaveText("این نشانی قبلاً گرفته شده است.");
         await expectNoViolations(page, info);

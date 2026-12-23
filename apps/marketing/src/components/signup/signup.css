@@ -125,7 +125,7 @@ form[aria-busy] .su-cells {
     opacity: 0.6;
 }
 
-/** The kinds: two columns of four, each with a photo of its shelf. */
+/** The kinds: two columns of four, each with its shop's banner art. */
 .su-kinds {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -133,43 +133,104 @@ form[aria-busy] .su-cells {
 }
 
 .su-kind {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 12px;
-    min-block-size: 72px;
-    padding: 7px;
+    min-block-size: 76px;
+    padding: 6px;
     padding-inline-end: 10px;
-    border: 1px solid hsl(var(--border));
-    border-radius: 12px;
+    border-radius: 14px;
     background-color: hsl(var(--card));
+    box-shadow: inset 0 0 0 1px hsl(var(--border));
     color: hsl(var(--foreground));
     font-size: 15px;
     font-weight: 600;
     line-height: 1.5;
     text-align: start;
     transition:
-        border-color var(--mk-hover-out) var(--mk-ease-hover),
+        box-shadow var(--mk-hover-out) var(--mk-ease-hover),
         background-color var(--mk-hover-out) var(--mk-ease-hover),
         scale var(--mk-hover-out) var(--mk-ease-hover);
 }
 
+/** The banner's subject sits at its left; the words' side is left out. */
 .su-kind img {
     flex: none;
-    inline-size: 56px;
-    block-size: 56px;
+    inline-size: 64px;
+    block-size: 64px;
+    border-radius: 9px;
+    object-fit: cover;
+    object-position: 12% 50%;
+}
+
+.su-kind svg {
+    position: absolute;
+    inset-block-end: 2px;
+    inset-inline-start: 56px;
+    inline-size: 12px;
+    block-size: 12px;
     padding: 4px;
-    border-radius: 8px;
-    background-color: hsl(var(--gray-3));
-    object-fit: contain;
-    mix-blend-mode: multiply;
+    border: 2px solid hsl(var(--card));
+    box-sizing: content-box;
+    border-radius: 50%;
+    background-color: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    opacity: 0;
+    scale: 0.5;
+    transition:
+        opacity 160ms,
+        scale 240ms var(--ease-out);
 }
 
 .su-kind:active {
     scale: 0.98;
 }
 
-.su-kind[aria-pressed] {
-    border-color: hsl(var(--foreground));
+.su-kind[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 2px hsl(var(--primary));
+}
+
+.su-kind[aria-pressed="true"] svg {
+    opacity: 1;
+    scale: 1;
+}
+
+.su-next {
+    position: relative;
+    margin-block-start: 20px;
+}
+
+/** Why «ادامه» does not answer yet. */
+.su-next [role="tooltip"] {
+    position: absolute;
+    inset-block-end: calc(100% + 8px);
+    inset-inline: 0;
+    inline-size: fit-content;
+    margin-inline: auto;
+    padding: 5px 12px;
+    border-radius: 8px;
+    background-color: hsl(var(--foreground));
+    color: hsl(var(--background));
+    font-size: var(--text-mk-caption);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms;
+}
+
+.su-next button[aria-disabled] {
+    opacity: 0.5;
+}
+
+.su-next:is(:hover, :focus-within) [role="tooltip"] {
+    opacity: 1;
+}
+
+/** Without the preview beside the tiles, a tap on one moves on by itself. */
+@media (max-width: 1023px) {
+    .su-next {
+        display: none;
+    }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -177,9 +238,9 @@ form[aria-busy] .su-cells {
         color: hsl(var(--foreground));
     }
 
-    .su-kind:hover {
-        border-color: hsl(var(--border-strong));
+    .su-kind:not([aria-pressed="true"]):hover {
         background-color: hsl(var(--gray-2));
+        box-shadow: inset 0 0 0 1px hsl(var(--border-strong));
         transition-duration: var(--mk-hover-in);
     }
 }
@@ -248,7 +309,8 @@ form[aria-busy] .su-cells {
 }
 
 .su-dialog {
-    inline-size: min(28rem, 100vw - 32px);
+    inline-size: min(30rem, 100vw - 32px);
+    max-block-size: calc(100dvh - 32px);
     margin: auto;
     border-radius: 20px;
     background-color: hsl(var(--dialog));
@@ -258,55 +320,101 @@ form[aria-busy] .su-cells {
 
 .su-dialog::backdrop {
     background-color: hsl(var(--scrim));
+    backdrop-filter: blur(3px);
+}
+
+/** The brand's fold of light (owner's art); the gradient holds its place while it loads. */
+.su-dialog-art {
+    display: grid;
+    place-items: center;
+    block-size: 150px;
+    padding-inline: 24px;
+    background:
+        url("/art/domain-fold.webp") center / cover,
+        linear-gradient(100deg, oklch(0.36 0.22 280), oklch(0.6 0.21 290) 50%, oklch(0.82 0.09 290));
+}
+
+/** The address bar: the free address, then the merchant's own in its place. */
+.su-dialog-art span {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    inline-size: min(100%, 20rem);
+    padding: 11px 18px;
+    border-radius: 999px;
+    background-color: hsl(var(--card));
+    box-shadow: 0 12px 32px -8px oklch(0.3 0.18 285 / 0.5);
+    color: hsl(var(--foreground));
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.su-dialog-art svg {
+    inline-size: 14px;
+    block-size: 14px;
+    color: hsl(var(--success));
+}
+
+.su-dialog-art bdi {
+    grid-area: 1 / 2;
+    overflow: clip;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.su-dialog-art bdi:first-of-type {
+    opacity: 0;
 }
 
 .su-dialog-body {
-    display: grid;
-    gap: 16px;
-    padding: 28px 24px 24px;
+    padding: 24px 28px;
 }
 
 .su-dialog h2 {
-    margin-block-end: -8px;
     color: hsl(var(--foreground));
     font-size: 20px;
     font-weight: 700;
+    outline: none;
 }
 
-.su-move {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 8px 14px;
-    padding: 16px;
-    border-radius: 12px;
-    background-color: hsl(var(--gray-3));
-}
-
-.su-move span {
-    display: grid;
-    gap: 2px;
-    text-align: center;
-}
-
-.su-move bdi {
-    color: hsl(var(--foreground));
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-.su-move svg {
-    inline-size: 18px;
-    block-size: 18px;
+.su-dialog p {
+    margin-block-start: 4px;
 }
 
 .su-dialog ol {
     display: grid;
-    gap: 10px;
-    padding-inline-start: 20px;
+    gap: 18px;
+    margin-block-start: 24px;
+}
+
+.su-dialog li {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    column-gap: 14px;
+    font-size: var(--text-mk-small);
+}
+
+.su-dialog li svg {
+    grid-row: span 2;
+    inline-size: 40px;
+    block-size: 40px;
+    padding: 10px;
+    border-radius: 11px;
+    background-color: hsl(var(--gray-3));
     color: hsl(var(--foreground));
-    list-style: persian;
+}
+
+.su-dialog li strong {
+    color: hsl(var(--foreground));
+    font-weight: 600;
+}
+
+.su-dialog-foot {
+    display: flex;
+    justify-content: flex-end;
+    padding: 16px 28px;
+    border-block-start: 1px solid hsl(var(--border));
 }
 
 .su-address:focus-within {
@@ -333,9 +441,9 @@ form[aria-busy] .su-cells {
 }
 
 .su-window {
-    inline-size: calc(100% - 96px);
-    max-inline-size: 60rem;
-    margin: max(48px, 11vh) auto 0;
+    inline-size: calc(100% - 72px);
+    max-inline-size: 64rem;
+    margin: max(36px, 6vh) auto 0;
     view-transition-name: signup-window;
 }
 
@@ -403,12 +511,8 @@ form[aria-busy] .su-cells {
 }
 
 @media (max-width: 479px) {
-    .su-move {
-        flex-direction: column;
-    }
-
-    .su-move svg {
-        rotate: -90deg;
+    .su-dialog-foot > * {
+        flex: 1;
     }
 }
 
@@ -427,14 +531,14 @@ form[aria-busy] .su-cells {
 
     .su-kind {
         min-block-size: 58px;
-        padding-block: 5px;
+        padding: 5px;
         gap: 10px;
         font-size: 14px;
     }
 
     .su-kind img {
-        inline-size: 46px;
-        block-size: 46px;
+        inline-size: 48px;
+        block-size: 48px;
     }
 
     .su-stage {
@@ -466,7 +570,15 @@ form[aria-busy] .su-cells {
     }
 
     .su-dialog[open] {
-        animation: su-step 200ms var(--mk-ease-entrance);
+        animation: su-step 260ms var(--mk-ease-entrance);
+    }
+
+    .su-dialog[open] .su-dialog-art bdi {
+        animation: su-moved 700ms 900ms var(--ease-out) backwards;
+    }
+
+    .su-dialog[open] .su-dialog-art bdi:first-of-type {
+        animation: su-moving 500ms 800ms var(--ease-out) backwards;
     }
 
     .su-step {
@@ -504,6 +616,24 @@ form[aria-busy] .su-cells {
     from {
         opacity: 0;
         translate: 0 8px;
+    }
+}
+
+@keyframes su-moving {
+    from {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 0;
+        translate: 0 -70%;
+    }
+}
+
+@keyframes su-moved {
+    from {
+        opacity: 0;
+        translate: 0 70%;
     }
 }
 

@@ -33,6 +33,7 @@ test.describe("signup against the live API", () => {
         await page.locator("#signup-code").fill(latest.data.otp);
         await expect(page.getByRole("heading", { level: 1 })).toHaveText("چه چیزی می‌فروشید؟");
         await page.getByRole("button", { name: "خوراکی" }).click();
+        if (page.viewportSize()!.width >= 1024) await page.getByRole("button", { name: "ادامه", exact: true }).click();
         await expect(page.getByRole("heading", { level: 1 })).toHaveText("نام فروشگاهتان چیست؟");
 
         await page.locator("#signup-shopName").fill("فروشگاه آزمایشی");

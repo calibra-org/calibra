@@ -33,7 +33,7 @@ import {
 } from "#/lib/signup/flow";
 import { isStaleActionError } from "#/lib/stale-action";
 import type { PreviewStrings } from "#/mocks/signup-preview/preview-strings";
-import { StorefrontPreview } from "#/mocks/signup-preview/storefront-preview";
+import { StorefrontPreview, firstPictures } from "#/mocks/signup-preview/storefront-preview";
 
 import { CodeStep } from "./code-step";
 import { ExistingStep } from "./existing-step";
@@ -137,7 +137,7 @@ const isShopWork = (view: SignupView) => view.step === "kind" || view.step === "
  *   the cookie is told in the background (`rememberKind`).
  * - **Nothing typed is lost.** The shop's answers live here (`draft`, `kind`), so going back, a taken
  *   address or proving the number again after a timeout returns to them as they were.
- * - **The preview** beside the form is fed by the same state: the kind under the pointer, the name and
+ * - **The preview** beside the form is fed by the same state: the kind just chosen, the name and
  *   address as they are typed, the samples switch. The building screen is that same window, larger.
  * - **Focus** goes to the field a refusal names, else to the field the new step asks for, else to its
  *   heading. Buttons are `aria-disabled` while a submit is in flight, never `disabled`, and a second
@@ -164,7 +164,8 @@ export function SignupFlow({ strings, initial, from, utm, shopHost, adminOrigin,
     const [kind, setKind] = useState<ShopKind | null | undefined>(start?.kind);
     /** Where the visitor is between the kind and the shop, once they moved without the server. */
     const [local, setLocal] = useState<"kind" | "shop" | null>(null);
-    const [peek, setPeek] = useState<ShopKind | null>(null);
+    /** The tile chosen on the kind step and not taken yet. */
+    const [picked, setPicked] = useState<ShopKind | null>(null);
     /** The answer count when «ساخت فروشگاه» was pressed: until the next answer, the building screen shows. */
     const [building, setBuilding] = useState<number | null>(null);
 
@@ -230,11 +231,11 @@ export function SignupFlow({ strings, initial, from, utm, shopHost, adminOrigin,
         return () => window.removeEventListener("pageshow", onShow);
     }, [handoffUrl]);
 
-    /** On a wide screen the tiles try their shelves on under the pointer; the photos are fetched ahead of it. */
+    /** On a wide screen a tile dresses the preview at once: its shop's first pictures are fetched ahead of the tap. */
     useEffect(() => {
         if (step !== "kind" || !window.matchMedia("(min-width: 1024px)").matches) return;
         const timer = window.setTimeout(() => {
-            for (const product of kinds.flatMap((entry) => entry.products)) new Image().src = product.photo;
+            for (const src of kinds.flatMap(firstPictures)) new Image().src = src;
         }, 400);
         return () => window.clearTimeout(timer);
     }, [step, kinds]);
@@ -248,7 +249,7 @@ export function SignupFlow({ strings, initial, from, utm, shopHost, adminOrigin,
     };
 
     const goTo = (target: "kind" | "shop") => {
-        setPeek(null);
+        setPicked(null);
         setError(undefined);
         setLocal(target);
         setFocusAsk((ask) => ask + 1);
@@ -312,7 +313,7 @@ export function SignupFlow({ strings, initial, from, utm, shopHost, adminOrigin,
 
     const busy = pending ? intent : null;
     const props: StepProps = { strings, action: formAction, onSubmit, busy, error, onEdit: () => setError(undefined) };
-    const shown = kinds.find((entry) => entry.key === (peek ?? kind ?? "other")) ?? kinds[0];
+    const shown = kinds.find((entry) => entry.key === (picked ?? kind ?? "other")) ?? kinds[0];
 
     let title: string;
     let lede: ReactNode;
@@ -332,7 +333,7 @@ export function SignupFlow({ strings, initial, from, utm, shopHost, adminOrigin,
         body = <ExistingStep {...props} view={view} shopHost={shopHost} adminOrigin={adminOrigin} entering={entering} />;
     } else if (view.step === "kind") {
         ({ title, lede } = strings.kind);
-        body = <KindStep {...props} kinds={kinds} chosen={kind} onPeek={setPeek} />;
+        body = <KindStep {...props} kinds={kinds} chosen={picked ?? kind} onPick={setPicked} />;
     } else if (view.step === "shop") {
         ({ title, lede } = strings.shop);
         body = (

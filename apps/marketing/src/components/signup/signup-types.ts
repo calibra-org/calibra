@@ -47,7 +47,7 @@ export interface SignupStrings {
         create: string;
         other: string;
     };
-    kind: { title: string; lede: string; group: string; skip: string };
+    kind: { title: string; lede: string; group: string; next: string; first: string; skip: string };
     shop: {
         title: string;
         lede: string;
@@ -61,12 +61,9 @@ export interface SignupStrings {
         slugPlaceholder: string;
         slugHint: string;
         /** The dialog about a shop's own domain. */
-        domain: Record<"open" | "title" | "lede" | "free" | "own" | "example" | "ask" | "note" | "close", string> & {
-            /** «… <bdi>{record}</bdi> …», raw. */
-            record: string;
-            /** «… <bdi>{secure}</bdi> …», raw. */
-            secure: string;
-        };
+        domain: Record<"open" | "title" | "lede" | "example" | "close", string> &
+            /** The steps; `record`'s title holds «<bdi>{record}</bdi>» and `secure`'s body «<bdi>{secure}</bdi>», raw. */
+            Record<"ask" | "record" | "secure", { title: string; body: string }>;
         checking: string;
         available: string;
         adjusted: string;
