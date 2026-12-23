@@ -12653,7 +12653,7 @@
         "add": {
             "trigger": "Add samples",
             "title": "Add sample data?",
-            "body": "8 products, a few sample orders and customers, and homepage banners are added so you can see a full shop. Remove them any time with one click.",
+            "body": "Sample products and categories, a few orders and customers, and homepage banners are added so you can see a full shop. Remove them any time with one click.",
             "confirm": "Add samples",
             "cancel": "Cancel",
             "kindReason": "Choose what you sell first.",
