@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "#/templates/bazaar/lib/cn";
 
+import { RADIO_DOT, RADIO_GROUP_LAYOUT, RADIO_ROW } from "./radio-styles";
 import { FOCUS_RING } from "./styles";
 
 /**
@@ -104,14 +105,6 @@ export function Checkbox({
     );
 }
 
-const RADIO_GROUP_LAYOUT = { rows: "divide-y divide-divider", list: "flex flex-col", cards: "grid gap-2" } as const;
-
-const RADIO_ROW = {
-    rows: "pressable-row min-h-13 py-2",
-    list: "pressable-row -mx-2 min-h-10 rounded-control px-2 py-1.5 hover:bg-muted has-data-checked:font-medium",
-    cards: "pressable rounded-tile border border-border p-3 [--press-scale:0.985] has-data-checked:border-accent-ink has-data-checked:bg-accent-soft/50",
-} as const;
-
 export interface RadioOption {
     value: string;
     label: ReactNode;
@@ -170,14 +163,7 @@ export function RadioGroup({
                         option.disabled && "cursor-not-allowed opacity-50",
                     )}
                 >
-                    <Radio.Root
-                        value={option.value}
-                        disabled={option.disabled}
-                        className={cn(
-                            "grid size-5 shrink-0 place-items-center rounded-full border-2 border-control-border bg-field transition-colors data-checked:border-accent",
-                            FOCUS_RING,
-                        )}
-                    >
+                    <Radio.Root value={option.value} disabled={option.disabled} className={cn(RADIO_DOT, FOCUS_RING)}>
                         <Radio.Indicator className="size-2.5 rounded-full bg-accent" />
                     </Radio.Root>
                     {option.leading}

@@ -4,10 +4,12 @@ import { RotateCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useState } from "react";
 
+import { cn } from "#/templates/bazaar/lib/cn";
+
 import { Button } from "../ui/button";
-import { RadioGroup } from "../ui/controls";
 import { LabelSkeleton } from "../ui/feedback";
 import { Notice } from "../ui/notice";
+import { RADIO_DOT, RADIO_GROUP_LAYOUT, RADIO_ROW } from "../ui/radio-styles";
 
 /**
  * Which of the shopper's orders wait for a payment, as the lists they came from said it (this tab's
@@ -47,17 +49,16 @@ export function UnpaidPanelSkeleton() {
         <Notice tone="warning" title={tb("awaitingPaymentTitle")} live={false}>
             <div className="mt-2 flex flex-col gap-3" inert>
                 <p className="text-body font-bold text-foreground">{t("retryWith")}</p>
-                <RadioGroup
-                    label={t("retryWith")}
-                    variant="cards"
-                    value={null}
-                    onValueChange={() => undefined}
-                    options={Array.from({ length: shown }, (_, index) => ({
-                        value: String(index),
-                        label: <LabelSkeleton>{t("retryWith")}</LabelSkeleton>,
-                    }))}
-                    className="sm:grid-cols-2"
-                />
+                <div className={cn(RADIO_GROUP_LAYOUT.cards, "sm:grid-cols-2")}>
+                    {Array.from({ length: shown }, (_, index) => (
+                        <div key={index} className={cn("flex items-center gap-3", RADIO_ROW.cards)}>
+                            <span className={RADIO_DOT} />
+                            <span className="block min-w-0 flex-1 text-body">
+                                <LabelSkeleton>{t("retryWith")}</LabelSkeleton>
+                            </span>
+                        </div>
+                    ))}
+                </div>
                 <Button size="lg" block iconStart={<RotateCw aria-hidden="true" className="size-4.5" />} className="lg:w-auto">
                     {t("retryPayment")}
                 </Button>
