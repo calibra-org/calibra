@@ -17,7 +17,7 @@ export default async function NewShopPage({ params }: PageProps) {
     setRequestLocale(locale);
     const { me } = await requireAccountMe(locale);
     return (
-        <ClientMessages namespaces={["NewShop", "Profile"]}>
+        <ClientMessages namespaces={["NewShop", "Profile", "Reauth"]}>
             <NewShopView locale={locale} meter={me.shops} phoneVerified={me.account.phone_verified} phone={me.account.phone} />
         </ClientMessages>
     );

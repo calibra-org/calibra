@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 
 import { getPathname } from "#/lib/i18n/navigation";
 import { accountRoutes, routes } from "#/lib/routes";
+import { readShopKind, readSuggestions } from "#/lib/shops/new-shop";
 import { isShopSlug } from "#/lib/tenant/constants";
 
 import { bearerApiServer, staffAuthApiServer } from "./api";
@@ -209,11 +210,14 @@ export async function leaveShopAction(slug: string, locale: string): Promise<Act
 
 export interface CreateShopState extends ActionResult {
     field?: "name" | "slug";
+    /** Free addresses near a refused one. */
+    suggestions?: string[];
 }
 
 /**
  * Opens a shop for the signed-in account (`POST /staff/shops`): owner membership, trial, then the
- * new shop's dashboard. Refusals the page explains: `E_PHONE_VERIFICATION_REQUIRED` (the verified
+ * new shop's dashboard. `shop_kind` (empty when no tile was chosen) and `with_samples` (`1`) are the two
+ * questions the site's sign-up asks too. Refusals the page explains: `E_PHONE_VERIFICATION_REQUIRED` (the verified
  * phone step), `E_SHOP_LIMIT_REACHED` (the cap, with `used` / `max`), a taken or reserved address.
  */
 export async function createShopAction(_state: CreateShopState, formData: FormData): Promise<CreateShopState> {
@@ -228,21 +232,31 @@ export async function createShopAction(_state: CreateShopState, formData: FormDa
     if (session === null) return { ok: false, error: "signed_out" };
     try {
         const api = bearerApiServer({ token: session.token, locale, headers: clientIpHeaders(await headers()) });
-        const { data } = await api.admin.POST("/api/v1/staff/shops", { body: { name, slug } });
+        const { data } = await api.admin.POST("/api/v1/staff/shops", {
+            body: {
+                name,
+                slug,
+                shop_kind: readShopKind(formData.get("shop_kind")),
+                with_samples: formData.get("with_samples") === "1",
+            },
+        });
         const created = data?.data.shop.slug;
         if (!created) return { ok: false, error: "failed" };
         writeLastShop(await cookies(), created);
         return { ok: true, error: null, redirectTo: dashboardOf(created, locale) };
     } catch (err) {
         const code = codeOf(err);
-        const field =
+        const first =
             err instanceof BackendError
-                ? (err.body as { errors?: Array<{ field?: string }> } | undefined)?.errors?.[0]?.field
+                ? (err.body as { errors?: Array<{ field?: string; meta?: { suggestions?: unknown } }> } | undefined)?.errors?.[0]
                 : undefined;
+        const field = code.startsWith("E_SLUG_") ? "slug" : first?.field;
+        const suggestions = readSuggestions(first?.meta?.suggestions);
         return {
             ok: false,
             error: code,
             ...(field === "name" || field === "slug" ? { field } : {}),
+            ...(suggestions.length > 0 ? { suggestions } : {}),
             ...(metaOf(err) ? { meta: metaOf(err) } : {}),
         };
     }

@@ -10303,20 +10303,19 @@
     },
     "NewShop": {
         "title": "Create shop",
-        "meter": "You've created {used, number} of the {max, number} shops you can create.",
+        "meter": "You have created {used, number} shops so far. Each account can create up to {max, number}.",
         "back": "Back to shops",
         "capReached": "You've reached the shop creation limit: each account can create up to {max, number} shops. Contact support for more.",
         "phone": {
             "title": "Verify your mobile number",
             "description": "Creating a shop needs a verified mobile number on your account. We'll text you a code.",
-            "done": "Your mobile number is verified."
+            "first": "Verify your mobile number first."
         },
         "details": {
-            "title": "Shop details",
             "name": "Shop name",
             "slug": "Shop address",
-            "slugHint": "Lowercase letters, digits and dashes; it appears in the admin and shop addresses.",
-            "submit": "Create shop"
+            "submit": "Create shop",
+            "namePlaceholder": "For example, Spring Flowers"
         },
         "errors": {
             "name_required": "Enter the shop's name.",
@@ -10327,7 +10326,40 @@
             "E_SLUG_INVALID": "That address isn't valid.",
             "E_SHOP_LIMIT_REACHED": "You've reached the limit of {max, number} shops you can create.",
             "E_TOO_MANY_REQUESTS": "Too many requests. Try again shortly.",
-            "failed": "Couldn't create the shop. Try again."
+            "failed": "Couldn't create the shop. Try again.",
+            "E_SIGNUP_RATE_LIMITED": "Too many shops were created in a short time. Try again in an hour."
+        },
+        "kind": {
+            "title": "What do you sell?",
+            "optional": "(optional)",
+            "fashion": "Fashion",
+            "digital": "Electronics",
+            "beauty": "Beauty and care",
+            "home": "Home and kitchen",
+            "food": "Food",
+            "jewellery": "Jewellery",
+            "handicraft": "Arts and crafts",
+            "other": "Something else"
+        },
+        "slug": {
+            "hint": "The address is made from the name, and you can change it.",
+            "checking": "Checking the address…",
+            "available": "This address is free.",
+            "adjusted": "The shorter address was taken; this one is free.",
+            "suggestions": "Suggestions:",
+            "use": "Use the address {slug}",
+            "reasons": {
+                "invalid": "An address has lowercase English letters, digits and dashes, and is not only digits.",
+                "too_short": "An address has at least 3 characters.",
+                "too_long": "An address has at most 30 characters.",
+                "reserved": "This address is kept for Raayti itself.",
+                "blocked": "This address cannot be used.",
+                "taken": "This address is already taken."
+            }
+        },
+        "samples": {
+            "label": "Start with a few sample products",
+            "hint": "Remove them with one click whenever you want."
         }
     },
     "Invite": {
