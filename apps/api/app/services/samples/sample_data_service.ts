@@ -56,6 +56,15 @@ export const SAMPLE_BUDGET_MS = 4_000;
 const FALLBACK_DELAY_MS = 10_000;
 /** A `pending` older than this lost its request and its job: reading the status queues another. */
 const STALE_PENDING_MS = 60_000;
+/** A `failed` this old is tried again the same way, as long as the shop still has no product. */
+const RETRY_FAILED_MS = 5 * 60_000;
+
+/** Whether nobody is working on these samples any more, so reading the status should queue the job. */
+function isStranded(samples: StoredSamples | null): samples is StoredSamples {
+    if (samples === null) return false;
+    const age = Date.now() - Date.parse(samples.at);
+    return (samples.state === "pending" && age > STALE_PENDING_MS) || (samples.state === "failed" && age > RETRY_FAILED_MS);
+}
 
 /** The answers to the signup's shop-kind questions, as the two creation routes accept them. */
 export interface SampleChoice {
@@ -109,6 +118,10 @@ async function writeState(
         .from("tenants")
         .where("id", String(tenantId))
         .update({ attributes: trx.raw("attributes || ?::jsonb", [JSON.stringify({ samples: next })]) });
+}
+
+async function hasProducts(trx: TransactionClientContract, tenantId: bigint): Promise<boolean> {
+    return (await trx.from("products").where("tenant_id", String(tenantId)).select("id").first()) !== null;
 }
 
 /** Queues the seeding job. Never throws: the shop exists whatever happens to its samples. */
@@ -236,11 +249,12 @@ export const SampleDataService = {
         let state: SampleState = samples.state;
         /** Every sample was edited or deleted by hand: nothing is left to remove. */
         if (state === "ready" && Object.values(counts).every((count) => count === 0)) state = "removed";
-        if (state === "pending" && Date.now() - Date.parse(samples.at) > STALE_PENDING_MS) {
+        if (isStranded(samples) && !(samples.state === "failed" && (await hasProducts(trx, tenantId)))) {
             /** Read again under the lock: the seed or a removal may have finished since the first read. */
             const { samples: latest } = await readState(trx, tenantId, true);
-            if (latest?.state === "pending" && Date.now() - Date.parse(latest.at) > STALE_PENDING_MS) {
+            if (isStranded(latest)) {
                 await writeState(trx, tenantId, latest, "pending");
+                state = "pending";
                 onCommit(() => queueSeed(tenantId, 0));
             }
         }

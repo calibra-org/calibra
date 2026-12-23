@@ -47,7 +47,12 @@ test.group("Samples / seeding and removing", (group) => {
         const photos = await sharedPhotoFiles();
         assert.lengthOf(
             photos.filter((key) => key.endsWith(".webp")),
-            4 * new Set(photos.map((key) => key.replace(/(-(large|medium|thumbnail))?\.\w+$/, "")).filter((key) => key.includes("/fashion/"))).size,
+            4 *
+                new Set(
+                    photos
+                        .map((key) => key.replace(/(-(large|medium|thumbnail))?\.\w+$/, ""))
+                        .filter((key) => key.includes("/fashion/")),
+                ).size,
         );
         assert.deepEqual(await shopMediaFiles(), [], "nothing is copied into the shop");
 
@@ -150,6 +155,28 @@ test.group("Samples / seeding and removing", (group) => {
         const result = await remove();
         assert.equal(result.removed.products, 8);
         assert.isNull(await db.from("cart_items").where("product_id", productId).first());
+    });
+
+    test("samples that gave up are tried again later, but only in a shop without a product", async ({ assert }) => {
+        const giveUp = async (minutesAgo: number) => {
+            await stampSamples("fashion");
+            await SampleDataService.markFailed(BigInt(TEST_TENANT_ID));
+            const at = JSON.stringify(new Date(Date.now() - minutesAgo * 60_000).toISOString());
+            await db
+                .from("tenants")
+                .where("id", TEST_TENANT_ID)
+                .update({ attributes: db.raw("jsonb_set(attributes, '{samples,at}', ?::jsonb)", [at]) });
+        };
+        await giveUp(2);
+        assert.equal((await sampleStatus()).state, "failed", "too early");
+
+        await giveUp(6);
+        assert.equal((await sampleStatus()).state, "pending");
+
+        await resetSamples();
+        await giveUp(6);
+        await createTaxableProduct({ regularPrice: 100_000 });
+        assert.equal((await sampleStatus()).state, "failed", "the merchant went on without them");
     });
 
     test("an edited product, its category and its photo stay", async ({ client, assert }) => {

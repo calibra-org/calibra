@@ -1,9 +1,9 @@
 import drive from "@adonisjs/drive/services/main";
 import db from "@adonisjs/lucid/services/db";
 
-import { forgetPublishedSamplePhotos } from "#services/samples/sample_media";
 import { SampleDataService, type SampleOutcome, sampleStamp } from "#services/samples/sample_data_service";
 import type { ShopKind } from "#services/samples/sample_kinds";
+import { forgetPublishedSamplePhotos } from "#services/samples/sample_media";
 import { resetPhase05 } from "#tests/helpers/orders";
 import { runInTestTenant, TEST_TENANT_ID } from "#tests/helpers/tenant";
 

@@ -18,11 +18,12 @@ never throws and answers `ready`, `pending` or `none` within 4 seconds, which th
 
 Seeding takes one lock per shop, makes sure the photos are published, then writes every row, the
 markers and the `ready` state in one transaction. If it fails or runs out of time, `SeedSamplesJob` finishes it; when the
-job gives up the state is `failed`. A `pending` older than a minute is queued again when somebody reads the status.
+job gives up the state is `failed`. A `pending` older than a minute is queued again when
+somebody reads the status, and so is a `failed` older than five while the shop still has no product.
 
 The packs are `apps/api/resources/samples/` (`packs.json`, `photos.json`, `photos/`): eight kinds, two categories and eight
 products each. The photos are in the media bucket once, for every shop: under `samples/<digest>/`, published by the API after
-boot (`start/sample_photos.ts`) or by the first shop that needs them. Shops' media rows point at those files, and
+boot, again and again until the bucket takes them (`start/sample_photos.ts`) or by the first shop that needs them. Shops' media rows point at those files, and
 `isSharedObjectKey` keeps any delete or rewrite in a shop away from them. Rebuild them with `apps/api/scripts/build-sample-packs.mjs`.
 
 ## What marks a sample
