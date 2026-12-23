@@ -6,7 +6,7 @@ import { type AdminReviewsViewQuery, adminReviewsView } from "#table_views/admin
 
 /** The reviews list's query: the TableView grammar plus `q`. Any other key is a 422. */
 export const adminReviewsListValidator = adminReviewsView.compileStrict({
-    extras: { q: vine.string().trim().minLength(1).maxLength(120).optional() },
+    extras: { q: vine.string().trim().maxLength(120).optional() },
 });
 
 export type AdminReviewsQuery = AdminReviewsViewQuery & { q?: string };
@@ -33,7 +33,7 @@ const SEARCHED = [
  */
 export function searchedReviews(q: string | undefined): ModelQueryBuilderContract<typeof ProductReview> {
     const query = ProductReview.query();
-    if (q === undefined) return query;
+    if (!q) return query;
     const needle = likeNeedle(q);
     return query.where((sub) => {
         for (const column of SEARCHED) sub.orWhereRaw(`${fold(column)} ILIKE ${fold("?")}`, [needle]);
