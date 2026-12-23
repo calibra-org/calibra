@@ -30,8 +30,8 @@ const sheet = onDemand(() => import("./deliver-to-sheet").then((m) => m.DeliverT
  * The "deliver to …" control: a chip (`variant="chip"`, desktop nav row) or a slim line
  * (`variant="line"`, under the mobile home header) that opens the deliver-to sheet. Checkout
  * preselects from the choice and the product page prices shipping with it. So that it opens at once,
- * the sheet's code loads when the page is idle (or on hover) and the list of cities on the first sign
- * of interest; it mounts on the first tap.
+ * the sheet's code loads when the page is idle (or on hover), and so does the list of cities while no
+ * place is chosen (else on the first sign of interest); it mounts on the first tap.
  */
 export function DeliverTo({
     data,
@@ -47,15 +47,23 @@ export function DeliverTo({
     const [mounted, setMounted] = useState(false);
     const warmPlaces = useWarmPlaces();
     const listsPlaces = !data.signedIn || data.addresses.length === 0;
+    /** Nothing chosen yet, so the button is likely to be tapped: a phone has no hover to load the cities on. */
+    const choosing = listsPlaces && !data.summary;
     const warm = () => {
         sheet.warm();
         if (listsPlaces) warmPlaces();
     };
     useEffect(() => {
         if (!("requestIdleCallback" in window)) return;
-        const idle = window.requestIdleCallback(sheet.warm, { timeout: 5000 });
+        const idle = window.requestIdleCallback(
+            () => {
+                sheet.warm();
+                if (choosing) warmPlaces();
+            },
+            { timeout: 5000 },
+        );
         return () => window.cancelIdleCallback(idle);
-    }, []);
+    }, [choosing, warmPlaces]);
     const [summary, showSummary] = useOptimistic(data.summary);
     const label = summary ? t("deliverTo", { place: summary }) : t("chooseAddress");
 
