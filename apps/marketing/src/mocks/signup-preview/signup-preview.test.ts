@@ -2,9 +2,26 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { accentFamily, fitLightness, parseBrandColor, toHex } from "../../../../web/src/lib/tenant/branding";
-
 const APPS = path.join(import.meta.dirname, "../../../..");
+interface Oklch {
+    l: number;
+    c: number;
+    h: number;
+}
+
+/**
+ * The storefront's own colour maths, loaded by path: this app's image is built without `apps/web`, so an
+ * `import` the type check follows would fail there.
+ */
+// oxlint-disable-next-line raayti/no-render-clock -- a unit test, never part of a render
+const { accentFamily, fitLightness, parseBrandColor, toHex } = (await import(
+    path.join(APPS, "web/src/lib/tenant/branding.ts")
+)) as {
+    accentFamily: (accent: Oklch) => { accent: Oklch; accentForeground: Oklch };
+    fitLightness: (color: Oklch, against: Oklch, direction: "darker" | "lighter", ratio: number) => Oklch;
+    parseBrandColor: (value: string) => Oklch | null;
+    toHex: (color: Oklch) => string;
+};
 const tokens = readFileSync(path.join(APPS, "marketing/src/styles/tokens.css"), "utf8");
 
 /** A `--name: H S% L%` token as `#rrggbb`. */
