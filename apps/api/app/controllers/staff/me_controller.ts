@@ -162,14 +162,22 @@ export default class StaffMeController {
         return { data: staffAccountObject(await freshAccount(ctx)) };
     }
 
-    /** `POST /api/v1/staff/me/email` — current password + new address; a code goes to the new address. */
+    /**
+     * `POST /api/v1/staff/me/email` — the new address with the current password or a fresh `reauth_token`
+     * (like {@link password}); a code goes to the new address.
+     */
     async requestEmail(ctx: HttpContext) {
-        const { email, current_password: currentPassword } = await ctx.request.validateUsing(staffEmailChangeValidator);
+        const {
+            email,
+            current_password: currentPassword,
+            reauth_token: reauthToken,
+        } = await ctx.request.validateUsing(staffEmailChangeValidator);
+        const proof =
+            reauthToken === undefined
+                ? { currentPassword: currentPassword ?? "" }
+                : { reauthToken, accessTokenId: String(ctx.accountToken!.identifier) };
         return withThrottle(ctx, async () => {
-            const sent = await AccountProfileService.requestContactChange(ctx.account!.id, "email", {
-                value: email,
-                currentPassword,
-            });
+            const sent = await AccountProfileService.requestContactChange(ctx.account!.id, "email", { value: email, proof });
             return ctx.response.status(202).send({ data: { destination: sent.destination, expires_in: sent.expiresIn } });
         });
     }
@@ -189,7 +197,7 @@ export default class StaffMeController {
         return withThrottle(ctx, async () => {
             const sent = await AccountProfileService.requestContactChange(ctx.account!.id, "phone", {
                 value: phone,
-                currentPassword,
+                proof: { currentPassword },
             });
             return ctx.response.status(202).send({ data: { destination: sent.destination, expires_in: sent.expiresIn } });
         });

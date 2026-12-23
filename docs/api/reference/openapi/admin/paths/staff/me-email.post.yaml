@@ -1,7 +1,8 @@
 operationId: staffMeEmailRequest
 summary: Start changing the account email address
 description: >
-    Step one of two: the current password and the new email address. A 6-digit code goes by email to the
+    Step one of two: the new email address with the current password, or with a fresh single-use
+    `reauth_token` from `POST /staff/auth/reauth` (someone who signed up by phone never saw a password). A 6-digit code goes by email to the
     new address (15 minutes); the account changes only on confirm. Another account holding it →
     422 `E_EMAIL_TAKEN`; the current one
     → 422 `E_CONTACT_UNCHANGED` once verified; while unverified the same two steps verify it in place.
@@ -15,10 +16,11 @@ requestBody:
         application/json:
             schema:
                 type: object
-                required: [email, current_password]
+                required: [email]
                 properties:
                     email: { type: string, format: email, maxLength: 254 }
-                    current_password: { type: string, minLength: 1, maxLength: 200 }
+                    current_password: { type: string, minLength: 1, maxLength: 200, description: "Required without `reauth_token`." }
+                    reauth_token: { type: string, maxLength: 128, description: "403 `E_REAUTH_REQUIRED` when expired, spent or from another session." }
 responses:
     "202":
         description: The code went out.

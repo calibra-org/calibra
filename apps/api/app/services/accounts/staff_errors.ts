@@ -36,3 +36,15 @@ export function staffThrottled(ctx: HttpContext, error: OtpThrottledError) {
         ],
     });
 }
+
+/** 503 `E_STAFF_SMS_UNAVAILABLE`: no code can be texted. An answer, not an exception, so it is not reported per try. */
+export function staffSmsUnavailable(ctx: HttpContext) {
+    return ctx.response.status(503).send({
+        errors: [
+            {
+                code: "E_STAFF_SMS_UNAVAILABLE",
+                message: ctx.i18n.t("messages.errors.staff.sms_unavailable", {}, "We cannot send codes right now."),
+            },
+        ],
+    });
+}

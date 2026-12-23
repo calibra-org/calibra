@@ -8,7 +8,8 @@ import { DateTime } from "luxon";
 import { StaffRuleException } from "#exceptions/domain_exceptions";
 import Account from "#models/account";
 import { AccountOtpService } from "#services/accounts/account_otp_service";
-import { deliverStaffMessage } from "#services/accounts/staff_delivery";
+import { canTextStaff, deliverStaffMessage } from "#services/accounts/staff_delivery";
+import { ReauthService } from "#services/auth/reauth_service";
 import { CacheTags } from "#services/cache_keys";
 import { maskRecipient, normalizeIranianMobile } from "#services/messaging/phone";
 
@@ -52,6 +53,17 @@ function takenError(field: ContactField): StaffRuleException {
         ? rule("E_EMAIL_TAKEN", "That email belongs to another account.", 422, { field })
         : rule("E_PHONE_TAKEN", "That mobile number belongs to another account.", 422, { field });
 }
+
+function codeUnavailable(): StaffRuleException {
+    return rule("E_ACCOUNT_CODE_UNAVAILABLE", "We cannot send a code right now. Try again later.", 503);
+}
+
+/**
+ * How the person proves it is them before a contact changes: the current password, or a single-use
+ * `rat_` token from `POST /staff/auth/reauth` bound to the calling session (someone who signed up by
+ * phone never saw a password).
+ */
+export type ContactChangeProof = { currentPassword: string } | { reauthToken: string; accessTokenId: string };
 
 async function heldByAnother(field: ContactField, destination: string, accountId: Id): Promise<boolean> {
     const row = await admin().from("accounts").where(field, destination).whereNot("id", String(accountId)).select("id").first();
@@ -128,9 +140,13 @@ export const AccountProfileService = {
     },
 
     /**
-     * Step one of an email or phone change (§5.1): the current password, a new address no other
-     * account holds, then a code to the **new** address (15 minutes). The account changes only on
+     * Step one of an email or phone change (§5.1): the proof ({@link ContactChangeProof}), a new address
+     * no other account holds, then a code to the **new** address (15 minutes). The account changes only on
      * {@link confirmContactChange}.
+     *
+     * What the person can mend without a new proof (their own current address, a phone nothing can be
+     * texted to) is refused first, so a single-use token is not spent on it. Whether another account
+     * holds the address is only ever told after the proof.
      *
      * The account's **current** address is accepted while it is unverified, so the same two steps
      * verify it in place (a console-provisioned or converted account starts with unverified contacts,
@@ -140,15 +156,20 @@ export const AccountProfileService = {
     async requestContactChange(
         accountId: Id,
         field: ContactField,
-        input: { value: string; currentPassword: string },
+        input: { value: string; proof: ContactChangeProof },
     ): Promise<{ destination: string; expiresIn: number }> {
         const account = await loadWithSecret(accountId);
-        await assertCurrentPassword(account, input.currentPassword);
         const destination = normalizeContact(field, input.value);
         const current = field === "email" ? (account.email as string | null) : account.phone;
         const verifiedAt = field === "email" ? account.emailVerifiedAt : account.phoneVerifiedAt;
         if (current && current.toLowerCase() === destination && verifiedAt) {
             throw rule("E_CONTACT_UNCHANGED", "That is already your account's address.", 422, { field });
+        }
+        if (field === "phone" && !canTextStaff(destination)) throw codeUnavailable();
+        if ("reauthToken" in input.proof) {
+            await ReauthService.consume(input.proof.reauthToken, account.id, input.proof.accessTokenId);
+        } else {
+            await assertCurrentPassword(account, input.proof.currentPassword);
         }
         if (await heldByAnother(field, destination, accountId)) throw takenError(field);
 
@@ -166,7 +187,7 @@ export const AccountProfileService = {
             });
         } catch (error) {
             logger.warn({ err: error, field }, "staff: contact-change code not sent");
-            throw rule("E_ACCOUNT_CODE_UNAVAILABLE", "We cannot send a code right now. Try again later.", 503);
+            throw codeUnavailable();
         }
         return { destination: maskRecipient(destination), expiresIn: issued.expiresIn };
     },

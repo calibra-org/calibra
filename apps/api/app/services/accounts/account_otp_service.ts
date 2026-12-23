@@ -6,6 +6,7 @@ import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import type { AccountOtpPurpose } from "#models/account_otp_code";
 import { toLatinDigits } from "#services/messaging/phone";
 import { OtpThrottledError, otpLimits } from "#services/otp_service";
+import { staffTestCode } from "#services/platform/signup_config";
 import env from "#start/env";
 
 type Id = bigint | number | string;
@@ -74,7 +75,8 @@ function failureBucket() {
  * a new email or phone, and the SMS re-auth proof (§4.2). The shopper OTP rules lifted to a tenant-less table: 3 codes per destination
  * per 10 minutes, 5 guesses per code (an atomic `attempts` bump on `postgres_admin`, so a rolled back
  * request cannot erase it), and 10 wrong codes lock the destination for 15 minutes. Codes are stored
- * as an HMAC and compared in constant time; only the destination's newest live code counts.
+ * as an HMAC and compared in constant time; only the destination's newest live code counts. A staging
+ * test phone gets its fixed code ({@link staffTestCode}) under exactly the same rules.
  */
 export const AccountOtpService = {
     /**
@@ -98,7 +100,7 @@ export const AccountOtpService = {
         } catch {
             throw new OtpThrottledError("E_OTP_RATE_LIMITED", await requests.availableIn(k.request));
         }
-        const code = generateCode();
+        const code = (target.channel === "sms" ? staffTestCode(target.destination) : null) ?? generateCode();
         const hash = accountCodeHash(target.purpose, target.destination, code);
         if (options.store === false) return { code: null, expiresIn: ttl };
 

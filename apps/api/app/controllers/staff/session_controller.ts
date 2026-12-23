@@ -7,8 +7,8 @@ import Account from "#models/account";
 import { AccountOtpService } from "#services/accounts/account_otp_service";
 import { AccountProfileService, invalidateAccountView } from "#services/accounts/account_profile_service";
 import { AccountService } from "#services/accounts/account_service";
-import { deliverStaffMessage } from "#services/accounts/staff_delivery";
-import { staffError, staffThrottled } from "#services/accounts/staff_errors";
+import { canTextStaff, deliverStaffMessage } from "#services/accounts/staff_delivery";
+import { staffError, staffSmsUnavailable, staffThrottled } from "#services/accounts/staff_errors";
 import { staffMe } from "#services/accounts/staff_me";
 import { normalizeIranianMobile } from "#services/messaging/phone";
 import { recordAuthEvent } from "#services/metrics/domain_metrics";
@@ -69,6 +69,8 @@ export default class StaffSessionController {
      * `POST /api/v1/staff/auth/otp/request` — a login code by SMS to an account's phone. The answer is
      * the same `202` whether or not an account holds the phone; only an account's phone gets a stored
      * code and a text (sent after the answer is decided, so a slow provider shows no difference).
+     * With an SMS driver that delivers nothing every phone gets 503 `E_STAFF_SMS_UNAVAILABLE` instead,
+     * decided before any account is looked up.
      */
     async requestCode(ctx: HttpContext) {
         const { phone: raw } = await ctx.request.validateUsing(staffOtpRequestValidator);
@@ -77,6 +79,7 @@ export default class StaffSessionController {
             throw staffError(ctx, "E_STAFF_PHONE_INVALID", "phone_invalid", "That mobile number is not valid.", 422, {
                 field: "phone",
             });
+        if (!canTextStaff(phone)) return staffSmsUnavailable(ctx);
 
         const account = await accountByPhone(phone);
         let issued;

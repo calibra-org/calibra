@@ -6,7 +6,7 @@ import db from "@adonisjs/lucid/services/db";
 import { TeamErrors } from "#exceptions/team_error";
 import Account from "#models/account";
 import { AccountOtpService } from "#services/accounts/account_otp_service";
-import { deliverStaffMessage } from "#services/accounts/staff_delivery";
+import { canTextStaff, deliverStaffMessage } from "#services/accounts/staff_delivery";
 import { staffThrottled } from "#services/accounts/staff_errors";
 import { isReauthPurpose, ReauthService } from "#services/auth/reauth_service";
 import { maskRecipient } from "#services/messaging/phone";
@@ -39,13 +39,15 @@ export default class StaffReauthController {
      * `POST /api/v1/staff/auth/reauth/code` — texts a re-auth code to the account's verified phone and
      * answers `202 { destination, expires_in }` (the phone masked). An account without a verified
      * phone → 422 `E_REAUTH_PHONE_REQUIRED` (it confirms with its password); the account-code budget
-     * spent → 429; the SMS provider down → 503 `E_REAUTH_CODE_UNAVAILABLE`.
+     * spent → 429; the SMS provider down (or the `log` driver, which delivers
+     * nothing) → 503 `E_REAUTH_CODE_UNAVAILABLE`.
      */
     async requestCode(ctx: HttpContext) {
         ctx.response.header("Cache-Control", "no-store");
         const account = await liveAccount(ctx);
         const phone = verifiedPhone(account);
         if (!phone) throw TeamErrors.reauthPhoneRequired();
+        if (!canTextStaff(phone)) throw TeamErrors.reauthCodeUnavailable();
 
         let issued;
         try {

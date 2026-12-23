@@ -1,8 +1,10 @@
 import db from "@adonisjs/lucid/services/db";
 import { test } from "@japa/runner";
 
+import { setStaffMessageSink, setStaffSmsProvider } from "#services/accounts/staff_delivery";
 import { truncatePhase03Tables } from "#tests/helpers/db";
 import { createMember, staffBearer } from "#tests/helpers/members";
+import { clearSignupEnv, FakeSignupSms, setSignupEnv } from "#tests/helpers/signup";
 import { captureStaffMessages } from "#tests/helpers/staff";
 
 const REQUEST = "/api/v1/staff/auth/otp/request";
@@ -77,6 +79,79 @@ test.group("staff auth / phone code and logout", (group) => {
         for (let i = 0; i < 4; i += 1) statuses.push((await client.post(REQUEST).json({ phone: PHONE })).status());
         assert.deepEqual(statuses.slice(0, 3), [202, 202, 202]);
         assert.equal(statuses[3], 429);
+    });
+
+    test("a staging test phone signs in with its fixed code, under the usual rules, and is never texted", async ({
+        client,
+        assert,
+        cleanup,
+    }) => {
+        const restoreSink = setStaffMessageSink(null);
+        const sms = new FakeSignupSms();
+        const restoreSms = setStaffSmsProvider(sms);
+        cleanup(() => {
+            restoreSms();
+            restoreSink();
+            clearSignupEnv();
+        });
+        setSignupEnv({ RAAYTI_ENV: "staging", SIGNUP_TEST_PHONES: `${PHONE}:11111` });
+        await createMember({ phone: PHONE });
+
+        (await client.post(REQUEST).json({ phone: PHONE })).assertStatus(202);
+        await settle();
+        assert.lengthOf(sms.sent, 0);
+        (await client.post(VERIFY).json({ phone: PHONE, code: "11111" })).assertStatus(422);
+        (await client.post(VERIFY).json({ phone: PHONE, code: "011111" })).assertStatus(200);
+        (await client.post(VERIFY).json({ phone: PHONE, code: "011111" })).assertStatus(422);
+
+        const other = "09125550102";
+        await createMember({ phone: other });
+        (await client.post(REQUEST).json({ phone: other })).assertStatus(202);
+        await settle();
+        assert.lengthOf(sms.sent, 1, "any other phone gets a real text");
+        assert.equal(sms.sent[0].to, other);
+    });
+
+    test("a test phone without an account gets the same answer and no code", async ({ client, assert, cleanup }) => {
+        cleanup(() => clearSignupEnv());
+        setSignupEnv({ RAAYTI_ENV: "staging", SIGNUP_TEST_PHONES: `${PHONE}:11111` });
+        (await client.post(REQUEST).json({ phone: PHONE })).assertStatus(202);
+        assert.lengthOf(await admin().from("account_otp_codes").where("destination", PHONE), 0);
+        (await client.post(VERIFY).json({ phone: PHONE, code: "011111" })).assertStatus(422);
+    });
+
+    test("the test phones do nothing outside staging", async ({ client, cleanup }) => {
+        cleanup(() => clearSignupEnv());
+        setSignupEnv({ RAAYTI_ENV: undefined, SIGNUP_TEST_PHONES: `${PHONE}:73519` });
+        await createMember({ phone: PHONE });
+        (await client.post(REQUEST).json({ phone: PHONE })).assertStatus(202);
+        (await client.post(VERIFY).json({ phone: PHONE, code: "073519" })).assertStatus(422);
+    });
+
+    test("a driver that sends nothing is an honest 503 for every phone, account or not", async ({ client, assert, cleanup }) => {
+        const restoreSink = setStaffMessageSink(null);
+        const restoreSms = setStaffSmsProvider(new FakeSignupSms("log"));
+        cleanup(() => {
+            restoreSms();
+            restoreSink();
+            clearSignupEnv();
+        });
+        await createMember({ phone: PHONE });
+        const answers = [];
+        for (const phone of [PHONE, "09125550199"]) {
+            const res = await client.post(REQUEST).header("Accept-Language", "fa").json({ phone });
+            res.assertStatus(503);
+            res.assertAgainstApiSpec();
+            assert.equal(res.body().errors[0].code, "E_STAFF_SMS_UNAVAILABLE");
+            assert.match(res.body().errors[0].message, /[آ-ی]/);
+            answers.push(res.body().errors[0].message);
+        }
+        assert.equal(answers[0], answers[1]);
+        assert.lengthOf(await admin().from("account_otp_codes"), 0);
+
+        setSignupEnv({ RAAYTI_ENV: "staging", SIGNUP_TEST_PHONES: `${PHONE}:11111` });
+        (await client.post(REQUEST).json({ phone: PHONE })).assertStatus(202);
+        (await client.post(VERIFY).json({ phone: PHONE, code: "011111" })).assertStatus(200);
     });
 
     test("logout deletes only the current token", async ({ client }) => {

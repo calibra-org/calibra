@@ -4,8 +4,10 @@ import mail from "@adonisjs/mail/services/main";
 import { ShopCreatedMail, StaffCodeMail, StaffContactNoticeMail, StaffInvitationMail, StaffResetMail } from "#mails/staff_mails";
 import { type SupportMailPayload, SupportTicketMail } from "#mails/support_mails";
 import type { SmsProvider } from "#services/messaging/contracts";
+import { maskRecipient } from "#services/messaging/phone";
 import { smsProvider } from "#services/messaging/sms_registry";
 import { adminOrigin } from "#services/platform/admin_url";
+import { staffTestCode } from "#services/platform/signup_config";
 import env from "#start/env";
 
 /**
@@ -89,7 +91,27 @@ export function staffCodeSmsText(code: string): string {
     return [`کد ورود رایتی: ${code}`, "این کد را به کسی ندهید.", "", `@${adminHost()} #${code}`].join("\n");
 }
 
+/**
+ * Whether a text to `phone` can arrive at all: `false` when the platform's SMS driver is `log` (it sends
+ * nothing) or cannot be built. Ask before issuing a code, and before looking up any account, so the
+ * honest 503 says nothing about who has one. A staging test phone needs no text.
+ */
+export function canTextStaff(phone: string): boolean {
+    if (sink || staffTestCode(phone) !== null) return true;
+    try {
+        return (providerOverride ?? smsProvider()).metadata.id !== "log";
+    } catch (error) {
+        logger.error({ err: String(error) }, "staff sms provider could not be built");
+        return false;
+    }
+}
+
 async function sendSms(to: string, text: string, code?: string): Promise<void> {
+    /** A test phone is somebody's real number on a real network: it is never texted. */
+    if (staffTestCode(to) !== null) {
+        logger.info({ phone: maskRecipient(to) }, "staff text for a staging test phone (no SMS sent)");
+        return;
+    }
     const provider = providerOverride ?? smsProvider();
     const template = env.get("SMS_TEMPLATE_OTP")?.trim();
     if (code && template && provider.sendTemplate) {

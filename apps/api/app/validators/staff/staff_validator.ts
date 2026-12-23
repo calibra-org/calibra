@@ -72,11 +72,12 @@ export const staffPasswordValidator = vine.compile(
     }),
 );
 
-/** `POST /staff/me/email`. */
+/** `POST /staff/me/email`: the current password, or a fresh `reauth_token` as for the password. */
 export const staffEmailChangeValidator = vine.compile(
     vine.object({
         email: vine.string().trim().email().maxLength(254),
-        current_password: vine.string().minLength(1).maxLength(200),
+        current_password: vine.string().minLength(1).maxLength(200).optional().requiredIfMissing("reauth_token"),
+        reauth_token: vine.string().maxLength(128).optional(),
     }),
 );
 

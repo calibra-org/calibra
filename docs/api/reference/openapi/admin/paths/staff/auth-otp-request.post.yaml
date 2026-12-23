@@ -3,7 +3,8 @@ summary: Ask for a phone sign-in code
 description: >
     Sends a login code by SMS to the account holding this mobile number. The answer is the same `202`
     whether or not an account holds it. 3 codes per number per 10 minutes, 10 requests per IP per 10
-    minutes; a number locked by wrong codes answers 429 `E_OTP_LOCKED`.
+    minutes; a number locked by wrong codes answers 429 `E_OTP_LOCKED`. Where the platform's SMS driver
+    delivers nothing, every number gets 503 `E_STAFF_SMS_UNAVAILABLE`, decided before any account is looked up.
 tags: [Staff]
 security: []
 parameters:
@@ -29,3 +30,4 @@ responses:
                         data: { $ref: "../../components/schemas/StaffCodeSent.yaml" }
     "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
     "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }
+    "503": { $ref: "../../../common/components/responses/ServiceUnavailable.yaml" }

@@ -1,16 +1,19 @@
 import hash from "@adonisjs/core/services/hash";
 import { test } from "@japa/runner";
 
+import { setStaffSmsProvider } from "#services/accounts/staff_delivery";
 import { generateTemporaryPassword } from "#services/accounts/temporary_password";
 import { impersonationAbilities } from "#services/auth/impersonation";
 import { createMember, staffBearer } from "#tests/helpers/members";
 import { admin, operatorToken, provisionShop, resetPlatformFixtures, uid } from "#tests/helpers/platform";
+import { clearSignupEnv, FakeSignupSms, setSignupEnv } from "#tests/helpers/signup";
 import { captureStaffMessages } from "#tests/helpers/staff";
 
 const REAUTH = "/api/v1/staff/auth/reauth";
 const CODE = "/api/v1/staff/auth/reauth/code";
 const CLOSE = "/api/v1/admin/shop/close";
 const PASSWORD = "/api/v1/staff/me/password";
+const EMAIL = "/api/v1/staff/me/email";
 
 let phoneSeq = 0;
 
@@ -185,5 +188,88 @@ test.group("staff auth / re-auth by SMS code", (group) => {
         } finally {
             capture.restore();
         }
+    });
+
+    test("on staging a test phone proves itself with its fixed code, even when no text can go out", async ({
+        client,
+        assert,
+        cleanup,
+    }) => {
+        const restoreSms = setStaffSmsProvider(new FakeSignupSms("log"));
+        cleanup(() => {
+            restoreSms();
+            clearSignupEnv();
+        });
+        const shop = await phoneOnlyShop(client);
+        const bearer = await staffBearer(shop.owner);
+        const refused = await client.post(CODE).bearerToken(bearer);
+        refused.assertStatus(503);
+        assert.equal(refused.body().errors[0].code, "E_REAUTH_CODE_UNAVAILABLE");
+
+        setSignupEnv({ RAAYTI_ENV: "staging", SIGNUP_TEST_PHONES: `${shop.phone}:22222` });
+        (await client.post(CODE).bearerToken(bearer)).assertStatus(202);
+        (await client.post(REAUTH).bearerToken(bearer).json({ code: "022222" })).assertStatus(200);
+    });
+
+    test("a phone-only owner adds a first email with the proof instead of a password", async ({ client, assert, cleanup }) => {
+        const capture = captureStaffMessages();
+        cleanup(() => capture.restore());
+        const shop = await phoneOnlyShop(client);
+        const bearer = await staffBearer(shop.owner);
+        const prove = async () => {
+            const proof = await client
+                .post(REAUTH)
+                .bearerToken(bearer)
+                .json({ code: capture.lastCode(shop.phone) });
+            proof.assertStatus(200);
+            return proof.body().data.reauth_token as string;
+        };
+        const email = `first-${uid()}@reauth.test`;
+
+        (await client.post(EMAIL).bearerToken(bearer).json({ email })).assertStatus(422);
+
+        (await client.post(CODE).bearerToken(bearer)).assertStatus(202);
+        const token = await prove();
+        const asked = await client.post(EMAIL).bearerToken(bearer).json({ email, reauth_token: token });
+        asked.assertStatus(202);
+        asked.assertAgainstApiSpec();
+        const spent = await client.post(EMAIL).bearerToken(bearer).json({ email, reauth_token: token });
+        spent.assertStatus(403);
+
+        const confirmed = await client
+            .post(`${EMAIL}/confirm`)
+            .bearerToken(bearer)
+            .json({ email, code: capture.lastCode(email) });
+        confirmed.assertStatus(200);
+        assert.isTrue(confirmed.body().data.email_verified);
+
+        (await client.post(CODE).bearerToken(bearer)).assertStatus(202);
+        const second = await prove();
+        const unchanged = await client.post(EMAIL).bearerToken(bearer).json({ email, reauth_token: second });
+        unchanged.assertStatus(422);
+        assert.equal(unchanged.body().errors[0].code, "E_CONTACT_UNCHANGED");
+        const next = await client
+            .post(EMAIL)
+            .bearerToken(bearer)
+            .json({ email: `next-${email}`, reauth_token: second });
+        next.assertStatus(202);
+    });
+
+    test("another session's proof does not change this one's email", async ({ client, assert, cleanup }) => {
+        const capture = captureStaffMessages();
+        cleanup(() => capture.restore());
+        const shop = await phoneOnlyShop(client);
+        const first = await staffBearer(shop.owner);
+        (await client.post(CODE).bearerToken(first)).assertStatus(202);
+        const proof = await client
+            .post(REAUTH)
+            .bearerToken(first)
+            .json({ code: capture.lastCode(shop.phone) });
+        const res = await client
+            .post(EMAIL)
+            .bearerToken(await staffBearer(shop.owner))
+            .json({ email: `x-${uid()}@reauth.test`, reauth_token: proof.body().data.reauth_token });
+        res.assertStatus(403);
+        assert.equal(res.body().errors[0].code, "E_REAUTH_REQUIRED");
     });
 });
