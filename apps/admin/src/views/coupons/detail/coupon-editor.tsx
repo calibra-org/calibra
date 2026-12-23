@@ -12,7 +12,6 @@ import { Controller, type FieldPath, useForm, type UseFormReturn, useWatch } fro
 
 import { ProductPicker } from "#/components/business/product-picker";
 import { BrandField, CategoryField } from "#/components/business/taxonomy-field";
-import { EmptyState } from "#/components/empty-state";
 import { localizedName, useEditingLocale, useLocalizedControlProps } from "#/components/localized";
 import { CopyButton } from "#/components/record/copy-field";
 import { Disclosure } from "#/components/record/disclosure";
@@ -41,21 +40,12 @@ import { Textarea } from "#/components/ui/textarea";
 import { toast } from "#/components/ui/toast";
 import { Copy, CopyPlus, FlaskConical, RefreshCw, Trash2, X } from "#/icons";
 import { isCouponId } from "#/lib/adapters/coupons";
-import { formatDate, formatMoney, formatNumber, formatOrderNumber, formatRelativeTime } from "#/lib/format";
-import { Link, useRouter } from "#/lib/i18n/navigation";
+import { formatDate, formatMoney, formatNumber, formatRelativeTime } from "#/lib/format";
+import { useRouter } from "#/lib/i18n/navigation";
 import { runWithToast } from "#/lib/mutation-toast";
 import { proxyErrorStatus } from "#/lib/queries/api-client";
-import {
-    type CouponRedemptionRow,
-    useCoupon,
-    useCouponCodeCheck,
-    useCouponRedemptions,
-    useCreateCoupon,
-    useDeleteCoupon,
-    useUpdateCoupon,
-} from "#/lib/queries/coupons";
+import { useCoupon, useCouponCodeCheck, useCreateCoupon, useDeleteCoupon, useUpdateCoupon } from "#/lib/queries/coupons";
 import { routes } from "#/lib/routes";
-import { scopeFilter } from "#/lib/table-view";
 import type { AdminCoupon, CouponDiscountType } from "#/lib/types";
 import { type CouponSaveError, parseCouponSaveError } from "#/views/coupons/detail/coupon-save-errors";
 import { couponExpirySheet, couponTestSheet } from "#/views/coupons/dialogs/coupon-sheets-definition";
@@ -79,6 +69,12 @@ const DuplicateCouponDialog = dynamic(
     () => import("#/views/coupons/dialogs/duplicate-dialog").then((module) => module.DuplicateCouponDialog),
     { ssr: false },
 );
+
+/** Below the form and filled by its own request, so it loads after the page. */
+const RedemptionsCard = dynamic(() => import("./redemptions-card").then((module) => module.RedemptionsCard), {
+    ssr: false,
+    loading: () => <div className="min-h-48 rounded-lg border border-border bg-card" />,
+});
 
 type EditorT = ReturnType<typeof useTranslations<"Coupons.editor">>;
 
@@ -1154,88 +1150,5 @@ function NoteCard({ form }: CardProps) {
                 />
             </Field>
         </RecordCard>
-    );
-}
-
-function RedemptionsCard({ coupon }: { coupon: AdminCoupon }) {
-    const t = useTranslations("Coupons.editor");
-    const locale = useLocale() as Locale;
-    const { data, isPending } = useCouponRedemptions(coupon.id, 1, 10);
-    const rows: CouponRedemptionRow[] = data?.data ?? [];
-    const total = data?.meta?.total ?? rows.length;
-    return (
-        <RecordCard
-            title={t("cards.redemptions")}
-            action={
-                total > 0 ? (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        render={
-                            <Link
-                                href={
-                                    routes.orders.list.generate(undefined, {
-                                        filter: [scopeFilter("coupon_id", coupon.id)],
-                                    }) as never
-                                }
-                            />
-                        }
-                    >
-                        {t("redemptions.all")}
-                    </Button>
-                ) : undefined
-            }
-            bodyClassName={rows.length > 0 ? "py-1" : undefined}
-        >
-            {isPending ? (
-                <p className="text-muted-foreground text-ui">…</p>
-            ) : rows.length === 0 ? (
-                <EmptyState
-                    illustration="coupons"
-                    title={t("redemptions.empty")}
-                    description={t("redemptions.emptyDescription")}
-                />
-            ) : (
-                <ul className="flex flex-col divide-y divide-border-subtle">
-                    {rows.map((row) => (
-                        <RedemptionRow key={row.id} row={row} locale={locale} />
-                    ))}
-                </ul>
-            )}
-        </RecordCard>
-    );
-}
-
-function RedemptionRow({ row, locale }: { row: CouponRedemptionRow; locale: Locale }) {
-    const t = useTranslations("Coupons.editor.redemptions");
-    const who = row.customer_name ?? row.email_snapshot ?? t("guest");
-    return (
-        <li className="flex items-center gap-3 py-2.5">
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <Link
-                    href={routes.orders.detail.generate({ id: row.order_id }) as never}
-                    className="w-fit font-medium text-foreground text-ui hover:underline"
-                >
-                    {t("order", { number: formatOrderNumber(row.order_number ?? row.order_id, locale) })}
-                </Link>
-                <span className="truncate text-meta text-muted-foreground">
-                    {row.customer_name === null && row.email_snapshot !== null ? <bdi dir="ltr">{who}</bdi> : who}
-                </span>
-            </div>
-            <div className="flex shrink-0 flex-col items-end gap-0.5 text-end">
-                <span className="text-foreground text-ui tabular-nums">
-                    {row.discount_minor === null ? "—" : t("discount", { amount: formatMoney(row.discount_minor, locale) })}
-                </span>
-                {row.redeemed_at !== null && (
-                    <time
-                        dateTime={row.redeemed_at}
-                        title={formatDate(row.redeemed_at, locale)}
-                        className="text-meta text-muted-foreground"
-                    >
-                        {formatRelativeTime(row.redeemed_at, locale)}
-                    </time>
-                )}
-            </div>
-        </li>
     );
 }
