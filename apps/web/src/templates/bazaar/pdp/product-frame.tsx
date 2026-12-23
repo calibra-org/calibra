@@ -13,7 +13,6 @@ export function ProductFrame({
     info,
     buyBox,
     details,
-    aside,
     rails,
 }: {
     crumbs: ReactNode;
@@ -21,26 +20,31 @@ export function ProductFrame({
     info: ReactNode;
     buyBox: ReactNode;
     details: ReactNode;
-    /** The mini buy box's column beside the details (desktop). */
-    aside?: ReactNode;
     rails: ReactNode;
 }) {
     return (
         <Container as="section" className="pb-28 lg:pb-12">
             {crumbs}
-            <div className="grid gap-4 lg:grid-cols-12 lg:gap-6 xl:gap-8">
-                <div className="min-w-0 lg:col-span-5">
-                    <div className="lg:sticky lg:top-[calc(var(--sticky-top)+1rem)]">{gallery}</div>
+            {/*
+             * The buy box's column runs beside everything down to the rails, so the box never leaves
+             * the screen. The column takes its height from the row, not from the box (size + layout
+             * containment): while the box folds, the browser lays out the box alone, not the page.
+             */}
+            <div className="lg:grid lg:grid-cols-12 lg:gap-6 xl:gap-8">
+                <div className="min-w-0 lg:col-span-9">
+                    <div className="grid gap-4 lg:grid-cols-9 lg:gap-6 xl:gap-8">
+                        <div className="min-w-0 lg:col-span-5">
+                            <div className="lg:sticky lg:top-[calc(var(--sticky-top)+1rem)]">{gallery}</div>
+                        </div>
+                        <div className="flex min-w-0 flex-col gap-5 lg:col-span-4">{info}</div>
+                    </div>
+                    <div data-buy-box-fold="" aria-hidden="true" className="pointer-events-none -mb-20 h-20 max-lg:hidden" />
+
+                    <Separator variant="band" className="mt-6" />
+
+                    <div className="flex min-w-0 flex-col gap-2 lg:mt-10">{details}</div>
                 </div>
-                <div className="flex min-w-0 flex-col gap-5 lg:col-span-4">{info}</div>
-                <div className="hidden lg:col-span-3 lg:block">{buyBox}</div>
-            </div>
-
-            <Separator variant="band" className="mt-6" />
-
-            <div className="lg:mt-10 lg:grid lg:grid-cols-12 lg:gap-8">
-                <div className="flex min-w-0 flex-col gap-2 lg:col-span-9">{details}</div>
-                {aside}
+                <div className="hidden contain-layout contain-size lg:col-span-3 lg:block">{buyBox}</div>
             </div>
 
             <div className="flex flex-col gap-6 lg:mt-10 lg:gap-10">{rails}</div>
@@ -51,9 +55,14 @@ export function ProductFrame({
 /** The breadcrumb row's padding. */
 export const PDP_CRUMBS = "py-3 lg:py-4";
 
-/** The desktop buy box: its card, and the price's row (see `PurchasePrice` there). */
-export const BUY_BOX = "flex flex-col gap-4 rounded-tile border border-divider bg-surface p-4 xl:p-5";
-export const BUY_BOX_STICKY = "sticky top-[calc(var(--sticky-top)+1rem)]";
+/**
+ * The desktop buy box: its card, pinned under the header (it follows the header's second row as that
+ * tucks away), the part above the price, and the price's row (see `PurchasePrice` there).
+ */
+export const BUY_BOX = "flex flex-col rounded-tile border border-divider bg-surface p-4 xl:p-5";
+export const BUY_BOX_STICKY =
+    "sticky top-[calc(var(--sticky-top)+1rem)] transition-[top] duration-250 ease-(--ease-out-expo) motion-reduce:transition-none";
+export const BUY_BOX_TOP = "flex flex-col gap-4 pb-4";
 export const BUY_BOX_ROWS = "flex flex-col divide-y divide-divider border-y border-divider first:border-t-0";
 /**
  * Tall enough for a sale's two rows, the price centred in it: choosing a colour that is (or is not)

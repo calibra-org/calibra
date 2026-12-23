@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
     availableTerms,
+    chooseTerm,
     findVariation,
     initialSelection,
     resolvePurchase,
@@ -78,6 +79,32 @@ describe("availableTerms", () => {
 
     it("keeps every term reachable through an 'any' variation", () => {
         assert.deepEqual([...availableTerms(variations, size, { [COLOR]: BLUE })], [S, M]);
+    });
+});
+
+describe("chooseTerm", () => {
+    const axes = variationAxes(links);
+
+    it("keeps the other choices that go with the new one", () => {
+        assert.deepEqual(chooseTerm(variations, axes, { [COLOR]: RED, [SIZE]: S }, COLOR, BLUE), { [COLOR]: BLUE, [SIZE]: S });
+    });
+
+    it("drops a choice the new one cannot be bought with, whichever axis it is on", () => {
+        const only = (id: number, color: number, size: number): VariationLike => ({
+            id,
+            attribute_pins: [
+                { attribute_id: COLOR, term_id: color },
+                { attribute_id: SIZE, term_id: size },
+            ],
+            stock_status: "in_stock",
+        });
+        const split = [only(1, RED, S), only(2, BLUE, M)];
+        assert.deepEqual(chooseTerm(split, axes, { [COLOR]: RED, [SIZE]: S }, COLOR, BLUE), { [COLOR]: BLUE });
+        assert.deepEqual(chooseTerm(split, axes, { [COLOR]: RED, [SIZE]: S }, SIZE, M), { [SIZE]: M });
+    });
+
+    it("clears an axis when its choice is tapped again", () => {
+        assert.equal(chooseTerm(variations, axes, { [COLOR]: RED }, COLOR, undefined)[COLOR], undefined);
     });
 });
 

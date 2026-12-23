@@ -5,10 +5,11 @@ import { createContext, type ReactNode, useCallback, useContext, useMemo, useSta
 import type { CardProduct } from "#/lib/client/card-product";
 import { useAddToCart, useCartLineFor } from "#/lib/client/use-cart";
 import { usePdpViewer } from "#/lib/client/use-pdp-viewer";
-import type { PurchaseVariation, VariantAxis } from "#/lib/page-models/product";
+import type { GalleryImage, PurchaseVariation, VariantAxis } from "#/lib/page-models/product";
 import type { AlertType, AlertViewer } from "#/lib/product-alerts";
 import {
     availableTerms,
+    chooseTerm,
     initialSelection,
     type PurchaseState,
     resolvePurchase,
@@ -36,6 +37,9 @@ export interface PurchaseInput {
     variations: PurchaseVariation[];
     /** "Only N left" urgency (simple products), or `null`. */
     lowStockCount: number | null;
+    /** The gallery, to find the chosen variation's photo; `fallback` when it has none. */
+    photos: GalleryImage[];
+    fallbackPhoto: string | null;
     /** Cards for the "added to cart" sheet. */
     suggestions: CardProduct[];
 }
@@ -48,8 +52,16 @@ interface PurchaseContextValue extends PurchaseInput {
     selection: Selection;
     choose: (attributeId: number, termId: number | undefined) => void;
     state: PurchaseState<PurchaseVariation>;
-    /** Terms of an axis that still lead to a buyable variation. */
+    /** The photo of what is being bought: the chosen variation's own, else the product's first. */
+    photo: string | null;
+    /** The chosen terms in words, one per axis ("Black", "34-36"). */
+    chosen: string[];
+    /** Terms of an axis that go with the other choices. */
     allowed: (axis: VariantAxis) => Set<number>;
+    /** Terms of an axis that can be bought at all, if need be with other choices. */
+    buyable: (axis: VariantAxis) => Set<number>;
+    /** The axis whose choice the last tap dropped (its term did not go with the new one), until it is chosen again. */
+    reopened: number | null;
     /** The cart line for the current product/variation, once it is in the cart. */
     line: ReturnType<typeof useCartLineFor>;
     add: () => Promise<void>;
@@ -78,11 +90,12 @@ const PurchaseContext = createContext<PurchaseContextValue | null>(null);
  * Server-rendered sections pass through as `children`.
  */
 export function PurchaseProvider({ value, children }: { value: PurchaseInput; children: ReactNode }) {
-    const { product, axes, variations } = value;
+    const { product, axes, variations, photos, fallbackPhoto } = value;
     const pdpViewer = usePdpViewer(product.id);
     const activeAlerts = pdpViewer.activeAlerts;
     const viewer = useMemo<AlertViewer>(() => ({ signedIn: pdpViewer.signedIn, email: pdpViewer.email }), [pdpViewer]);
     const [selection, setSelection] = useState<Selection>(() => initialSelection(axes));
+    const [reopened, setReopened] = useState<number | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [addedOpen, setAddedOpen] = useState(false);
     const alertSheet = useOverlay<AlertType>();
@@ -93,15 +106,30 @@ export function PurchaseProvider({ value, children }: { value: PurchaseInput; ch
 
     const state = useMemo(() => resolvePurchase(product, axes, variations, selection), [product, axes, variations, selection]);
     const line = useCartLineFor(product.id, state.variation?.id ?? null);
+    const photoId = state.variation?.imageMediaId ?? null;
+    const photo = photos.find((image) => image.mediaId === photoId)?.url ?? photos[0]?.url ?? fallbackPhoto;
+    const chosen = useMemo(
+        () => axes.flatMap((axis) => axis.terms.find((term) => term.id === selection[axis.attribute_id])?.label ?? []),
+        [axes, selection],
+    );
     const variationId = state.variation?.id ?? null;
     const firstMissing = axes.find((axis) => axis.attribute_id === state.missing[0]) ?? null;
 
-    const choose = useCallback((attributeId: number, termId: number | undefined) => {
-        setError(null);
-        setSelection((current) => ({ ...current, [attributeId]: termId }));
-    }, []);
+    const choose = useCallback(
+        (attributeId: number, termId: number | undefined) => {
+            setError(null);
+            const next = chooseTerm(variations, axes, selection, attributeId, termId);
+            const dropped = axes.find(
+                ({ attribute_id: id }) => id !== attributeId && selection[id] !== undefined && next[id] === undefined,
+            );
+            setSelection(next);
+            setReopened((open) => dropped?.attribute_id ?? (open !== null && next[open] === undefined ? open : null));
+        },
+        [axes, selection, variations],
+    );
 
     const allowed = useCallback((axis: VariantAxis) => availableTerms(variations, axis, selection), [variations, selection]);
+    const buyable = useCallback((axis: VariantAxis) => availableTerms(variations, axis, {}), [variations]);
 
     const add = useCallback(async () => {
         if (state.needsChoice) {
@@ -134,7 +162,11 @@ export function PurchaseProvider({ value, children }: { value: PurchaseInput; ch
             selection,
             choose,
             state,
+            photo,
+            chosen,
             allowed,
+            buyable,
+            reopened,
             line,
             add,
             adding,
@@ -155,7 +187,11 @@ export function PurchaseProvider({ value, children }: { value: PurchaseInput; ch
             selection,
             choose,
             state,
+            photo,
+            chosen,
             allowed,
+            buyable,
+            reopened,
             line,
             add,
             adding,

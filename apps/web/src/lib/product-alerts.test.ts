@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { FALLBACK_MONEY_CONFIG } from "#/lib/format";
-import { favoriteIntent, validateAlertForm } from "#/lib/product-alerts";
+import { favoriteIntent, suggestedTargets, validateAlertForm } from "#/lib/product-alerts";
 
 const guest = { signedIn: false, email: null };
 const member = { signedIn: true, email: "sara@example.com" };
@@ -63,4 +63,15 @@ test("favoriteIntent collapses a burst of taps into at most one request", () => 
     assert.equal(favoriteIntent(true, true), null);
     assert.equal(favoriteIntent(false, true), "add");
     assert.equal(favoriteIntent(true, false), "remove");
+});
+
+test("suggested targets read like prices, sit below today's price and never repeat", () => {
+    const toman = { ...FALLBACK_MONEY_CONFIG, baseRatio: 10 };
+    const major = (price: number) => suggestedTargets(price * 10, toman).map((t) => t.price / 10);
+    assert.deepEqual(major(7_900_000), [7_110_000, 6_320_000]);
+    assert.deepEqual(
+        major(1_234_567),
+        [1_110_000, 987_000].map((n) => Math.floor(n / 10_000) * 10_000),
+    );
+    assert.deepEqual(major(1), []);
 });

@@ -9,11 +9,8 @@ import { cn } from "#/templates/bazaar/lib/cn";
 
 import { foldText } from "../lib/category-tree";
 import {
-    amountInputText,
     amountLabel,
-    caretAfterDigits,
     collapsedOptions,
-    countDigits,
     type FacetAttribute,
     type FacetBrand,
     type FilterDraft,
@@ -25,6 +22,7 @@ import {
     TOGGLE_ON,
     type ToggleKey,
 } from "../lib/filter-model";
+import { AmountInput } from "../ui/amount-input";
 import { RadioGroup, type RadioOption, RangeSlider, Switch } from "../ui/controls";
 import { AdornedInput } from "../ui/field";
 import { FOCUS_RING } from "../ui/styles";
@@ -128,19 +126,6 @@ export function PriceFilter({
 
     const commitFields = () => commit(parsePrice(lowText), parsePrice(highText));
 
-    /** Reformat as the shopper types (grouped, locale digits) and keep the caret beside the same digit. */
-    const typeAmount = (input: HTMLInputElement, setText: (text: string) => void) => {
-        const caret = input.selectionStart ?? input.value.length;
-        const digitsBefore = countDigits(input.value.slice(0, caret));
-        const next = amountInputText(input.value, locale);
-        setText(next);
-        requestAnimationFrame(() => {
-            if (document.activeElement !== input) return;
-            const position = caretAfterDigits(next, digitsBefore);
-            input.setSelectionRange(position, position);
-        });
-    };
-
     return (
         <div className={PRICE_FILTER}>
             <form
@@ -156,20 +141,17 @@ export function PriceFilter({
                         ["high", t("priceTo"), t("priceMax"), highText, setHighText, span ? displayAmount(span.max, locale) : ""],
                     ] as const
                 ).map(([key, label, aria, text, setText, placeholder]) => (
-                    <AdornedInput
+                    <AmountInput
                         key={key}
                         id={`${id}-${key}`}
                         start={<span className={PRICE_FIELD_LABEL}>{label}</span>}
                         end={currency}
-                        inputMode="numeric"
-                        autoComplete="off"
                         enterKeyHint="done"
                         aria-label={aria}
                         value={text}
                         placeholder={placeholder}
-                        onChange={(event) => typeAmount(event.currentTarget, setText)}
+                        onValueChange={setText}
                         onBlur={commitFields}
-                        inputClassName="font-medium tabular-nums placeholder:font-normal"
                     />
                 ))}
                 <button type="submit" className="sr-only">

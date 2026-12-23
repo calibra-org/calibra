@@ -15,7 +15,7 @@ import { leadingWithoutLoad } from "../composer/product/blocks";
 import type { ProductContext, ProductShell } from "../composer/product/context";
 import { PRODUCT_RENDERERS } from "../composer/product/sections";
 import type { CategoryNode } from "../lib/category-tree";
-import { BuyBox, MiniBuyBox, PriceDropLink, StickyBuyBar, StockLine } from "../pdp/buy-box";
+import { BuyBox, PriceDropLink, StickyBuyBar, StockLine } from "../pdp/buy-box";
 import { Gallery } from "../pdp/gallery";
 import { PdpToolbar } from "../pdp/pdp-toolbar";
 import { dealEnd, productBrand, purchaseProduct } from "../pdp/product-facts";
@@ -63,8 +63,9 @@ export interface ProductViewData {
  * sticky buy bar (CTA + price) replaces the bottom nav.
  *
  * **Desktop:** three columns — gallery with action rail + thumbnails, info, sticky buy box — then a
- * sticky section nav over introduction / specifications / reviews with a sticky mini buy box beside
- * them, then the rails.
+ * sticky section nav over introduction / specifications / reviews, then the rails. The buy box stays
+ * beside all of it: as the gallery leaves the screen it folds its services away and shows the
+ * product's photo and name instead.
  *
  * **Composer:** everything above the band is the locked buy box (key features can be switched off
  * with the page's `key_features` setting). The details column and the rails are the `details` and
@@ -82,7 +83,6 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
     const href = routes.product.generate({ slug: product.slug ?? String(product.id) });
     const brand = productBrand(product);
     const category = model.categoryTrail.at(-1) ?? null;
-    const image = model.gallery[0]?.url ?? productImageSrc(product);
     const digital = Boolean(product.downloadable || product.virtual);
     const services = <ServiceRows warranty={product.warranty} digital={digital} price={product.effective_price ?? 0} />;
     /** The shopper's part (name, email, signed in) is filled in on the client from the viewer hole. */
@@ -120,6 +120,8 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
                 product: purchaseProduct(product),
                 axes: model.axes,
                 variations: model.variations,
+                photos: model.gallery,
+                fallbackPhoto: productImageSrc(product),
                 lowStockCount: model.lowStockCount,
                 suggestions: data.related.slice(0, 4),
             }}
@@ -180,11 +182,6 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
                         />
                     </>
                 }
-                aside={
-                    <aside className="hidden lg:col-span-3 lg:block" aria-label={t("buyBox")}>
-                        <MiniBuyBox image={image} className="sticky top-[calc(var(--sticky-top)+4rem)]" />
-                    </aside>
-                }
                 rails={
                     <>
                         <RecordView productId={product.id} />
@@ -202,7 +199,7 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
             />
 
             <StickyBuyBar />
-            <PurchaseSheets image={image} />
+            <PurchaseSheets />
         </PurchaseProvider>
     );
 }

@@ -408,7 +408,7 @@ Insert rules: `main` accepts every home type above. `max 25` sections. The hero 
 
 ### 5.2 Product page (`product`)
 
-Zones in render order: `buy_box` (**locked**: toolbar, breadcrumbs, gallery, deal strip, title block, variant picker, key features, stock line, buy box, sticky buy bar, purchase sheets, the desktop mini buy box) · `details` (dynamic; the 9-column column next to the mini buy box on desktop) · `rails` (dynamic; full width below).
+Zones in render order: `buy_box` (**locked**: toolbar, breadcrumbs, gallery, deal strip, title block, variant picker, key features, stock line, buy box, sticky buy bar, purchase sheets, which folds beside the details on desktop) · `details` (dynamic; the 9-column column next to the folded buy box on desktop) · `rails` (dynamic; full width below).
 
 | Today (`views/product.tsx`) | Section type | Zone | Limits | Settings |
 | --- | --- | --- | --- | --- |

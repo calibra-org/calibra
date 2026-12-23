@@ -22,12 +22,16 @@ export function AxisRow({
     axis,
     chosen,
     allowed,
+    buyable,
     onChoose,
     highlight = false,
 }: {
     axis: VariantAxis;
     chosen: number | undefined;
+    /** Terms that go with the other choices. */
     allowed: Set<number>;
+    /** Terms that can be bought at all. */
+    buyable: Set<number>;
     onChoose?: (termId: number | undefined) => void;
     highlight?: boolean;
 }) {
@@ -59,7 +63,12 @@ export function AxisRow({
             <div className="clear-both flex min-h-11 flex-wrap items-center gap-2">
                 {axis.terms.map((term) => {
                     const active = chosen === term.id;
-                    const disabled = !allowed.has(term.id);
+                    const disabled = !buyable.has(term.id);
+                    /** Bought only with another choice than the current one: set aside, yet one tap away. */
+                    const aside = !disabled && !active && !allowed.has(term.id);
+                    let note: string | undefined;
+                    if (disabled) note = t("soldOutTerm", { term: term.label });
+                    else if (aside) note = t("otherChoiceTerm", { term: term.label });
                     const toggle = onChoose ? () => onChoose(active ? undefined : term.id) : undefined;
                     if (swatches && term.color) {
                         return (
@@ -67,20 +76,25 @@ export function AxisRow({
                                 key={term.id}
                                 type="button"
                                 aria-pressed={active}
-                                aria-label={disabled ? t("unavailableTerm", { term: term.label }) : term.label}
-                                title={term.label}
+                                aria-label={note ?? term.label}
+                                title={note ?? term.label}
                                 disabled={disabled}
                                 onClick={toggle}
                                 className={cn(
                                     "relative grid size-11 place-items-center rounded-full border-2 transition-colors",
                                     FOCUS_RING,
-                                    active ? "border-accent" : "border-transparent hover:border-border-strong",
+                                    active && "border-accent",
+                                    aside && "border-dashed border-border-strong hover:border-foreground/40",
+                                    !active && !aside && "border-transparent hover:border-border-strong",
                                     disabled && "cursor-not-allowed opacity-45",
                                 )}
                             >
                                 <span
                                     aria-hidden="true"
-                                    className="grid size-8 place-items-center rounded-full border border-border-strong"
+                                    className={cn(
+                                        "grid size-8 place-items-center rounded-full border border-border-strong transition-opacity",
+                                        aside && "opacity-60",
+                                    )}
                                     style={{ backgroundColor: term.color }}
                                 >
                                     {active ? <SwatchCheck color={term.color} /> : null}
@@ -100,7 +114,8 @@ export function AxisRow({
                             type="button"
                             aria-pressed={active}
                             disabled={disabled}
-                            title={disabled ? t("unavailableTerm", { term: term.label }) : undefined}
+                            title={note}
+                            aria-label={note}
                             onClick={toggle}
                             className={cn(
                                 "inline-flex h-10 min-w-12 items-center justify-center gap-1.5 rounded-control border px-3.5 text-body font-medium transition-colors",
@@ -108,6 +123,7 @@ export function AxisRow({
                                 active
                                     ? "border-accent bg-accent-soft font-bold text-accent-ink"
                                     : "border-border-strong bg-surface text-foreground hover:border-foreground/40",
+                                aside && "border-dashed text-muted-foreground hover:text-foreground",
                                 disabled &&
                                     "cursor-not-allowed border-dashed bg-muted text-muted-foreground line-through hover:border-border-strong",
                             )}

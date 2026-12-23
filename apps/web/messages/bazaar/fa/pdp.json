@@ -1,7 +1,8 @@
 {
     "axisSeparator": ": ",
     "chooseOne": "یکی را انتخاب کنید",
-    "unavailableTerm": "{term} — با انتخاب‌های دیگرتان موجود نیست",
+    "soldOutTerm": "{term} — ناموجود",
+    "otherChoiceTerm": "{term} — با انتخاب دیگری موجود است",
     "inYourCart": "در سبد خرید شما",
     "viewCart": "مشاهده سبد",
     "onlyLeft": "فقط {formatted} عدد در انبار باقی مانده",

@@ -1,7 +1,8 @@
 {
     "axisSeparator": ": ",
     "chooseOne": "Choose one",
-    "unavailableTerm": "{term} — not available with your other choices",
+    "soldOutTerm": "{term} — sold out",
+    "otherChoiceTerm": "{term} — available with a different choice",
     "inYourCart": "In your cart",
     "viewCart": "View cart",
     "onlyLeft": "{count, plural, one {Only {formatted} left in stock} other {Only {formatted} left in stock}}",

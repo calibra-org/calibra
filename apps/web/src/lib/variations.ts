@@ -51,8 +51,9 @@ export function findVariation(
 }
 
 /**
- * Terms of one axis that still lead to at least one purchasable variation given the other choices —
- * the picker greys out the rest so the shopper can never land on a dead combination.
+ * Terms of one axis that lead to at least one purchasable variation given the other choices. With an
+ * empty selection: every term that can be bought at all. A term in the second set only stays
+ * tappable ({@link chooseTerm} drops the choices it does not go with); one in neither is sold out.
  */
 export function availableTerms(variations: VariationLike[], axis: AttributeLinkLike, selection: Selection): Set<number> {
     const result = new Set<number>();
@@ -61,6 +62,30 @@ export function availableTerms(variations: VariationLike[], axis: AttributeLinkL
         if (variations.some((variation) => isPurchasable(variation) && compatible(variation, probe))) result.add(term);
     }
     return result;
+}
+
+/**
+ * The selection after tapping a term. The tapped term always wins: every other choice that can still
+ * be bought together with it stays (checked in the shop's axis order), a choice that cannot is
+ * dropped, so the shopper picks it again. It is never swapped for another one, because a size that
+ * changed by itself is a wrong order.
+ */
+export function chooseTerm(
+    variations: VariationLike[],
+    axes: AttributeLinkLike[],
+    selection: Selection,
+    attributeId: number,
+    termId: number | undefined,
+): Selection {
+    if (termId === undefined) return { ...selection, [attributeId]: undefined };
+    let next: Selection = { [attributeId]: termId };
+    for (const axis of axes) {
+        const chosen = selection[axis.attribute_id];
+        if (axis.attribute_id === attributeId || chosen === undefined) continue;
+        const probe = { ...next, [axis.attribute_id]: chosen };
+        if (variations.some((variation) => isPurchasable(variation) && compatible(variation, probe))) next = probe;
+    }
+    return next;
 }
 
 /** Pre-select every axis that only has one possible term. */

@@ -193,7 +193,7 @@ function AlertForm({
                                 href={routes.login.generate(undefined, { next: pathname })}
                                 className="font-semibold text-accent-ink underline"
                             >
-                                {t("signInForSms")}
+                                {t("preferSms")} {t("signInForSms")}
                             </Link>
                         )
                     }

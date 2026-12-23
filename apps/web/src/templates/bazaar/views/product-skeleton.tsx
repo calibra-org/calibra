@@ -41,6 +41,7 @@ import {
     BUY_BOX_PRICE,
     BUY_BOX_ROWS,
     BUY_BOX_STICKY,
+    BUY_BOX_TOP,
     GALLERY,
     GALLERY_SIZES,
     GALLERY_THUMBS,
@@ -189,6 +190,7 @@ function ProductLoading({
                                         axis={axis}
                                         chosen={selection[axis.attribute_id]}
                                         allowed={availableTerms(variations, axis, selection)}
+                                        buyable={availableTerms(variations, axis, {})}
                                     />
                                 ))}
                             </div>
@@ -209,11 +211,13 @@ function ProductLoading({
                 }
                 buyBox={
                     <section aria-label={t("buyBox")} className={cn(BUY_BOX, BUY_BOX_STICKY)}>
-                        {stockLine}
-                        <div className={BUY_BOX_ROWS}>{services}</div>
+                        <div className={BUY_BOX_TOP}>
+                            {stockLine}
+                            <div className={BUY_BOX_ROWS}>{services}</div>
+                        </div>
                         <PriceBlock {...price} size="lg" className={cn("flex flex-col", BUY_BOX_PRICE)} />
-                        <Skeleton className="h-12 w-full rounded-control" />
-                        {priceAlert ? alertLine : null}
+                        <Skeleton className="mt-4 h-12 w-full rounded-control" />
+                        {priceAlert ? <div className="flex flex-col pt-4">{alertLine}</div> : null}
                     </section>
                 }
                 details={

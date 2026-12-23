@@ -23,6 +23,29 @@ export type AlertFormProblem =
     | { field: "email"; reason: "required" | "invalid" }
     | { field: "target"; reason: "invalid" | "notLower" };
 
+/**
+ * Target prices to offer for a price-drop alert, `percents` below today's price and rounded down to
+ * three significant digits so they read like prices (7,110,000 rather than 7,109,991). Major units
+ * decide the rounding; the result is in base minor units. Steps too small to differ are left out.
+ */
+export function suggestedTargets(
+    price: number,
+    money: MoneyFormatConfig,
+    percents: readonly number[] = [10, 20],
+): { percent: number; price: number }[] {
+    const ratio = money.baseRatio > 0 ? money.baseRatio : 1;
+    const major = price / ratio;
+    if (major < 1) return [];
+    const step = 10 ** Math.max(0, Math.floor(Math.log10(major)) - 2);
+    const seen = new Set([price]);
+    return percents.flatMap((percent) => {
+        const target = majorInputToMinor(String(Math.floor((major * (100 - percent)) / 100 / step) * step), money);
+        if (!target || seen.has(target)) return [];
+        seen.add(target);
+        return [{ percent, price: target }];
+    });
+}
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /**

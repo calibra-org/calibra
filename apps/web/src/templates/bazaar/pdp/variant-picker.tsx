@@ -9,13 +9,14 @@ import { AxisRow, VARIANT_AXES } from "./variant-axis";
 
 /**
  * The variant choosers, one row per axis in the shop's order. Colour axes (`color_swatch` with a
- * hex) are swatch circles, everything else (storage, size…) are pills. Terms that lead to no buyable
- * variation given the other choices are struck through and disabled; the legend reads
- * "Colour: Blue". A CTA tap with a choice missing scrolls here and rings the first open axis until
+ * hex) are swatch circles, everything else (storage, size…) are pills. A term that does not go with
+ * the other choices looks set aside but stays tappable: choosing it drops the choice in its way and
+ * rings that axis. Only a term sold out in every combination is struck through and disabled. The
+ * legend reads "Colour: Blue". A CTA tap with a choice missing scrolls here and rings the first open axis until
  * it is chosen.
  */
 export function VariantPicker({ className }: { className?: string }) {
-    const { axes, selection, choose, allowed, nudge, firstMissing } = usePurchase();
+    const { axes, selection, choose, allowed, buyable, reopened, nudge, firstMissing } = usePurchase();
     const ref = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -32,8 +33,9 @@ export function VariantPicker({ className }: { className?: string }) {
                     axis={axis}
                     chosen={selection[axis.attribute_id]}
                     allowed={allowed(axis)}
+                    buyable={buyable(axis)}
                     onChoose={(termId) => choose(axis.attribute_id, termId)}
-                    highlight={nudge > 0 && firstMissing?.attribute_id === axis.attribute_id}
+                    highlight={reopened === axis.attribute_id || (nudge > 0 && firstMissing?.attribute_id === axis.attribute_id)}
                 />
             ))}
         </div>
