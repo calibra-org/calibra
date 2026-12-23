@@ -2,7 +2,7 @@
 
 import type { Locale } from "@raayti/shared/i18n";
 
-import { NotificationGlyph } from "#/components/NotificationBell";
+import { NotificationGlyph } from "#/components/notification-panel";
 import { IconButton } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { type ColumnDef } from "#/components/ui/data-grid";

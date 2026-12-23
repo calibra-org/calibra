@@ -7,7 +7,7 @@ import { parseAsArrayOf, parseAsString, parseAsStringEnum } from "nuqs";
 import { useCallback, useMemo, useState } from "react";
 
 import { CountTabs } from "#/components/CountTabs";
-import { entityHref, NotificationGlyph, notificationIcon } from "#/components/NotificationBell";
+import { entityHref, NotificationGlyph, notificationIcon } from "#/components/notification-panel";
 import { PageHeader } from "#/components/PageHeader";
 import { ConfirmDialog } from "#/components/ui/alert-dialog";
 import { Button } from "#/components/ui/button";

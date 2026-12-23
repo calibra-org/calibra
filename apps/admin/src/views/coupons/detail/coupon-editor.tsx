@@ -5,6 +5,7 @@ import { useTabTitle } from "@raayti/panel-kit/tab";
 import type { Locale } from "@raayti/shared/i18n";
 import { titleParts, titleValue } from "@raayti/shared/tab";
 import { useLocale, useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Controller, type FieldPath, useForm, type UseFormReturn, useWatch } from "react-hook-form";
@@ -58,7 +59,6 @@ import { scopeFilter } from "#/lib/table-view";
 import type { AdminCoupon, CouponDiscountType } from "#/lib/types";
 import { type CouponSaveError, parseCouponSaveError } from "#/views/coupons/detail/coupon-save-errors";
 import { couponExpirySheet, couponTestSheet } from "#/views/coupons/dialogs/coupon-sheets-definition";
-import { DuplicateCouponDialog } from "#/views/coupons/dialogs/duplicate-dialog";
 import { IncludeExcludePicker, type IncludeExcludeValue } from "#/views/coupons/shared/include-exclude-picker";
 import { IsoDateField } from "#/views/coupons/shared/iso-date-field";
 
@@ -73,6 +73,12 @@ import {
     isRunningLow,
 } from "./coupon-form";
 import { couponDiscountLabel, couponSummary, type CouponSummaryFormat } from "./coupon-summary";
+
+/** Loaded with the first duplication: few visits to a coupon make one. */
+const DuplicateCouponDialog = dynamic(
+    () => import("#/views/coupons/dialogs/duplicate-dialog").then((module) => module.DuplicateCouponDialog),
+    { ssr: false },
+);
 
 type EditorT = ReturnType<typeof useTranslations<"Coupons.editor">>;
 
@@ -256,6 +262,8 @@ function CouponRecord({ coupon }: { coupon: AdminCoupon | null }) {
 
     /** The list's row menu deep-links into these (`?quickTest=1`, `?duplicate=1`, `?extendExpiry=1`). */
     const [duplicateOpen, setDuplicateOpen] = useState(() => coupon !== null && searchParams.get("duplicate") === "1");
+    /** Stays mounted after the first opening, so closing can animate. */
+    const [duplicateMounted, setDuplicateMounted] = useState(duplicateOpen);
     const openQuickTest = couponTestSheet.useOpen();
     const openExpiry = couponExpirySheet.useOpen();
     const sheetCouponId = coupon === null ? null : Number(coupon.id);
@@ -288,7 +296,10 @@ function CouponRecord({ coupon }: { coupon: AdminCoupon | null }) {
                       id: "duplicate",
                       label: t("actions.duplicate"),
                       icon: <CopyPlus aria-hidden="true" />,
-                      onSelect: () => setDuplicateOpen(true),
+                      onSelect: () => {
+                          setDuplicateMounted(true);
+                          setDuplicateOpen(true);
+                      },
                   },
                   {
                       id: "test",
@@ -379,16 +390,14 @@ function CouponRecord({ coupon }: { coupon: AdminCoupon | null }) {
                 </fieldset>
             }
         >
-            {coupon !== null && (
-                <>
-                    <DuplicateCouponDialog
-                        open={duplicateOpen}
-                        onOpenChange={setDuplicateOpen}
-                        sourceCoupon={coupon}
-                        sourcePayload={couponCreatePayload(saved, editingLocale)}
-                    />
-                </>
-            )}
+            {coupon !== null && duplicateMounted ? (
+                <DuplicateCouponDialog
+                    open={duplicateOpen}
+                    onOpenChange={setDuplicateOpen}
+                    sourceCoupon={coupon}
+                    sourcePayload={couponCreatePayload(saved, editingLocale)}
+                />
+            ) : null}
             <couponTestSheet.Host />
             <couponExpirySheet.Host />
             <OverlayTarget target={deleting} identity={(row) => row.id}>

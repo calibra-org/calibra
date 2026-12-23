@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { AdminNotification } from "#/lib/queries/notifications";
 
-import { entityHref } from "./NotificationBell";
+import { entityHref } from "./notification-panel";
 
 vi.mock("#/views/orders/list/order-preview-sheet-definition", () => ({ orderPreviewSheet: { useSheet: () => ({}) } }));
 vi.mock("#/lib/i18n/navigation", () => ({ Link: () => null, useRouter: () => ({ push: vi.fn() }) }));

@@ -1,11 +1,10 @@
 "use client";
 
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { KeyboardShortcuts } from "#/components/KeyboardShortcuts";
-import { ShopActionDialogs, type ShopActionRequest } from "#/components/shop/ShopActionDialogs";
-
-import { CommandMenu } from "./command-menu";
+import type { ShopActionRequest } from "#/components/shop/ShopActionDialogs";
 
 interface PaletteApi {
     /** Open the command palette from anywhere under the provider (Topbar search, ⌘K hint, …). */
@@ -15,6 +14,27 @@ interface PaletteApi {
 }
 
 const PaletteContext = createContext<PaletteApi | null>(null);
+
+/**
+ * The palette (its commands, ranking and memory) and the reason dialogs are chunks of their own, out of
+ * every page's first load: fetched once the page is idle, or at once when ⌘K, the search button or an
+ * action asks first.
+ */
+const CommandMenu = dynamic(() => import("./command-menu").then((module) => module.CommandMenu), { ssr: false });
+const ShopActionDialogs = dynamic(
+    () => import("#/components/shop/ShopActionDialogs").then((module) => module.ShopActionDialogs),
+    { ssr: false },
+);
+
+/** Runs `fn` when the browser is idle (a short timeout where `requestIdleCallback` is missing). */
+function whenIdle(fn: () => void): () => void {
+    if (typeof window.requestIdleCallback === "function") {
+        const id = window.requestIdleCallback(fn, { timeout: 3000 });
+        return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(fn, 1500);
+    return () => window.clearTimeout(id);
+}
 
 /** Access the command palette opener. Throws outside {@link CommandProvider}. */
 export function useCommandPalette(): PaletteApi {
@@ -34,6 +54,8 @@ export function CommandProvider({ userId, children }: { userId: number | string;
     const [helpOpen, setHelpOpen] = useState(false);
     /** Lifecycle + impersonation never fire straight from the palette (C10) — each opens its reason dialog. */
     const [action, setAction] = useState<ShopActionRequest | null>(null);
+    const [mounted, setMounted] = useState(false);
+    useEffect(() => whenIdle(() => setMounted(true)), []);
 
     const open = useCallback(() => {
         setIsOpen((current) => {
@@ -54,16 +76,18 @@ export function CommandProvider({ userId, children }: { userId: number | string;
     return (
         <PaletteContext.Provider value={api}>
             {children}
-            <CommandMenu
-                open={isOpen}
-                onOpenChange={setIsOpen}
-                userId={userId}
-                session={session}
-                onAction={setAction}
-                onShortcuts={openShortcuts}
-            />
+            {mounted || isOpen ? (
+                <CommandMenu
+                    open={isOpen}
+                    onOpenChange={setIsOpen}
+                    userId={userId}
+                    session={session}
+                    onAction={setAction}
+                    onShortcuts={openShortcuts}
+                />
+            ) : null}
             <KeyboardShortcuts onOpenPalette={open} onTogglePalette={toggle} helpOpen={helpOpen} onHelpOpenChange={setHelpOpen} />
-            <ShopActionDialogs request={action} onClose={() => setAction(null)} />
+            {mounted || action !== null ? <ShopActionDialogs request={action} onClose={() => setAction(null)} /> : null}
         </PaletteContext.Provider>
     );
 }
