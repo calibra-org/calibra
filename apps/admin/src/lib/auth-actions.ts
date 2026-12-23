@@ -132,6 +132,18 @@ async function requestLoginCode(formData: FormData, locale: string): Promise<Otp
                         : "Too many requests. Try again in a few minutes.",
             };
         }
+        /** `E_STAFF_SMS_UNAVAILABLE`: no text message can leave at all, so say that and name the other way in. */
+        if (err instanceof BackendError && err.status === 503) {
+            return {
+                ok: false,
+                step: "phone",
+                phone,
+                error:
+                    locale === "fa"
+                        ? "الان نمی‌توانیم پیامک بفرستیم. چند دقیقهٔ دیگر دوباره امتحان کنید یا با ایمیل وارد شوید."
+                        : "We can't send text messages right now. Try again in a few minutes, or sign in with your email.",
+            };
+        }
         return {
             ok: false,
             step: "phone",

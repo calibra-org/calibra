@@ -273,7 +273,7 @@
     },
     "Login": {
         "title": "Sign in to the admin",
-        "subtitle": "Enter your admin credentials to continue.",
+        "subtitle": "Sign in to manage your shop.",
         "email": "Email",
         "password": "Password",
         "submit": "Sign in",
@@ -288,12 +288,14 @@
         "mobilePlaceholder": "0912 123 4567",
         "sendCode": "Send code",
         "code": "Sign-in code",
-        "codeSent": "If this number belongs to the shop's owner, a sign-in code was texted to {phone}.",
+        "codeSent": "If there is an account with this number, a sign-in code was texted to {phone}.",
         "editNumber": "Edit number",
         "resend": "Resend code",
         "resendIn": "Resend in {seconds} seconds",
         "verify": "Sign in",
-        "fromSignup": "Your shop is ready. Sign in with your mobile number."
+        "fromSignup": "Your shop is ready. Sign in with your mobile number.",
+        "noShop": "No shop yet?",
+        "createShop": "Create your shop"
     },
     "Dashboard": {
         "title": "Dashboard",

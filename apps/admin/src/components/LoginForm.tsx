@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
-import { useActionState, useEffect } from "react";
+import { type ReactNode, useActionState, useEffect } from "react";
 
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -20,13 +20,15 @@ interface LoginFormProps {
     next?: string;
     /** Pre-filled email (the invited address when signing in to accept an invitation). */
     email?: string;
-    /** The tab shown first: `mobile` after a signup handoff that could not sign the owner in. */
+    /** The tab shown first when both are offered; `email` when an invitation already names the address. */
     defaultMethod?: LoginMethod;
     /**
      * Offer the mobile tab at all (on unless `ADMIN_PHONE_LOGIN=false`). Without
      * it the card is the email form alone, as before mobile sign-in existed.
      */
     phoneLogin?: boolean;
+    /** The "forgot your password?" link, under the email form only: a texted code has no password to forget. */
+    forgotPassword?: ReactNode;
 }
 
 const initialState: { ok: boolean; error: string | null; redirectTo?: string } = { ok: false, error: null };
@@ -38,17 +40,29 @@ const initialState: { ok: boolean; error: string | null; redirectTo?: string } =
 const DEV_PREFILL = process.env.NODE_ENV === "development" ? { email: "team@raayti.dev", password: "Passw0rd1!" } : undefined;
 
 /**
- * The admin's sign-in card body: a mobile tab (phone + one-time code, owners only) and an email tab
+ * The admin's sign-in card body: a mobile tab (phone + one-time code) and an email tab
  * (email + password), or the email form alone while phone login is off. Each tab is its own form
  * and server action.
  */
-export function LoginForm({ locale, next = "/", email, defaultMethod = "email", phoneLogin = false }: LoginFormProps) {
-    const emailForm = <EmailLoginForm locale={locale} next={next} email={email} />;
+export function LoginForm({
+    locale,
+    next = "/",
+    email,
+    defaultMethod = "mobile",
+    phoneLogin = false,
+    forgotPassword,
+}: LoginFormProps) {
+    const emailForm = <EmailLoginForm locale={locale} next={next} email={email} forgotPassword={forgotPassword} />;
     if (!phoneLogin) return emailForm;
     return <LoginMethodTabs locale={locale} next={next} defaultMethod={defaultMethod} emailForm={emailForm} />;
 }
 
-function EmailLoginForm({ locale, next, email }: { locale: string; next: string; email?: string }) {
+function EmailLoginForm({
+    locale,
+    next,
+    email,
+    forgotPassword,
+}: Pick<LoginFormProps, "email" | "forgotPassword"> & { locale: string; next: string }) {
     const t = useTranslations("Login");
     const [state, formAction, pending] = useActionState(loginAction, initialState);
     /** A successful sign-in keeps the button busy until the page has moved on. */
@@ -102,9 +116,10 @@ function EmailLoginForm({ locale, next, email }: { locale: string; next: string;
                 </p>
             )}
 
-            <Button variant="primary" size="lg" type="submit" className="mt-1 w-full" disabled={submitting}>
-                {submitting ? "…" : t("submit")}
+            <Button variant="primary" size="lg" type="submit" className="mt-1 w-full" isLoading={submitting}>
+                {t("submit")}
             </Button>
+            {forgotPassword}
         </form>
     );
 }

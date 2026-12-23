@@ -326,16 +326,19 @@ export async function playwright() {
 
 /**
  * Signs in through the app's own login page (so the session cookie is exactly what a real browser
- * gets) and returns the wall time. Admin and the console share the shape: email, password, submit.
+ * gets) and returns the wall time. Admin and the console share the shape: email, password, submit; the
+ * admin opens on its mobile tab, so its email tab comes first.
  */
 export async function signIn(page, app) {
     const { email, password } = LOGINS[app];
     const t0 = performance.now();
     await page.goto(`${baseUrl(app)}/login`, { waitUntil: "domcontentloaded", timeout: 600_000 });
-    await page
-        .getByLabel(/ایمیل|email/i)
-        .first()
-        .fill(email);
+    if (app === "admin") {
+        const emailTab = page.getByRole("tab", { name: /ایمیل|email/i });
+        await page.locator("form").first().waitFor({ timeout: 600_000 });
+        if (await emailTab.isVisible()) await emailTab.click();
+    }
+    await page.locator("input[name=email]").first().fill(email);
     await page
         .getByLabel(/رمز|password/i)
         .first()

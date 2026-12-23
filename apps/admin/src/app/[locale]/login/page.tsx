@@ -11,6 +11,7 @@ import { redirectToNext, signedInForLogin } from "#/lib/auth";
 import { ClientMessages } from "#/lib/i18n/client-messages";
 import { AccountLink as Link } from "#/lib/i18n/navigation";
 import { lookupInvitation } from "#/lib/invitations/server";
+import { offersSignup, signupUrl } from "#/lib/marketing-url";
 import { sanitizeNext } from "#/lib/next-param";
 import { phoneLoginEnabled } from "#/lib/phone-login";
 import { accountRoutes } from "#/lib/routes";
@@ -52,6 +53,9 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
     const invited = next === "/invite" || next === "/en/invite" ? await lookupInvitation(locale).catch(() => null) : null;
     const email = invited?.kind === "live" ? invited.invitation.email : undefined;
     const phoneLogin = phoneLoginEnabled();
+    /** An owner who signed up has a phone and no password, so the mobile tab leads; an invitation names an email. */
+    const defaultMethod = email === undefined ? "mobile" : "email";
+    const signup = offersSignup(next) ? signupUrl(process.env.MARKETING_URL) : null;
     const t = await getTranslations("Login");
     const tForgot = await getTranslations("ForgotPassword");
 
@@ -84,18 +88,31 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
                                 next={next}
                                 email={email}
                                 phoneLogin={phoneLogin}
-                                defaultMethod={fromSignup ? "mobile" : "email"}
+                                defaultMethod={defaultMethod}
+                                forgotPassword={
+                                    <Link
+                                        href={accountRoutes.forgotPassword.generate()}
+                                        className="self-center text-muted-foreground text-ui underline-offset-4 hover:text-foreground hover:underline"
+                                    >
+                                        {tForgot("link")}
+                                    </Link>
+                                }
                             />
-                            <div className="mt-4 text-center">
-                                <Link
-                                    href={accountRoutes.forgotPassword.generate()}
-                                    className="text-muted-foreground text-ui underline-offset-4 hover:text-foreground hover:underline"
-                                >
-                                    {tForgot("link")}
-                                </Link>
-                            </div>
                         </CardContent>
                     </Card>
+
+                    {signup !== null && (
+                        <p className="text-center text-muted-foreground text-ui">
+                            {t("noShop")}{" "}
+                            <a
+                                href={signup}
+                                className="font-medium text-link underline-offset-4 hover:underline"
+                                data-testid="login-signup"
+                            >
+                                {t("createShop")}
+                            </a>
+                        </p>
+                    )}
 
                     <p className="text-center text-muted-foreground text-meta">{t("footerCopyright")}</p>
                 </div>

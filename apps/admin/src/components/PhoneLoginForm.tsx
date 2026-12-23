@@ -1,6 +1,6 @@
 "use client";
 
-import { toPersianDigits } from "@raayti/shared/digits";
+import { toEnglishDigits, toPersianDigits } from "@raayti/shared/digits";
 import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useRef, useState } from "react";
 
@@ -11,6 +11,7 @@ import { loginWithOtpAction, type OtpLoginState } from "#/lib/auth-actions";
 
 /** The API lets a phone ask for another code after a minute (`otp_service` budgets). */
 const RESEND_AFTER_SECONDS = 60;
+const CODE_LENGTH = 6;
 
 const initialState: OtpLoginState = { ok: false, error: null, step: "phone", phone: "" };
 
@@ -28,10 +29,11 @@ function useResendCountdown(sentAt: number | undefined): number {
 }
 
 /**
- * The admin's mobile sign-in (P8.5): number → 6-digit code → dashboard. Owners only; the API texts
- * a code only to a live owner of this shop and answers the same for any other number, so the copy
- * after "send" is conditional on purpose. Works without JS (plain form posts to the server action);
- * the code field takes Persian or Latin digits and offers SMS autofill (`one-time-code`).
+ * The admin's mobile sign-in (P8.5): number → 6-digit code → dashboard. The API texts a code only to a
+ * number that has an account and answers the same for any other, so the copy after "send" is
+ * conditional on purpose. Works without JS (plain form posts to the server action); the code field
+ * takes Persian or Latin digits, offers SMS autofill (`one-time-code`) and submits itself at the sixth
+ * digit, once per code: a refused code never sends itself again.
  */
 export function PhoneLoginForm({ locale, next }: { locale: string; next: string }) {
     const t = useTranslations("Login");
@@ -41,11 +43,20 @@ export function PhoneLoginForm({ locale, next }: { locale: string; next: string 
     const onCodeStep = state.step === "code";
     const secondsLeft = useResendCountdown(onCodeStep ? state.sentAt : undefined);
     const codeRef = useRef<HTMLInputElement>(null);
+    const verifyRef = useRef<HTMLButtonElement>(null);
+    const autoSent = useRef<string | null>(null);
 
-    /** Moving to the code step (or a resend) puts the caret in the code field. */
+    /** Moving to the code step, a resend or a refused code puts the caret in the code field. */
     useEffect(() => {
-        if (onCodeStep) codeRef.current?.focus();
-    }, [onCodeStep, state.sentAt]);
+        if (state.step === "code" && !state.ok) codeRef.current?.focus();
+    }, [state]);
+
+    const onCodeInput = (typed: string) => {
+        const code = toEnglishDigits(typed).replace(/\D/g, "");
+        if (code.length !== CODE_LENGTH || code === autoSent.current || submitting) return;
+        autoSent.current = code;
+        verifyRef.current?.form?.requestSubmit(verifyRef.current);
+    };
 
     /** Client-side navigation after success — see the `redirectTo` note on `loginAction`. */
     useEffect(() => {
@@ -80,11 +91,12 @@ export function PhoneLoginForm({ locale, next }: { locale: string; next: string 
                             dir="ltr"
                             inputMode="numeric"
                             autoComplete="one-time-code"
-                            maxLength={6}
+                            maxLength={CODE_LENGTH}
                             required
                             aria-invalid={state.error !== null}
                             aria-describedby={codeDescribedBy}
                             className="text-center tabular-nums"
+                            onChange={(event) => onCodeInput(event.target.value)}
                         />
                     </div>
                 </>
@@ -116,15 +128,16 @@ export function PhoneLoginForm({ locale, next }: { locale: string; next: string 
             {onCodeStep ? (
                 <div className="flex flex-col gap-3">
                     <Button
+                        ref={verifyRef}
                         variant="primary"
                         size="lg"
                         type="submit"
                         name="intent"
                         value="verify"
                         className="w-full"
-                        disabled={submitting}
+                        isLoading={submitting}
                     >
-                        {submitting ? "…" : t("verify")}
+                        {t("verify")}
                     </Button>
                     <div className="flex items-center justify-between gap-2 text-ui">
                         <Button
@@ -165,9 +178,9 @@ export function PhoneLoginForm({ locale, next }: { locale: string; next: string 
                     name="intent"
                     value="request"
                     className="mt-1 w-full"
-                    disabled={pending}
+                    isLoading={pending}
                 >
-                    {pending ? "…" : t("sendCode")}
+                    {t("sendCode")}
                 </Button>
             )}
         </form>

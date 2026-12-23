@@ -45,6 +45,13 @@ export function inShop(path: string, shop: string = SHOP): string {
     return english ? `/en${prefixed}` : prefixed;
 }
 
+/** The sign-in card opens on the mobile tab (unless `ADMIN_PHONE_LOGIN=false`); the suite signs in by password. */
+export async function openEmailSignIn(page: Page): Promise<void> {
+    await page.locator("form").first().waitFor();
+    const tab = page.getByRole("tab", { name: /ایمیل|email/i });
+    if (await tab.isVisible()) await tab.click();
+}
+
 /**
  * Signs in through the form, unless the context already holds a session: a signed-in visit to
  * `/login` moves on at once, which is what happens in every spec that starts from a saved state.
@@ -58,7 +65,8 @@ export async function login(
     const query = options.next ? `?next=${encodeURIComponent(options.next)}` : "";
     await page.goto(`${prefix}/login${query}`);
     if (!new URL(page.url()).pathname.endsWith("/login")) return;
-    await page.getByLabel(/ایمیل|email/i).fill(email);
+    await openEmailSignIn(page);
+    await page.locator("input[name=email]").fill(email);
     await page.getByLabel(/رمز|password/i).fill(PASSWORD);
     await page.getByRole("button", { name: /ورود|sign in|log in|login/i }).click();
     await page.waitForURL((url) => !url.pathname.endsWith("/login"));
