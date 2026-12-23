@@ -65,7 +65,7 @@ export const getBazaarShell = cache(async (): Promise<ShellData> => {
 
 /**
  * PERSONAL: the shopper's deliver-to state (header bar, the product page's shipping row). The
- * province list the sheet picks from is not part of it: the sheet fetches it when it opens
- * (`/api/regions`), so a page view asks for it only when the saved choice needs a province name.
+ * list of cities the sheet picks from is not part of it: the sheet fetches it when it opens
+ * (`/api/regions/places`), so a page view asks for it only when the saved choice needs a province name.
  */
 export const getShellDeliverTo = cache((): Promise<DeliverToData> => loadDeliverTo({ regions: "when-needed" }));

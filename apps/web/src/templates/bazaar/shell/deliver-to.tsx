@@ -3,8 +3,9 @@
 import { ChevronDown, MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useOptimistic, useState } from "react";
 
+import { useWarmPlaces } from "#/lib/client/use-places";
 import type { CustomerAddress, Region } from "#/lib/data";
 import { cn } from "#/templates/bazaar/lib/cn";
 
@@ -23,14 +24,15 @@ export interface DeliverToData {
 }
 
 const loadSheet = () => import("./deliver-to-sheet").then((m) => m.DeliverToSheet);
-/** The sheet (Base UI drawer, selects, radios) is fetched on first intent, not with every page. */
+/** The sheet's code (Base UI drawer, combobox, radios) stays out of the page's own: it is fetched once the page is idle. */
 const DeliverToSheet = dynamic(loadSheet, { ssr: false });
 
 /**
  * The "deliver to …" control: a chip (`variant="chip"`, desktop nav row) or a slim line
  * (`variant="line"`, under the mobile home header) that opens the deliver-to sheet. Checkout
- * preselects from the choice and the product page prices shipping with it. The sheet's code loads
- * on hover/focus (warm-up) and mounts on the first tap.
+ * preselects from the choice and the product page prices shipping with it. So that it opens at once,
+ * the sheet's code loads when the page is idle (or on hover) and the list of cities on the first sign
+ * of interest; it mounts on the first tap.
  */
 export function DeliverTo({
     data,
@@ -44,7 +46,19 @@ export function DeliverTo({
     const t = useTranslations("delivery");
     const [open, setOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
-    const label = data.summary ? t("deliverTo", { place: data.summary }) : t("chooseAddress");
+    const warmPlaces = useWarmPlaces();
+    const listsPlaces = !data.signedIn || data.addresses.length === 0;
+    const warm = () => {
+        void loadSheet();
+        if (listsPlaces) warmPlaces();
+    };
+    useEffect(() => {
+        if (!("requestIdleCallback" in window)) return;
+        const idle = window.requestIdleCallback(() => void loadSheet().catch(() => undefined), { timeout: 5000 });
+        return () => window.cancelIdleCallback(idle);
+    }, []);
+    const [summary, showSummary] = useOptimistic(data.summary);
+    const label = summary ? t("deliverTo", { place: summary }) : t("chooseAddress");
 
     return (
         <>
@@ -53,8 +67,9 @@ export function DeliverTo({
                 data-testid="deliver-to"
                 aria-haspopup="dialog"
                 aria-expanded={open}
-                onPointerEnter={() => void loadSheet()}
-                onFocus={() => void loadSheet()}
+                onPointerEnter={warm}
+                onPointerDown={warm}
+                onFocus={warm}
                 onClick={() => {
                     setMounted(true);
                     setOpen(true);
@@ -64,7 +79,7 @@ export function DeliverTo({
                     "transition-colors",
                     FOCUS_RING,
                     variant === "chip" && "hover:bg-muted",
-                    data.summary ? "text-foreground" : "font-bold text-accent-ink",
+                    summary ? "text-foreground" : "font-bold text-accent-ink",
                     className,
                 )}
             >
@@ -72,7 +87,7 @@ export function DeliverTo({
                 <span className="truncate">{label}</span>
                 <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
             </button>
-            {mounted ? <DeliverToSheet data={data} open={open} onOpenChange={setOpen} /> : null}
+            {mounted ? <DeliverToSheet data={data} open={open} onOpenChange={setOpen} onChoose={showSummary} /> : null}
         </>
     );
 }

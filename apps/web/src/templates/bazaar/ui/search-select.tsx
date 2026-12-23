@@ -43,7 +43,7 @@ export function SearchSelect({
 
     useEffect(() => {
         if (!("requestIdleCallback" in window)) return;
-        const idle = window.requestIdleCallback(warmPanel, { timeout: 4000 });
+        const idle = window.requestIdleCallback(warmPanel, { timeout: 1500 });
         return () => window.cancelIdleCallback(idle);
     }, []);
 

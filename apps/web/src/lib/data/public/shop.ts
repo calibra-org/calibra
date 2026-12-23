@@ -128,6 +128,32 @@ export async function regions(tenant: TenantKey, locale: Locale): Promise<Region
     return data?.data ?? [];
 }
 
+/** Where a shop can deliver: every province with its cities, the capital first (see `GET /api/regions/places`). */
+export interface ProvincePlaces {
+    id: number;
+    code: string;
+    name: string;
+    cities: { id: number; name: string }[];
+}
+
+/** Every province with all its cities (platform reference data), for finding a city by name. */
+export async function places(tenant: TenantKey, locale: Locale): Promise<ProvincePlaces[]> {
+    "use cache: remote";
+    cacheLife("reference");
+    cacheTag(...tagsFor(tenant.slug));
+    const [provinces, { data }] = await Promise.all([
+        regions(tenant, locale),
+        publicApi(tenant, locale).storefront.GET("/api/v1/storefront/regions/cities", {}),
+    ]);
+    const byProvince = Map.groupBy(data?.data ?? [], (city) => city.region_id);
+    return provinces.map(({ id, code, name }) => ({
+        id,
+        code,
+        name: name ?? "",
+        cities: (byProvince.get(id) ?? []).map((city) => ({ id: city.id, name: city.name })),
+    }));
+}
+
 /** A province's cities (platform reference data). */
 export async function cities(tenant: TenantKey, locale: Locale, regionId: number): Promise<Region[]> {
     "use cache: remote";

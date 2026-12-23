@@ -9,6 +9,7 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import { matchesOption } from "#/templates/bazaar/lib/option-search";
 import { useMediaQuery } from "#/templates/bazaar/lib/use-media-query";
 
+import { ScrollArea } from "./scroll-area";
 import type { SelectOption } from "./select";
 import { Sheet } from "./sheet";
 
@@ -58,16 +59,16 @@ function PopoverPanel({ anchor, open, onOpenChange, onClosed, options, selected,
             autoHighlight
         >
             <Combobox.Portal>
-                <Combobox.Positioner anchor={anchor} sideOffset={4} align="start" className="z-overlay">
+                <Combobox.Positioner anchor={anchor} sideOffset={6} collisionPadding={12} align="start" className="z-overlay">
                     <Combobox.Popup
                         aria-label={title}
                         finalFocus={anchor}
-                        className="flex max-h-[min(24rem,var(--available-height))] w-(--anchor-width) min-w-56 flex-col overflow-hidden rounded-tile border border-divider bg-surface text-foreground shadow-popover outline-none motion-popover"
+                        className="flex max-h-[min(20rem,var(--available-height))] w-(--anchor-width) min-w-56 flex-col overflow-hidden rounded-tile border border-divider bg-surface text-foreground shadow-popover outline-none motion-popover"
                     >
                         <div className="shrink-0 border-b border-divider">
                             <SearchBox className="h-11 bg-transparent" />
                         </div>
-                        <OptionList className="min-h-0 flex-1 scrollbar-thin overflow-y-auto overscroll-contain p-1" />
+                        <OptionList className="p-1" />
                     </Combobox.Popup>
                 </Combobox.Positioner>
             </Combobox.Portal>
@@ -104,10 +105,7 @@ function SheetPanel({ open, onOpenChange, onClosed, options, selected, onPick, t
                 <div className="shrink-0 border-b border-divider p-3">
                     <SearchBox className="h-11 rounded-control bg-muted" />
                 </div>
-                <OptionList
-                    large
-                    className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]"
-                />
+                <OptionList large className="p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]" />
             </Combobox.Root>
         </Sheet>
     );
@@ -158,25 +156,27 @@ function OptionList({
             <Combobox.Empty className="px-4 text-center text-body text-muted-foreground not-empty:py-8">
                 {t("noOption")}
             </Combobox.Empty>
-            <Combobox.List ref={list} className={cn("outline-none data-empty:hidden", className)}>
-                {(option: SelectOption) => (
-                    <Combobox.Item
-                        key={option.value}
-                        value={option}
-                        disabled={option.disabled}
-                        className={cn(
-                            "flex cursor-default items-center gap-2 rounded-control px-3 text-body outline-none select-none",
-                            "data-disabled:opacity-50 data-highlighted:bg-muted data-selected:font-bold data-selected:text-accent-ink",
-                            large ? "h-12" : "h-10",
-                        )}
-                    >
-                        <span className="min-w-0 flex-1 truncate">{option.label}</span>
-                        <Combobox.ItemIndicator>
-                            <Check aria-hidden="true" className="size-4.5" />
-                        </Combobox.ItemIndicator>
-                    </Combobox.Item>
-                )}
-            </Combobox.List>
+            <ScrollArea viewportRef={list} focusable={false} fade className="flex flex-1 flex-col has-data-empty:hidden">
+                <Combobox.List className={cn("outline-none", className)}>
+                    {(option: SelectOption) => (
+                        <Combobox.Item
+                            key={option.value}
+                            value={option}
+                            disabled={option.disabled}
+                            className={cn(
+                                "flex cursor-default items-center gap-2 rounded-control px-3 text-body outline-none select-none",
+                                "data-disabled:opacity-50 data-highlighted:bg-muted data-selected:font-bold data-selected:text-accent-ink",
+                                large ? "h-12" : "h-10",
+                            )}
+                        >
+                            <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                            <Combobox.ItemIndicator>
+                                <Check aria-hidden="true" className="size-4.5" />
+                            </Combobox.ItemIndicator>
+                        </Combobox.Item>
+                    )}
+                </Combobox.List>
+            </ScrollArea>
         </>
     );
 }

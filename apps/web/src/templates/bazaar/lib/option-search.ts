@@ -7,9 +7,12 @@ import { foldSearchText } from "@raayti/links";
  * half-spaces read the same.
  */
 export function matchesOption(label: string, query: string): boolean {
-    const wanted = foldSearchText(query);
+    return matchesFolded(foldSearchText(label), foldSearchText(query));
+}
+
+/** {@link matchesOption} for texts already folded with `foldSearchText` (a long list folds its labels once). */
+export function matchesFolded(text: string, wanted: string): boolean {
     if (wanted === "") return true;
-    const text = foldSearchText(label);
     const words = text.split(" ");
     if (wanted.split(" ").every((part) => words.some((word) => word.startsWith(part)))) return true;
     const compact = wanted.replaceAll(" ", "");

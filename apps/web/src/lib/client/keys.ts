@@ -14,7 +14,7 @@ export const keys = {
     accountRecentlyViewed: (locale: string) => ["recently-viewed", "account", locale] as const,
     suggest: (q: string, locale: string) => ["suggest", locale, q.trim().toLowerCase()] as const,
     recentlyViewed: (ids: readonly number[], locale: string) => ["recently-viewed", locale, ids.join(",")] as const,
-    provinces: (locale: string) => ["provinces", locale] as const,
+    places: (locale: string) => ["places", locale] as const,
     /** A post's comments («دیدگاه‌ها»): one infinite list per sort, viewer (votes, own pending) and locale. */
     postComments: {
         all: (postId: number) => ["post-comments", postId] as const,
