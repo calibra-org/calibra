@@ -19,6 +19,7 @@ import { HeartButton } from "./heart-button";
 import { PriceBlock } from "./price-block";
 import { ProductImage } from "./product-image";
 import { Rating } from "./rating";
+import { SampleMark } from "./sample-mark";
 
 export type ProductCardVariant = "compact" | "grid" | "row" | "mini" | "ranked";
 
@@ -109,6 +110,14 @@ export function ProductCard({
     const image = (box: string) => (
         <div className={cn("relative shrink-0 overflow-hidden rounded-card bg-surface", box, soldOut && "opacity-55 grayscale")}>
             <ProductImage src={productImageSrc(product)} alt="" sizes={CARD_IMAGE_SIZES[variant]} priority={priority} />
+            {product.is_sample ? (
+                <SampleMark
+                    className={cn(
+                        "absolute",
+                        variant === "mini" || variant === "ranked" ? "start-1 bottom-1" : "start-3 bottom-3",
+                    )}
+                />
+            ) : null}
         </div>
     );
 

@@ -7,6 +7,7 @@ import { resolveDesign } from "#/composer/runtime/resolve-design";
 import { toCardProduct } from "#/lib/client/card-product";
 import { redirect } from "#/lib/i18n/navigation";
 import { loadProductPage, resolveProduct } from "#/lib/page-models/product";
+import { productRobots } from "#/lib/product-seo";
 import { encodedHref, routes } from "#/lib/routes";
 import { htmlToText } from "#/lib/sanitize-html";
 import { PdpViewerHole } from "#/templates/bazaar/pdp/viewer-hole";
@@ -25,6 +26,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     return {
         title: product.name ?? undefined,
         description: description || undefined,
+        robots: productRobots(product),
         openGraph: {
             title: product.name ?? undefined,
             description: description || undefined,

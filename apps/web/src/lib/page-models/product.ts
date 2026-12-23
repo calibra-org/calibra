@@ -20,6 +20,7 @@ import { formatNumber } from "#/lib/format";
 import type { AlertType } from "#/lib/product-alerts";
 import { deepestCategory, groupSpecRows, type ReviewStats, reviewStats, type SpecRow } from "#/lib/product-detail";
 import { productImageSrc } from "#/lib/product-image";
+import { productStructuredData } from "#/lib/product-seo";
 import { orderByIds } from "#/lib/recs/lists";
 import { encodedHref, routes } from "#/lib/routes";
 import { htmlToText, sanitizeHtml } from "#/lib/sanitize-html";
@@ -105,7 +106,8 @@ export interface ProductPageModel {
     moreFromBrand: Product[];
     /** Low-stock count to show as urgency ("only N left"), or `null`. */
     lowStockCount: number | null;
-    jsonLd: Record<string, unknown>;
+    /** `null` for a sample product: nothing about it is announced to search engines. */
+    jsonLd: Record<string, unknown> | null;
 }
 
 /**
@@ -300,27 +302,11 @@ export async function loadProductPage(
     /** The API's public "only N left" count (exact stock is never public); `null` hides the urgency line. */
     const lowStockCount = product.low_stock_remaining ?? null;
     const image = product.images?.[0]?.url ?? productImageSrc(product);
-    const jsonLd = {
-        "@context": "https://schema.org",
-        "@type": "Product",
-        name: product.name,
-        sku: product.sku ?? undefined,
-        image: image ? [image] : undefined,
-        description: htmlToText(product.short_description || product.description).slice(0, 500) || undefined,
-        brand: brand?.name ? { "@type": "Brand", name: brand.name } : undefined,
-        offers: {
-            "@type": "Offer",
-            price: product.effective_price ?? undefined,
-            priceCurrency: "IRR",
-            availability:
-                product.stock_status === "out_of_stock" ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
-            seller: { "@type": "Organization", name: tenant.branding.name },
-        },
-        aggregateRating:
-            stats.average !== null
-                ? { "@type": "AggregateRating", ratingValue: stats.average.toFixed(1), reviewCount: stats.count }
-                : undefined,
-    };
+    const jsonLd = productStructuredData(product, {
+        image: image ?? null,
+        shopName: tenant.branding.name,
+        rating: stats.average !== null ? { average: stats.average, count: stats.count } : null,
+    });
 
     return {
         product,

@@ -144,7 +144,7 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
             }}
         >
             <LocaleAlternate path={routes.product.generate({ slug: product.id })} />
-            <JsonLd data={model.jsonLd} />
+            {model.jsonLd ? <JsonLd data={model.jsonLd} /> : null}
             <PdpToolbar tree={data.tree} name={name} />
 
             <Container as="section" className="pb-28 lg:pb-12">
@@ -170,6 +170,7 @@ export function ProductView({ data, design }: { data: ProductViewData; design: R
                             category={category}
                             stats={stats}
                             featured={product.featured}
+                            sample={product.is_sample === true}
                             actions={<HeartButton productId={product.id} name={name} variant="icon" />}
                         />
                         <VariantPicker />

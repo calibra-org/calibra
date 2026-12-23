@@ -118,6 +118,11 @@ describe("card products", () => {
         assert.equal(toCardProduct({ ...product, rating_average: 4.25, review_count: 3 } as never).rating_average, 4.25);
     });
 
+    it("carries the sample mark only for a sample", () => {
+        assert.equal(toCardProduct({ ...product, is_sample: true } as never).is_sample, true);
+        assert.equal("is_sample" in toCardProduct({ ...product, is_sample: false } as never), false);
+    });
+
     it("shows a rating only when there are reviews", () => {
         assert.deepEqual(cardRating({ rating_average: 4.25, review_count: 3 }), { average: 4.3, count: 3 });
         assert.equal(cardRating({ rating_average: 4, review_count: 0 }), null);

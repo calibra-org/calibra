@@ -38,6 +38,14 @@ export function ProductCard({ product, priority = false }: { product: Product; p
                             outOfStock && "opacity-45 grayscale",
                         )}
                     />
+                    {product.is_sample ? (
+                        <span
+                            data-testid="sample-mark"
+                            className="absolute start-2 top-2 rounded-full bg-surface/95 px-2.5 py-0.5 text-2xs font-semibold text-muted-foreground shadow-xs"
+                        >
+                            {t("sample")}
+                        </span>
+                    ) : null}
                     {outOfStock ? (
                         <span className="absolute start-2 bottom-2 rounded-full bg-surface/95 px-2.5 py-0.5 text-2xs font-semibold text-muted-foreground shadow-xs">
                             {t("outOfStock")}

@@ -96,7 +96,7 @@ export function PostView({
               labels: { home: tc("home"), blog: t("heading") },
               images: postImages(post, null),
               mentions: mentioned.flatMap((product) =>
-                  product.name
+                  product.name && !product.is_sample
                       ? [
                             {
                                 name: product.name,

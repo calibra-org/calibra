@@ -10,6 +10,7 @@ import { cn } from "#/templates/bazaar/lib/cn";
 import { ShopLink } from "#/templates/bazaar/ui/link";
 
 import { PDP_SECTIONS, splitFeature } from "../lib/pdp";
+import { SampleLine } from "../product/sample-mark";
 import { Countdown } from "../ui/countdown";
 import { ChevronForward } from "../ui/layout";
 import { SoldMeter } from "../ui/meter";
@@ -25,6 +26,7 @@ export function TitleBlock({
     category,
     stats,
     featured,
+    sample,
     actions,
 }: {
     name: string;
@@ -32,6 +34,8 @@ export function TitleBlock({
     category: CategoryCrumb | null;
     stats: ReviewStats;
     featured: boolean;
+    /** A new shop's sample product: says so under the title. */
+    sample: boolean;
     actions?: ReactNode;
 }) {
     const t = useTranslations("bazaar.pdp");
@@ -70,6 +74,7 @@ export function TitleBlock({
             <h1 className="text-title leading-8 font-bold text-foreground lg:text-headline lg:leading-9">
                 <bdi>{name}</bdi>
             </h1>
+            {sample ? <SampleLine /> : null}
             {stats.count > 0 && averageText ? (
                 <div data-drag-scroll="" className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none lg:mx-0 lg:px-0">
                     <a href={`#${PDP_SECTIONS.reviews}`} className={chipClasses({ className: "gap-1" })}>

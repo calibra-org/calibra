@@ -163,7 +163,9 @@
         "goToCart": "Go to cart",
         "keyFeatures": "Key features",
         "warranty": "Warranty",
-        "otherSpecs": "Other specifications"
+        "otherSpecs": "Other specifications",
+        "sample": "Sample",
+        "sampleNote": "This product is not for sale yet."
     },
     "reviews": {
         "title": "Customer reviews",
@@ -334,6 +336,8 @@
         "signInAgain": "Sign in again",
         "reviewCart": "Review your cart",
         "confirmNewTotal": "Update to the new prices",
+        "samplesOnly": "{count, plural, one {This item is a sample and is not for sale yet.} other {Everything in this cart is a sample and is not for sale yet.}}",
+        "sampleItems": "Sample products",
         "cartNeedsAttention": "Some items in your cart changed",
         "cartNeedsAttentionBody": "Stock or prices changed since you added them. Review your cart before placing the order.",
         "errors": {
@@ -535,6 +539,7 @@
         "outOfStock": "Sorry, this item just sold out.",
         "insufficientStock": "Only {available, plural, one {# is} other {# are}} left in stock.",
         "productUnavailable": "This product is no longer available.",
+        "sampleProduct": "{count, plural, one {This item is a sample and is not for sale yet. Remove it from your cart to place the order.} other {These items are samples and are not for sale yet. Remove them from your cart to place the order.}}",
         "variationRequired": "Choose the options for this product first.",
         "variationUnavailable": "This option is no longer available.",
         "lineGone": "This item was already removed from your cart.",

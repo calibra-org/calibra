@@ -41,6 +41,7 @@ import {
 import { formatDate, formatNumber } from "#/lib/format";
 import { Link, redirect } from "#/lib/i18n/navigation";
 import { deepestCategory, groupSpecRows } from "#/lib/product-detail";
+import { productRobots, productStructuredData } from "#/lib/product-seo";
 import { reviewAnchor } from "#/lib/review-votes";
 import { encodedHref, routes } from "#/lib/routes";
 import { htmlToText, sanitizeHtml } from "#/lib/sanitize-html";
@@ -57,6 +58,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     return {
         title: product.name ?? undefined,
         description: description || undefined,
+        robots: productRobots(product),
         openGraph: {
             title: product.name ?? undefined,
             description: description || undefined,
@@ -186,32 +188,16 @@ export default async function ProductPage({ params }: { params: Params }) {
     const description = sanitizeHtml(product.description);
     const relatedProducts = related.filter((p) => p.id !== product.id).slice(0, 12);
     const image = product.images?.[0]?.url ?? product.featured_image_url;
-    const jsonLd = {
-        "@context": "https://schema.org",
-        "@type": "Product",
-        name: product.name,
-        sku: product.sku ?? undefined,
-        image: image ? [image] : undefined,
-        description: htmlToText(product.short_description || product.description).slice(0, 500) || undefined,
-        brand: product.brands?.[0]?.name ? { "@type": "Brand", name: product.brands[0].name } : undefined,
-        offers: {
-            "@type": "Offer",
-            price: product.effective_price ?? undefined,
-            priceCurrency: "IRR",
-            availability:
-                product.stock_status === "out_of_stock" ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
-            seller: { "@type": "Organization", name: tenant.branding.name },
-        },
-        aggregateRating:
-            reviews.length > 0
-                ? { "@type": "AggregateRating", ratingValue: average.toFixed(1), reviewCount: reviews.length }
-                : undefined,
-    };
+    const jsonLd = productStructuredData(product, {
+        image: image ?? null,
+        shopName: tenant.branding.name,
+        rating: reviews.length > 0 ? { average, count: reviews.length } : null,
+    });
 
     return (
         <article className="space-y-12">
             <LocaleAlternate path={routes.product.generate({ slug: product.id })} />
-            <JsonLd data={jsonLd} />
+            {jsonLd ? <JsonLd data={jsonLd} /> : null}
             <div>
                 <Breadcrumbs items={trail} />
                 <ProductHero
@@ -265,6 +251,12 @@ export default async function ProductPage({ params }: { params: Params }) {
                                 <ShareButton name={product.name ?? ""} />
                             </div>
                         </div>
+                        {product.is_sample ? (
+                            <p className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="sample-line">
+                                <Badge className="text-foreground">{t("sample")}</Badge>
+                                {t("sampleNote")}
+                            </p>
+                        ) : null}
                         {reviews.length > 0 ? (
                             <a
                                 href="#reviews"

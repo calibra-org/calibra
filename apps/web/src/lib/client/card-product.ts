@@ -25,6 +25,7 @@ export type CardProduct = Pick<
     | "on_sale"
     | "sale_ends_at"
     | "stock_status"
+    | "is_sample"
 > & {
     /** The live deal's countdown + allocation (trimmed `ProductDeal`), `null` when none is live. */
     deal?: CardDeal | null;
@@ -59,6 +60,7 @@ export function toCardProduct(product: Product & { rating_average?: number | nul
               }
             : null,
     };
+    if (product.is_sample) card.is_sample = true;
     if (product.rating_average !== undefined) card.rating_average = product.rating_average;
     if (product.review_count !== undefined) card.review_count = product.review_count;
     return card;

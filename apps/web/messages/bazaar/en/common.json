@@ -15,6 +15,8 @@
     "soldOut": "Out of stock",
     "regularPrice": "Regular price:",
     "percentOff": "{percent}%",
+    "sample": "Sample",
+    "sampleNote": "This product is not for sale yet.",
     "specialOffer": "Special offer",
     "addToCart": "Add to cart",
     "addNamedToCart": "Add {name} to cart",
