@@ -23,7 +23,7 @@ interface LoginFormProps {
     /** The tab shown first: `mobile` after a signup handoff that could not sign the owner in. */
     defaultMethod?: LoginMethod;
     /**
-     * Offer the mobile tab at all (`ADMIN_PHONE_LOGIN`, off until SMS delivery is set up). Without
+     * Offer the mobile tab at all (on unless `ADMIN_PHONE_LOGIN=false`). Without
      * it the card is the email form alone, as before mobile sign-in existed.
      */
     phoneLogin?: boolean;

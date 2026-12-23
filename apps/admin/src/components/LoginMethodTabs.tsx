@@ -19,7 +19,7 @@ interface LoginMethodTabsProps {
 
 /**
  * The mobile / email tabs of the sign-in card. Its own module so `LoginForm` can load it on demand:
- * while `ADMIN_PHONE_LOGIN` is off (the default) the tabs and the phone form never reach the login
+ * while `ADMIN_PHONE_LOGIN` is `false` the tabs and the phone form never reach the login
  * page's first-load JS.
  */
 export function LoginMethodTabs({ locale, next, defaultMethod, emailForm }: LoginMethodTabsProps) {

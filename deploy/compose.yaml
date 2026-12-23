@@ -94,9 +94,7 @@ x-api-env: &api-env
     OPS_BALE_BOT_TOKEN: ${OPS_BALE_BOT_TOKEN:-}
     OPS_BALE_CHAT_ID: ${OPS_BALE_CHAT_ID:-}
     OPS_SMS_TO: ${OPS_SMS_TO:-}
-    LEAD_AUTOREPLY_SMS: ${LEAD_AUTOREPLY_SMS:-false}
-    LEAD_SMS_PER_HOUR: ${LEAD_SMS_PER_HOUR:-30}
-    LEAD_IP_PER_HOUR: ${LEAD_IP_PER_HOUR:-5}
+    OPS_SMS_PER_HOUR: ${OPS_SMS_PER_HOUR:-30}
     # Self-serve signup ships closed (every /api/v1/signup endpoint answers E_SIGNUP_PAUSED) until an
     # operator sets SIGNUP_MODE=review|open with a real SMS_DRIVER. RAAYTI_ENV gates staging-only test phones.
     SIGNUP_MODE: ${SIGNUP_MODE:-closed}
@@ -337,19 +335,21 @@ services:
         logging: *logging
         environment:
             API_BASE_URL: ${PANEL_API_BASE_URL:-http://api:3333}
-            # The mobile sign-in tab (owner phone + SMS code). Off until a real SMS_DRIVER is set up, so
-            # nobody is told a code was sent that never arrives; turn it on with SIGNUP_MODE.
-            ADMIN_PHONE_LOGIN: ${ADMIN_PHONE_LOGIN:-false}
+            # The mobile sign-in tab (phone + SMS code), the only way back in for an owner who signed up
+            # with a phone. Without a working SMS_DRIVER the api refuses to send and the form says so.
+            ADMIN_PHONE_LOGIN: ${ADMIN_PHONE_LOGIN:-true}
+            # raayti.com, for the login page's "create a shop" link. Read at runtime.
+            MARKETING_URL: https://${RAAYTI_DOMAIN}
         networks: [edge]
         depends_on:
             api:
                 condition: service_healthy
 
-    # raayti.com, the marketing landing (the apex in the Caddyfile). Static pages plus one server
-    # action, the lead form, which calls the api over the internal network with the browser's IP
+    # raayti.com, the marketing landing (the apex in the Caddyfile). Static pages plus the
+    # sign-up (/signup), whose server actions call the api over the internal network with the browser's IP
     # (Caddy's X-Real-IP); its dynamic `edge` address is inside EDGE_IP_RANGE, so the api's
     # TRUST_PROXY accepts the forwarded address. No depends_on: the landing stays up when the api
-    # is down, and the form then shows its "try again later" copy. Its own tag (RAAYTI_MARKETING_TAG,
+    # is down, and the sign-up then shows its "try again later" copy. Its own tag (RAAYTI_MARKETING_TAG,
     # empty = RAAYTI_TAG): deploy.sh keeps the landing on its current image when a rollback target
     # predates it, and rolls a broken landing back alone (RUNBOOK.md §Rollback).
     marketing:
