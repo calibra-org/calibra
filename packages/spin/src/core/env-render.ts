@@ -314,10 +314,9 @@ export function renderPlatformEnv(meta: SpinMeta): string | null {
  * Render `apps/marketing/.env.local`, or `null` when the spin has no marketing port (it never ran
  * with `--with-marketing`, so the operator's own file is left alone). The site's origin is its Caddy
  * host, `www.<slug>.raayti.localhost`, so canonicals and the share card point where it is served; the
- * lead form's server action calls this spin's API directly. Signup stays closed (P9 flips it). The
- * admin template is the spin's one admin host with the shop in the path, so a signup handoff (and
- * the existing-shops links) land on this spin's admin, not on `admin.www.<slug>…`, which the
- * site-host default would build.
+ * sign-up calls this spin's API directly. The admin origin («ورود» on the static pages) and template
+ * (the handoff and the existing-shops links) are the spin's one admin host, not
+ * `dashboard.www.<slug>…`, which the site-host default would build.
  */
 export function renderMarketingEnv(meta: SpinMeta): string | null {
     const port = effectivePort(meta, "marketing");
@@ -330,7 +329,7 @@ export function renderMarketingEnv(meta: SpinMeta): string | null {
         "NEXT_PUBLIC_DEFAULT_LOCALE=fa",
         `API_BASE_URL=http://${HOST_LOOPBACK}:${meta.ports.api}`,
         `ADMIN_URL_TEMPLATE=${adminOrigin(meta)}/{slug}`,
-        "NEXT_PUBLIC_SIGNUP_OPEN=false",
+        `NEXT_PUBLIC_ADMIN_ORIGIN=${adminOrigin(meta)}`,
         "",
     ].join("\n");
 }
