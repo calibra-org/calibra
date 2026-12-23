@@ -16,12 +16,14 @@ The service puts `sampleStamp(choice)` into the attributes inside its own transa
 state: "pending", at }`) and calls `SampleDataService.ensure(tenantId)` after the commit, also on a signup replay. `ensure`
 never throws and answers `ready`, `pending` or `none` within 4 seconds, which the response returns as `samples`.
 
-Seeding takes one lock per shop, uploads the photos in parallel (outside any transaction), then writes every row, the
+Seeding takes one lock per shop, makes sure the photos are published, then writes every row, the
 markers and the `ready` state in one transaction. If it fails or runs out of time, `SeedSamplesJob` finishes it; when the
 job gives up the state is `failed`. A `pending` older than a minute is queued again when somebody reads the status.
 
 The packs are `apps/api/resources/samples/` (`packs.json`, `photos.json`, `photos/`): eight kinds, two categories and eight
-products each. Rebuild them with `apps/api/scripts/build-sample-packs.mjs`.
+products each. The photos are in the media bucket once, for every shop: under `samples/<digest>/`, published by the API after
+boot (`start/sample_photos.ts`) or by the first shop that needs them. Shops' media rows point at those files, and
+`isSharedObjectKey` keeps any delete or rewrite in a shop away from them. Rebuild them with `apps/api/scripts/build-sample-packs.mjs`.
 
 ## What marks a sample
 
@@ -66,6 +68,6 @@ copying, printing and reporting; everything else is off with its reason.
 ## Removing
 
 `GET /api/v1/admin/samples` answers the state and what is left; `DELETE` removes it (capability `settings.manage`, dashboard
-only for AI apps). Everything still marked is deleted for good, with stock movements, cart lines, media rows and files. An
+only for AI apps). Everything still marked is deleted for good, with stock movements, cart lines and media rows. An
 item stays, and is the shop's own from then on, when it was edited, when a real order or a sales invoice names the product,
-when a coupon is limited to it (losing it would widen the coupon to the whole shop), or when the category still holds something. The photo files go after the commit. Repeating it is harmless.
+when a coupon is limited to it (losing it would widen the coupon to the whole shop), or when the category still holds something. The shared photo files stay. Repeating it is harmless.

@@ -16,6 +16,7 @@ import {
     sampleStatus,
     sampleTableCounts,
     seedSamples,
+    sharedPhotoFiles,
     shopMediaFiles,
     stampSamples,
 } from "#tests/helpers/samples";
@@ -30,7 +31,7 @@ test.group("Samples / seeding and removing", (group) => {
     group.each.setup(() => resetSamples());
     group.teardown(() => resetSamples());
 
-    test("fills a shop once, and removing leaves no row and no file behind", async ({ client, assert }) => {
+    test("fills a shop once, and removing leaves no row behind and the shared photos in place", async ({ client, assert }) => {
         const before = await sampleTableCounts();
         assert.equal(await seedSamples("fashion"), "ready");
         const status = await sampleStatus();
@@ -43,7 +44,12 @@ test.group("Samples / seeding and removing", (group) => {
             categories: 2,
             edited: 0,
         });
-        assert.isNotEmpty(await shopMediaFiles());
+        const photos = await sharedPhotoFiles();
+        assert.lengthOf(
+            photos.filter((key) => key.endsWith(".webp")),
+            4 * new Set(photos.map((key) => key.replace(/(-(large|medium|thumbnail))?\.\w+$/, "")).filter((key) => key.includes("/fashion/"))).size,
+        );
+        assert.deepEqual(await shopMediaFiles(), [], "nothing is copied into the shop");
 
         const res = await client.delete(ENDPOINT).loginAs(await owner());
         res.assertStatus(200);
@@ -54,7 +60,7 @@ test.group("Samples / seeding and removing", (group) => {
             kept: { products: 0, categories: 0 },
         });
         assert.deepEqual(await sampleTableCounts(), before);
-        assert.deepEqual(await shopMediaFiles(), []);
+        assert.deepEqual(await sharedPhotoFiles(), photos);
 
         const again = await client.delete(ENDPOINT).loginAs(await owner());
         again.assertStatus(200);
@@ -164,7 +170,9 @@ test.group("Samples / seeding and removing", (group) => {
             [[productId, 12_340_000]],
         );
         assert.equal((await sampleTableCounts()).product_images, 1);
-        assert.isNotEmpty(await shopMediaFiles());
+        const photo = await db.from("media").where("tenant_id", TEST_TENANT_ID).firstOrFail();
+        (await client.delete(`/api/v1/admin/media/${photo.id}?force=1`).loginAs(admin)).assertStatus(204);
+        assert.include(await sharedPhotoFiles(), String(photo.url).split("/").slice(-4).join("/"), "other shops still show it");
     });
 
     test("a save that changes nothing keeps the marker", async ({ client, assert }) => {

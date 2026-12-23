@@ -163,8 +163,8 @@ export async function deleteSampleCategories(): Promise<{ deleted: number[]; kep
     return { deleted, kept: edited.length + used.size };
 }
 
-/** Deletes the sample photos nothing uses any more and returns their rows, so the files can go after the commit. */
-export async function deleteSampleMedia(): Promise<Array<{ url: string; attributes: unknown }>> {
+/** Deletes the media rows of sample photos nothing uses any more. */
+export async function deleteSampleMedia(): Promise<void> {
     const trx = currentTrx();
     const markers = (await trx
         .from("sample_records")
@@ -176,11 +176,5 @@ export async function deleteSampleMedia(): Promise<Array<{ url: string; attribut
     const ids = markers.map((marker) => Number(marker.entity_id));
     const usage = await mediaUsageCounts(ids);
     const unused = ids.filter((id) => !usage.get(id));
-    if (unused.length === 0) return [];
-    const rows = (await trx.from("media").whereIn("id", bigints(unused)).select("url", "attributes")) as Array<{
-        url: string;
-        attributes: unknown;
-    }>;
-    await trx.from("media").whereIn("id", bigints(unused)).delete();
-    return rows;
+    if (unused.length > 0) await trx.from("media").whereIn("id", bigints(unused)).delete();
 }

@@ -64,6 +64,7 @@ export default defineConfig({
         { file: () => import("#start/tenant_stats"), environment: ["web"] },
         { file: () => import("#start/infra_sampler"), environment: ["web"] },
         { file: () => import("#start/pdf_warm"), environment: ["web"] },
+        { file: () => import("#start/sample_photos"), environment: ["web"] },
         { file: () => import("#start/reserved_slug_check"), environment: ["web"] },
     ],
 

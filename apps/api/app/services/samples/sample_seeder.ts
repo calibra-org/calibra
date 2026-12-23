@@ -3,7 +3,7 @@ import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import { OrderStatus } from "#enums/order_status";
 import { sampleFingerprints } from "#services/samples/sample_fingerprints";
 import { SAMPLE_ORDER_SOURCE, type SampleRecordKind } from "#services/samples/sample_kinds";
-import type { UploadedSamplePhoto } from "#services/samples/sample_media";
+import type { PublishedSamplePhoto } from "#services/samples/sample_media";
 import type { SamplePack } from "#services/samples/sample_packs";
 import { SAMPLE_ORDERS, SAMPLE_PEOPLE, SAMPLE_SHIPPING_COST, type SampleOrderPlan } from "#services/samples/sample_people";
 import { slugify } from "#services/slug_service";
@@ -61,7 +61,7 @@ async function mark(
 export async function seedSampleRows(
     trx: TransactionClientContract,
     pack: SamplePack,
-    photos: ReadonlyMap<string, UploadedSamplePhoto>,
+    photos: ReadonlyMap<string, PublishedSamplePhoto>,
     now: Date = new Date(),
 ): Promise<SeededSamples> {
     const products: SeededProduct[] = [];
@@ -87,7 +87,7 @@ export async function seedSampleRows(
 
         for (const [productIndex, product] of category.products.entries()) {
             const photo = photos.get(product.photo);
-            if (!photo) throw new Error(`sample photo ${product.photo} was not uploaded`);
+            if (!photo) throw new Error(`sample photo ${product.photo} was not published`);
             const mediaId = await insertId(trx, "media", {
                 kind: "image",
                 url: photo.url,

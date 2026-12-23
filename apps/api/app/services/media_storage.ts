@@ -189,6 +189,14 @@ export function keyFromPublicUrl(url: string): string | null {
     return key;
 }
 
+/** Objects every shop may point at and none owns: the sample photos of `docs/samples.md`. */
+export const SHARED_SAMPLES_PREFIX = "samples/";
+
+/** Whether a key is shared between shops, so nothing done in one shop may delete or rewrite it. */
+export function isSharedObjectKey(key: string): boolean {
+    return key.startsWith(SHARED_SAMPLES_PREFIX);
+}
+
 /** Key prefix holding every media object of one tenant (`tenants/{id}/media`). */
 export function tenantMediaPrefix(tenantId: bigint | number | string): string {
     return `tenants/${String(tenantId)}/media`;
@@ -381,7 +389,7 @@ export async function ingestFile(
 
 /**
  * Regenerate variants for an existing bucket-hosted media row from its stored original. Returns
- * `null` when the URL isn't a bucket object (an external row) or the original is missing / not a
+ * `null` when the URL isn't a bucket object of the shop (an external row, a shared sample photo) or the original is missing / not a
  * raster.
  */
 export async function regenerateVariants(
@@ -390,7 +398,7 @@ export async function regenerateVariants(
     variants: VariantSpec[],
 ): Promise<{ width: number | null; height: number | null; variants: Record<string, SavedVariant> } | null> {
     const key = keyFromPublicUrl(url);
-    if (key === null || !isProcessableRaster(mime)) return null;
+    if (key === null || isSharedObjectKey(key) || !isProcessableRaster(mime)) return null;
     const disk = drive.use(MEDIA_DISK);
     if (!(await disk.exists(key))) return null;
     const bytes = Buffer.from(await disk.getBytes(key));
@@ -438,13 +446,13 @@ function variantUrlsOf(attributes: unknown): string[] {
 
 /**
  * Delete every object backing a media row — the original and each recorded variant (an external
- * row has none). Best-effort: a missing
+ * row has none; a shared one stays, see {@link isSharedObjectKey}). Best-effort: a missing
  * object or a storage hiccup is swallowed so a partial cleanup never bubbles a 500 after the row
  * itself is gone (the DB row is the source of truth; an orphaned object is harmless).
  */
 export async function deleteMediaObjects(row: { url: string; attributes?: unknown }): Promise<void> {
     const urls = [row.url, ...variantUrlsOf(row.attributes)];
-    const keys = urls.map(keyFromPublicUrl).filter((k): k is string => k !== null);
+    const keys = urls.map(keyFromPublicUrl).filter((k): k is string => k !== null && !isSharedObjectKey(k));
     const disk = drive.use(MEDIA_DISK);
     await Promise.all(
         keys.map(async (key) => {

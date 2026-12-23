@@ -5,11 +5,10 @@ import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import { OFFLINE_PAYMENT_METHODS } from "#enums/order_payment_status";
 import Order from "#models/order";
 import { CacheInvalidation, onCommit } from "#services/cache_invalidation";
-import { deleteMediaObjects } from "#services/media_storage";
 import { listedOrders } from "#services/orders/listed_orders";
 import { type EditableSampleKind, sampleFingerprints } from "#services/samples/sample_fingerprints";
 import { DEFAULT_SHOP_KIND, isShopKind, SAMPLE_ORDER_SOURCE, type ShopKind } from "#services/samples/sample_kinds";
-import { discardSamplePhotos, uploadSamplePhotos } from "#services/samples/sample_media";
+import { publishedSamplePhotos } from "#services/samples/sample_media";
 import { samplePack } from "#services/samples/sample_packs";
 import {
     deleteSampleCategories,
@@ -172,32 +171,24 @@ export const SampleDataService = {
             if (pending.state === "ready") return "ready" as const;
 
             const { version, pack } = await samplePack(pending.kind);
-            const photos = await uploadSamplePhotos(tenantId, pack);
-            const uploadedMs = Date.now() - started;
+            const photos = await publishedSamplePhotos(pack);
+            const photosMs = Date.now() - started;
             let seeded = false;
-            try {
-                await forEachTenant(async (id) => {
-                    const trx = currentTrx();
-                    const { samples } = await readState(trx, id, true);
-                    if (samples === null || (samples.state !== "pending" && samples.state !== "failed")) return;
-                    const rows = await seedSampleRows(trx, pack, photos);
-                    await writeState(trx, id, { ...samples, version }, "ready");
-                    await CacheInvalidation.taxonomyChanged(id);
-                    await CacheInvalidation.productsChanged(id, rows.productIds);
-                    await CacheInvalidation.customerChanged(id, null);
-                    seeded = true;
-                }, Number(tenantId));
-            } catch (error) {
-                await discardSamplePhotos(photos.values());
-                throw error;
-            }
-            if (!seeded) {
-                /** The merchant removed the samples meanwhile. */
-                await discardSamplePhotos(photos.values());
-                return "none" as const;
-            }
+            await forEachTenant(async (id) => {
+                const trx = currentTrx();
+                const { samples } = await readState(trx, id, true);
+                if (samples === null || (samples.state !== "pending" && samples.state !== "failed")) return;
+                const rows = await seedSampleRows(trx, pack, photos);
+                await writeState(trx, id, { ...samples, version }, "ready");
+                await CacheInvalidation.taxonomyChanged(id);
+                await CacheInvalidation.productsChanged(id, rows.productIds);
+                await CacheInvalidation.customerChanged(id, null);
+                seeded = true;
+            }, Number(tenantId));
+            /** The merchant removed the samples meanwhile. */
+            if (!seeded) return "none" as const;
             logger.info(
-                { tenant_id: String(tenantId), kind: pending.kind, photos_ms: uploadedMs, total_ms: Date.now() - started },
+                { tenant_id: String(tenantId), kind: pending.kind, photos_ms: photosMs, total_ms: Date.now() - started },
                 "sample data seeded",
             );
             return "ready" as const;
@@ -259,8 +250,8 @@ export const SampleDataService = {
     /**
      * Removes everything still marked, for good: orders, customers, products with their stock, cart
      * lines and photos, and the emptied categories. An item the merchant edited, or one a real order or
-     * invoice points at, stays and is theirs. Runs in the caller's transaction; the photo files go
-     * after the commit. Safe to repeat.
+     * invoice points at, stays and is theirs. Runs in the caller's transaction. The photo files are
+     * shared by every shop and stay in the bucket. Safe to repeat.
      */
     async remove(): Promise<SampleRemoval> {
         const trx = currentTrx();
@@ -274,7 +265,7 @@ export const SampleDataService = {
         const customers = await deleteSampleCustomers();
         const products = await deleteSampleProducts();
         const categories = await deleteSampleCategories();
-        const media = await deleteSampleMedia();
+        await deleteSampleMedia();
         removed.customers = customers.length;
         removed.products = products.deleted.length;
         removed.categories = categories.deleted.length;
@@ -293,9 +284,6 @@ export const SampleDataService = {
         await CacheInvalidation.taxonomyChanged(tenantId);
         await CacheInvalidation.productsChanged(tenantId, products.deleted);
         await CacheInvalidation.customerChanged(tenantId, null);
-        onCommit(async () => {
-            await Promise.all(media.map((row) => deleteMediaObjects(row)));
-        });
         return { ...(await this.status()), removed, kept };
     },
 

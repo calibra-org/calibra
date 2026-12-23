@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -43,6 +44,7 @@ function resourcePath(file: string): string {
 
 let packs: Promise<{ version: number; kinds: SamplePack[] }> | null = null;
 let photos: Promise<Record<string, SamplePhoto>> | null = null;
+let digest: Promise<string> | null = null;
 
 /** The committed packs, read once per process. */
 export function samplePacks(): Promise<{ version: number; kinds: SamplePack[] }> {
@@ -54,6 +56,14 @@ export function samplePacks(): Promise<{ version: number; kinds: SamplePack[] }>
 export function samplePhotos(): Promise<Record<string, SamplePhoto>> {
     photos ??= readFile(resourcePath("photos.json"), "utf8").then((text) => JSON.parse(text));
     return photos;
+}
+
+/** Names one set of photos: any file that changes changes its size in `photos.json`, so new photos get new keys. */
+export function samplePhotosDigest(): Promise<string> {
+    digest ??= readFile(resourcePath("photos.json"), "utf8").then((text) =>
+        createHash("sha256").update(text).digest("hex").slice(0, 12),
+    );
+    return digest;
 }
 
 export async function samplePack(kind: ShopKind): Promise<{ version: number; pack: SamplePack }> {

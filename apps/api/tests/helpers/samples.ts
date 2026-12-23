@@ -1,6 +1,7 @@
 import drive from "@adonisjs/drive/services/main";
 import db from "@adonisjs/lucid/services/db";
 
+import { forgetPublishedSamplePhotos } from "#services/samples/sample_media";
 import { SampleDataService, type SampleOutcome, sampleStamp } from "#services/samples/sample_data_service";
 import type { ShopKind } from "#services/samples/sample_kinds";
 import { resetPhase05 } from "#tests/helpers/orders";
@@ -37,6 +38,16 @@ export async function sampleTableCounts(): Promise<Record<string, number>> {
     return counts;
 }
 
+/** The shared sample photos in the bucket (Drive's fake disk). */
+export async function sharedPhotoFiles(): Promise<string[]> {
+    try {
+        const { objects } = await drive.use("media").listAll("samples/", { recursive: true });
+        return [...objects].filter((entry) => entry.isFile).map((entry) => (entry as { key: string }).key);
+    } catch {
+        return [];
+    }
+}
+
 /** The files under the test shop's media prefix (Drive's fake disk). */
 export async function shopMediaFiles(): Promise<string[]> {
     const disk = drive.use("media");
@@ -50,6 +61,11 @@ export async function shopMediaFiles(): Promise<string[]> {
 
 /** A shop with no catalog, customers, orders, photos or sample state. */
 export async function resetSamples(): Promise<void> {
+    forgetPublishedSamplePhotos();
+    await drive
+        .use("media")
+        .deleteAll("samples/")
+        .catch(() => undefined);
     await resetPhase05();
     await db.from("sample_records").delete();
     await db.from("storefront_designs").where("tenant_id", TEST_TENANT_ID).delete();
