@@ -2,7 +2,6 @@
 
 import { ArrowRight, Clock, Search, Tags, TrendingUp, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import dynamic from "next/dynamic";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { useMoney } from "#/components/money";
@@ -11,6 +10,7 @@ import { useProductList } from "#/lib/client/use-infinite-products";
 import { cn } from "#/templates/bazaar/lib/cn";
 
 import type { CategoryNode } from "../lib/category-tree";
+import { onDemand } from "../lib/on-demand";
 import { ProductCard } from "../product/product-card";
 import { ProductImage } from "../product/product-image";
 import { CategoryIcon } from "../ui/category-icon";
@@ -335,9 +335,8 @@ export function SearchPanel({ tree, className }: SearchData & { className?: stri
     );
 }
 
-const loadOverlay = () => import("./search-overlay-dialog").then((m) => m.SearchOverlayDialog);
 /** The full-screen overlay (Base UI dialog) is fetched on first intent, not with every page. */
-const SearchOverlayDialog = dynamic(loadOverlay, { ssr: false });
+const overlay = onDemand(() => import("./search-overlay-dialog").then((m) => m.SearchOverlayDialog));
 
 /**
  * Mobile search: a full-width pill (`variant="home"`, with the shop mark inside) or a compact pill
@@ -360,7 +359,6 @@ export function SearchOverlay({
     const [open, setOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
     const current = useCurrentQuery();
-    const warm = () => void loadOverlay();
 
     return (
         <>
@@ -369,10 +367,11 @@ export function SearchOverlay({
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 aria-label={variant === "icon" ? t("search") : undefined}
-                onPointerDown={warm}
-                onPointerEnter={warm}
-                onFocus={warm}
+                onPointerDown={overlay.warm}
+                onPointerEnter={overlay.warm}
+                onFocus={overlay.warm}
                 onClick={() => {
+                    overlay.warm();
                     setMounted(true);
                     setOpen(true);
                 }}
@@ -397,7 +396,7 @@ export function SearchOverlay({
                 )}
                 {variant === "icon" ? null : <span className="sr-only">{t("search")}</span>}
             </button>
-            {mounted ? <SearchOverlayDialog tree={tree} open={open} onOpenChange={setOpen} /> : null}
+            {mounted ? <overlay.Component tree={tree} open={open} onOpenChange={setOpen} /> : null}
         </>
     );
 }

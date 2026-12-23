@@ -5,7 +5,7 @@ import { Drawer } from "@base-ui/react/drawer";
 import { directionFor, type Locale } from "@raayti/shared/i18n";
 import { X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { type ComponentType, type ReactElement, type ReactNode, useState } from "react";
+import { type ComponentType, type ReactElement, type ReactNode, useEffect, useEffectEvent, useState } from "react";
 
 import { cn } from "#/templates/bazaar/lib/cn";
 import { useEnterAnimatedOpen, useFrozenWhileClosing } from "#/templates/bazaar/lib/overlay";
@@ -14,7 +14,7 @@ import { useMediaQuery } from "#/templates/bazaar/lib/use-media-query";
 import { ScrollArea } from "./scroll-area";
 import { iconButtonClasses } from "./styles";
 
-export type SheetSide = "bottom" | "end" | "full";
+export type SheetSide = "bottom" | "end" | "full" | "screen";
 
 /**
  * How wide a `bottom` sheet is once it becomes a centred dialog (from `md`): `md` 32rem for pickers
@@ -49,6 +49,8 @@ export interface SheetProps {
      * `bottom`: a swipe-to-dismiss bottom sheet on phones (drag handle), a centred dialog from `md`.
      * `end`: a full-height panel from the inline end (swipe toward the end to dismiss).
      * `full`: a full-screen layer (search overlay, mobile filters) without swipe.
+     * `screen`: `full` on phones and the centred dialog of `bottom` from `md`, for a search box over a
+     * long list, which needs the whole phone screen once the keyboard is up.
      */
     side?: SheetSide;
     /**
@@ -127,6 +129,24 @@ function Footer({ footer, roomy }: { footer?: ReactNode; roomy?: boolean }) {
     );
 }
 
+/** The part of the browser's `CloseWatcher` used here (Chromium only, so it may be missing). */
+type CloseWatcherLike = { onclose: (() => void) | null; destroy: () => void };
+
+/**
+ * The phone's Back closes an open layer instead of leaving the page, where the browser offers
+ * `CloseWatcher`. No history entry is added, so opening and closing never touch the router.
+ */
+function useBackCloses(active: boolean, close: () => void): void {
+    const onBack = useEffectEvent(close);
+    useEffect(() => {
+        const Watcher = (window as unknown as { CloseWatcher?: new () => CloseWatcherLike }).CloseWatcher;
+        if (!active || !Watcher) return;
+        const watcher = new Watcher();
+        watcher.onclose = () => onBack();
+        return () => watcher.destroy();
+    }, [active]);
+}
+
 /**
  * The bazaar sheet, on Base UI: a **Drawer** for `bottom` and `end` (swipe-to-dismiss, focus trap,
  * scroll lock, Esc, return focus) and a **Dialog** for `full`. Controlled (`open` + `onOpenChange`)
@@ -162,7 +182,7 @@ export function Sheet({
     title,
     hideTitle,
     description,
-    side = "bottom",
+    side: asked = "bottom",
     detent,
     size = "md",
     scrollArea = false,
@@ -173,6 +193,8 @@ export function Sheet({
     bodyClassName,
 }: SheetProps) {
     const locale = useLocale();
+    const isDialog = useMediaQuery(DIALOG_QUERY);
+    const side = asked === "screen" ? (isDialog ? "bottom" : "full") : asked;
     const handleChange = (next: boolean) => onOpenChange?.(next);
     const shownOpen = useEnterAnimatedOpen(open);
     const content = useFrozenWhileClosing({ title, description, footer, headerEnd, children }, shownOpen !== false);
@@ -198,7 +220,6 @@ export function Sheet({
             {content.children}
         </div>
     );
-    const isDialog = useMediaQuery(DIALOG_QUERY);
     const detents = side === "bottom" && detent !== undefined && !isDialog;
     const [snapPoint, setSnapPoint] = useState<number | string | null>(detent ? DETENT_POINTS[detent] : null);
     /** Every opening starts at the caller's detent (adjusted while rendering, not in an effect). */
@@ -207,6 +228,8 @@ export function Sheet({
         setWasOpen(shownOpen);
         if (shownOpen && detent) setSnapPoint(DETENT_POINTS[detent]);
     }
+
+    useBackCloses(asked === "screen" && side === "full" && shownOpen === true, () => handleChange(false));
 
     if (side === "full") {
         return (
@@ -220,7 +243,7 @@ export function Sheet({
                 <Dialog.Portal>
                     <Dialog.Popup
                         className={cn(
-                            "fixed inset-0 z-overlay flex flex-col bg-surface px-safe pb-(--keyboard-inset) outline-none motion-layer",
+                            "fixed inset-0 z-overlay flex flex-col bg-surface px-safe pt-[env(safe-area-inset-top,0px)] pb-(--keyboard-inset) outline-none motion-layer",
                             className,
                         )}
                     >

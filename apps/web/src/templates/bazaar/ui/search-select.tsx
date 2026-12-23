@@ -1,18 +1,15 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { cn } from "#/templates/bazaar/lib/cn";
+import { onDemand } from "#/templates/bazaar/lib/on-demand";
 
 import type { SelectProps } from "./select";
 import { fieldClasses } from "./styles";
 
-const loadPanel = () => import("./search-select-panel");
-const Panel = lazy(loadPanel);
-
-/** Fetches the list's code ahead of the tap; a failed fetch is retried by the tap itself. */
-const warmPanel = () => void loadPanel().catch(() => undefined);
+const panel = onDemand(() => import("./search-select-panel").then((m) => m.default));
 
 /**
  * The long-list form of `Select`: a field-like button that opens a searchable list. The list's code
@@ -43,7 +40,7 @@ export function SearchSelect({
 
     useEffect(() => {
         if (!("requestIdleCallback" in window)) return;
-        const idle = window.requestIdleCallback(warmPanel, { timeout: 1500 });
+        const idle = window.requestIdleCallback(panel.warm, { timeout: 1500 });
         return () => window.cancelIdleCallback(idle);
     }, []);
 
@@ -58,7 +55,7 @@ export function SearchSelect({
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 aria-describedby={describedBy}
-                onPointerEnter={warmPanel}
+                onPointerEnter={panel.warm}
                 onPointerDown={() => {
                     pressedWhileOpen.current = open;
                 }}
@@ -66,6 +63,7 @@ export function SearchSelect({
                     const wasOpen = pressedWhileOpen.current;
                     pressedWhileOpen.current = false;
                     if (wasOpen) return;
+                    panel.warm();
                     setWanted(true);
                     setOpen(true);
                 }}
@@ -80,18 +78,16 @@ export function SearchSelect({
                 <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
             </button>
             {wanted ? (
-                <Suspense fallback={null}>
-                    <Panel
-                        anchor={trigger}
-                        open={open}
-                        onOpenChange={setOpen}
-                        onClosed={onClosed}
-                        options={options}
-                        selected={selected}
-                        onPick={onValueChange}
-                        title={placeholder ?? ""}
-                    />
-                </Suspense>
+                <panel.Component
+                    anchor={trigger}
+                    open={open}
+                    onOpenChange={setOpen}
+                    onClosed={onClosed}
+                    options={options}
+                    selected={selected}
+                    onPick={onValueChange}
+                    title={placeholder ?? ""}
+                />
             ) : null}
         </>
     );

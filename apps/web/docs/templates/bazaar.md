@@ -231,7 +231,7 @@ Conventions: server components by default, and `"use client"` only for islands (
 | `Badge` | `tone: "sale" \| "deal" \| "fast" \| "success" \| "warning" \| "neutral" \| "accent"`, `size: "xs" \| "sm"`, `shape: "pill" \| "tag"` | discount `%`, "special offer", "fast", "only N left" |
 | `CountBadge` | `count`, `max=99` | tabs and icons |
 | `Chip` ⚡ | `active?`, `iconStart?`, `trailing?: "chevron" \| "close" \| number`, `as link or button` | chip bar, recent searches |
-| `Sheet` ⚡ | `open`, `onOpenChange`, `title`, `side: "bottom" \| "end" \| "full"`, `footer?`, `snap?: "auto" \| "full"` | Base UI **Drawer** for `bottom` (swipe to dismiss, drag handle), Dialog for `end`/`full`; `md:` turns `bottom` into a centred dialog |
+| `Sheet` ⚡ | `open`, `onOpenChange`, `title`, `side: "bottom" \| "end" \| "full" \| "screen"` (`screen` = full screen on phones, centred dialog from `md`), `footer?`, `snap?: "auto" \| "full"` | Base UI **Drawer** for `bottom` (swipe to dismiss, drag handle), Dialog for `end`/`full`; `md:` turns `bottom` into a centred dialog |
 | `Popover` ⚡ | Base UI Popover wrapper, `align`, `sideOffset` | added-to-cart, account menu |
 | `Tabs` ⚡ | `items: {value,label,count?}[]`, `variant: "underline" \| "pill"`, `sticky?` | Base UI Tabs with an animated indicator |
 | `Accordion` ⚡ | Base UI Accordion | footer (mobile), filters (desktop) |

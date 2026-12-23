@@ -22,8 +22,8 @@ import { PlacePicker } from "./place-picker";
 /**
  * The deliver-to sheet (loaded ahead of the first open, see `DeliverTo`): signed-in shoppers with
  * saved addresses pick one; everyone else finds their city (`PlacePicker`), and tapping it is the
- * whole job: it is kept in the shared deliver-to cookie and the sheet closes. The picker's sheet has
- * one height whatever it lists, so nothing moves under the pointer.
+ * whole job: it is kept in the shared deliver-to cookie and the sheet closes. Full screen on phones,
+ * a dialog of one height from `md`, so nothing moves under the pointer whatever the search finds.
  */
 export function DeliverToSheet({
     data,
@@ -64,7 +64,7 @@ export function DeliverToSheet({
 
     if (useBook) {
         return (
-            <Sheet open={open} onOpenChange={onOpenChange} title={t("sheetTitle")}>
+            <Sheet side="screen" open={open} onOpenChange={onOpenChange} title={t("sheetTitle")}>
                 <div className="flex flex-col gap-4">
                     <RadioGroup
                         label={t("sheetTitle")}
@@ -89,8 +89,9 @@ export function DeliverToSheet({
         <Sheet
             open={open}
             onOpenChange={onOpenChange}
+            side="screen"
             title={tb("places.title")}
-            className="h-[88dvh] md:h-[min(38rem,80dvh)]"
+            className="md:h-[min(38rem,80dvh)]"
             bodyClassName="flex flex-col overflow-hidden p-0"
             footer={
                 <p className="flex flex-wrap items-center justify-center gap-x-1.5 text-body-sm text-muted-foreground">

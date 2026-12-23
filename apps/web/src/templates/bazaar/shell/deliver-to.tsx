@@ -2,12 +2,12 @@
 
 import { ChevronDown, MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
-import dynamic from "next/dynamic";
 import { useEffect, useOptimistic, useState } from "react";
 
 import { useWarmPlaces } from "#/lib/client/use-places";
 import type { CustomerAddress, Region } from "#/lib/data";
 import { cn } from "#/templates/bazaar/lib/cn";
+import { onDemand } from "#/templates/bazaar/lib/on-demand";
 
 import { FOCUS_RING } from "../ui/styles";
 
@@ -23,9 +23,8 @@ export interface DeliverToData {
     guestChoice: { regionId: number; cityId: number | null } | null;
 }
 
-const loadSheet = () => import("./deliver-to-sheet").then((m) => m.DeliverToSheet);
 /** The sheet's code (Base UI drawer, combobox, radios) stays out of the page's own: it is fetched once the page is idle. */
-const DeliverToSheet = dynamic(loadSheet, { ssr: false });
+const sheet = onDemand(() => import("./deliver-to-sheet").then((m) => m.DeliverToSheet));
 
 /**
  * The "deliver to …" control: a chip (`variant="chip"`, desktop nav row) or a slim line
@@ -49,12 +48,12 @@ export function DeliverTo({
     const warmPlaces = useWarmPlaces();
     const listsPlaces = !data.signedIn || data.addresses.length === 0;
     const warm = () => {
-        void loadSheet();
+        sheet.warm();
         if (listsPlaces) warmPlaces();
     };
     useEffect(() => {
         if (!("requestIdleCallback" in window)) return;
-        const idle = window.requestIdleCallback(() => void loadSheet().catch(() => undefined), { timeout: 5000 });
+        const idle = window.requestIdleCallback(sheet.warm, { timeout: 5000 });
         return () => window.cancelIdleCallback(idle);
     }, []);
     const [summary, showSummary] = useOptimistic(data.summary);
@@ -71,6 +70,7 @@ export function DeliverTo({
                 onPointerDown={warm}
                 onFocus={warm}
                 onClick={() => {
+                    warm();
                     setMounted(true);
                     setOpen(true);
                 }}
@@ -87,7 +87,7 @@ export function DeliverTo({
                 <span className="truncate">{label}</span>
                 <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
             </button>
-            {mounted ? <DeliverToSheet data={data} open={open} onOpenChange={setOpen} onChoose={showSummary} /> : null}
+            {mounted ? <sheet.Component data={data} open={open} onOpenChange={setOpen} onChoose={showSummary} /> : null}
         </>
     );
 }
