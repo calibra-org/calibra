@@ -1,5 +1,6 @@
 import { test } from "@japa/runner";
 
+import { SIGNUP_LIMITS } from "#start/limiter";
 import { admin, freePlanKey, operatorToken, provisionShop, resetPlatformFixtures } from "#tests/helpers/platform";
 import { clearSignupEnv, setSignupEnv, signupSlug } from "#tests/helpers/signup";
 
@@ -73,8 +74,8 @@ test.group("Signup / slug check", (group) => {
         (await client.get(ENDPOINT)).assertStatus(422);
     });
 
-    test("30 checks a minute per IP, then 429 E_SIGNUP_RATE_LIMITED", async ({ client, assert }) => {
-        for (let i = 0; i < 30; i += 1) {
+    test("a set number of checks a minute per IP, then 429 E_SIGNUP_RATE_LIMITED", async ({ client, assert }) => {
+        for (let i = 0; i < SIGNUP_LIMITS.slugCheckPerMinute; i += 1) {
             (await client.get(ENDPOINT).qs({ slug: "bahar" })).assertStatus(200);
         }
         const res = await client.get(ENDPOINT).qs({ slug: "bahar" });

@@ -1,7 +1,7 @@
 import { test } from "@japa/runner";
 
 import { signupCodeHash } from "#services/platform/signup_verification_service";
-import { signupBuckets } from "#start/limiter";
+import { SIGNUP_LIMITS, signupBuckets } from "#start/limiter";
 import { createMember } from "#tests/helpers/members";
 import { admin, resetPlatformFixtures } from "#tests/helpers/platform";
 import {
@@ -139,15 +139,15 @@ test.group("Signup / request a code", (group) => {
         assert.lengthOf(sms.sent, 3);
     });
 
-    test("one IP gets 10 codes an hour across different phones", async ({ client, assert }) => {
-        for (let i = 0; i < 10; i += 1) {
+    test("one IP gets a set number of codes an hour across different phones", async ({ client, assert }) => {
+        for (let i = 0; i < SIGNUP_LIMITS.otpIpPerHour; i += 1) {
             (await client.post(OTP).json({ phone: freshPhone() })).assertStatus(200);
         }
         const res = await client.post(OTP).json({ phone: freshPhone() });
         res.assertStatus(429);
         assert.equal(res.body().errors[0].code, "E_SIGNUP_OTP_RATE_LIMITED");
         assert.exists(res.header("retry-after"));
-        assert.lengthOf(sms.sent, 10);
+        assert.lengthOf(sms.sent, SIGNUP_LIMITS.otpIpPerHour);
     });
 
     test("a filled honeypot or a sub-2 s submit gets the same 200 and sends nothing", async ({ client, assert }) => {

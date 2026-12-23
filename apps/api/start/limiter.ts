@@ -372,22 +372,22 @@ export function opsSmsBucket() {
  *
  * Per client IP (the browser's, forwarded by the marketing server; Iranian carriers put many mobile
  * users behind CGNAT, so these stay generous and the phone is the real gate):
- * - `signupSlugCheck`: 30 slug checks a minute (the form debounces at 300 ms).
- * - `signupOtpIp` / `signupOtpIpDay`: 10 codes an hour, 30 a day.
- * - `signupVerify`: 20 verify attempts per 10 minutes (each code also dies after 5 guesses).
- * - `signupCreate` / `signupCreateDay`: 5 shops an hour, 10 a day.
+ * - `signupSlugCheck`: 120 slug checks a minute (the form debounces at 300 ms).
+ * - `signupOtpIp` / `signupOtpIpDay`: 40 codes an hour, 150 a day.
+ * - `signupVerify`: 60 verify attempts per 10 minutes (each code also dies after 5 guesses).
+ * - `signupCreate` / `signupCreateDay`: 20 shops an hour, 60 a day.
  *
  * Per normalised phone: one code a minute, 3 per 10 minutes, 6 a day; 10 wrong codes in 15 minutes
  * lock the phone (request and verify) for 15 minutes. Platform-wide: `SIGNUP_SMS_HOURLY_CAP`
  * (default 300) signup SMS an hour, after which the breaker stays open for 30 minutes.
  */
 export const SIGNUP_LIMITS = {
-    slugCheckPerMinute: 30,
-    otpIpPerHour: 10,
-    otpIpPerDay: 30,
-    verifyIpPer10Minutes: 20,
-    createIpPerHour: 5,
-    createIpPerDay: 10,
+    slugCheckPerMinute: 120,
+    otpIpPerHour: 40,
+    otpIpPerDay: 150,
+    verifyIpPer10Minutes: 60,
+    createIpPerHour: 20,
+    createIpPerDay: 60,
     otpPhonePerMinute: 1,
     otpPhonePer10Minutes: 3,
     otpPhonePerDay: 6,
