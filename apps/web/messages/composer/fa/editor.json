@@ -213,7 +213,7 @@
         "rich": {
             "help": "متن را روی خود صفحه بنویسید: روی متن کلیک کنید. برای تیتر، فهرست، نقل‌قول و جداکننده / بزنید؛ برای پررنگ، کج و پیوند، واژه‌ها را انتخاب کنید.",
             "empty": "هنوز در این زبان چیزی ننوشته‌اید",
-            "stats": "{words, number} واژه · {chars, number} از {max, number} نویسه",
+            "stats": "{words, number} واژه · {chars, number} از {max, number} کاراکتر",
             "editOnPage": "نوشتن روی صفحه",
             "writing": "در حال نوشتن روی صفحه: برای پایان Esc بزنید یا بیرون از متن کلیک کنید.",
             "doneWriting": "تمام"
@@ -229,9 +229,9 @@
         "accent": "رنگ برند"
     },
     "issues": {
-        "text_too_long": "حداکثر {max, number} نویسه",
+        "text_too_long": "حداکثر {max, number} کاراکتر",
         "text_html": "فقط متن ساده؛ کد و برچسب HTML پذیرفته نمی‌شود",
-        "text_control_chars": "این متن نویسهٔ نامجاز دارد",
+        "text_control_chars": "این متن کاراکتر نامجاز دارد",
         "text_required": "این متن لازم است",
         "link_invalid": "این پیوند معتبر نیست؛ با / یا https:// شروع کنید",
         "setting_invalid": "این مقدار مجاز نیست",
@@ -614,7 +614,7 @@
         "fallbackNote": "تا این متن را ننوشته‌اید، خریداران انگلیسی‌زبان متن فارسی را می‌بینند",
         "linkTitle": "پیوند دادن متن انتخاب‌شده",
         "removeLink": "حذف پیوند",
-        "nearLimit": "{chars} از {max} نویسه",
+        "nearLimit": "{chars} از {max} کاراکتر",
         "blockHint": "میان‌بر: {keys}"
     },
     "blocked": {
