@@ -1,3 +1,9 @@
+/** A product an API refusal names. */
+export interface RefusedProduct {
+    id: number;
+    name: string;
+}
+
 /**
  * Read a failure out of anything an API call can throw. Shapes handled: the self-handled
  * `{ errors: [{ message, code, field, ...meta }] }` envelope (validation + domain errors), the coupon
@@ -14,6 +20,8 @@ export interface ApiErrorInfo {
     field: string | null;
     /** Extra numbers/strings the API attached (`available`, `hint`, `rule`, …). */
     meta: Record<string, unknown>;
+    /** The products the refusal is about (`E_SAMPLE_PRODUCT` names the samples in the cart). */
+    products?: RefusedProduct[];
     /** `network`: the API could not be reached; `timeout`: it did not answer in time. */
     transport: "network" | "timeout" | null;
 }
@@ -39,6 +47,16 @@ function metaOf(record: Record<string, unknown>): Record<string, unknown> {
     return meta;
 }
 
+/** The `products: [{ id, name }]` an error carries, malformed entries dropped. */
+function refusedProducts(value: unknown): RefusedProduct[] {
+    if (!Array.isArray(value)) return [];
+    return value.flatMap((entry) => {
+        const name = isRecord(entry) ? str(entry.name) : null;
+        const id = isRecord(entry) ? Number(entry.id) : Number.NaN;
+        return name && Number.isInteger(id) ? [{ id, name }] : [];
+    });
+}
+
 function transportOf(error: unknown): ApiErrorInfo["transport"] {
     if (!(error instanceof Error)) return null;
     if (error.name === "TimeoutError" || error.name === "AbortError") return "timeout";
@@ -56,12 +74,14 @@ export function apiError(error: unknown): ApiErrorInfo {
     if (isRecord(body)) {
         const first = Array.isArray(body.errors) && isRecord(body.errors[0]) ? body.errors[0] : null;
         if (first) {
+            const products = refusedProducts(first.products);
             return {
                 status,
                 code: str(first.code) ?? str(body.code),
                 message: str(first.message) ?? str(first.title),
                 field: str(first.field),
                 meta: metaOf(first),
+                ...(products.length > 0 ? { products } : {}),
                 transport: null,
             };
         }

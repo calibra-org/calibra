@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { type CheckoutGapInput, checkoutGaps, recoveryFor } from "#/lib/checkout-flow";
+import { type CheckoutGapInput, checkoutGaps, recoveryFor, refusesWholeCart } from "#/lib/checkout-flow";
 
 const READY: CheckoutGapInput = {
     scope: "all",
@@ -49,5 +49,20 @@ describe("recoveryFor", () => {
         assert.equal(recoveryFor("E_INSUFFICIENT_STOCK"), "reload-cart");
         assert.equal(recoveryFor("E_PAYMENT_GATEWAY"), null);
         assert.equal(recoveryFor(null), null);
+    });
+});
+
+describe("refusesWholeCart", () => {
+    const samples = [{ id: 1 }, { id: 2 }];
+
+    it("is true only when no line would be left", () => {
+        assert.equal(refusesWholeCart(samples, [{ product_id: 1 }, { product_id: 2 }, { product_id: 2 }]), true);
+        assert.equal(refusesWholeCart(samples, [{ product_id: 1 }, { product_id: 9 }]), false);
+    });
+
+    it("is false when the refusal names nothing or the cart is empty", () => {
+        assert.equal(refusesWholeCart(undefined, [{ product_id: 1 }]), false);
+        assert.equal(refusesWholeCart([], [{ product_id: 1 }]), false);
+        assert.equal(refusesWholeCart(samples, []), false);
     });
 });

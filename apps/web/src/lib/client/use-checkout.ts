@@ -22,11 +22,12 @@ import {
 } from "#/lib/address";
 import { cartBlockers, lineIssues } from "#/lib/cart";
 import { defaultVerificationPhone, needsPhoneVerification, rememberAccountWelcome } from "#/lib/checkout-account";
-import { type CheckoutScope, type CheckoutStep, checkoutGaps, recoveryFor } from "#/lib/checkout-flow";
+import { type CheckoutScope, type CheckoutStep, checkoutGaps, recoveryFor, refusesWholeCart } from "#/lib/checkout-flow";
 import { isEmail, isSafeRedirect } from "#/lib/checkout-validation";
 import { bffUrl, useBffRead } from "#/lib/client/bff";
 import { useCheckoutVerification } from "#/lib/client/use-checkout-verification";
 import type { Cart, CustomerAddress, DeliverySlotCalendar, PaymentMethod } from "#/lib/data";
+import type { RefusedProduct } from "#/lib/errors";
 import { useRouter } from "#/lib/i18n/navigation";
 import { asciiDigits, normalizeIranMobile } from "#/lib/phone";
 import { recordPurchases } from "#/lib/recs/device";
@@ -61,7 +62,18 @@ function newKey(): string {
 }
 
 /** A refusal from "place order", explained where the shopper is. */
-export type CheckoutProblem = { message: string; code: string | null; retryable: boolean };
+export type CheckoutProblem = {
+    message: string;
+    code: string | null;
+    retryable: boolean;
+    /** The items the refusal is about, named under the message (`E_SAMPLE_PRODUCT`). */
+    products?: RefusedProduct[];
+};
+
+/** Refusals that are nobody's mistake: shown as a calm warning, not as an error. */
+export function problemTone(code: string | null): "warning" | "danger" {
+    return code === "E_PRICE_CHANGED" || code === "E_SAMPLE_PRODUCT" ? "warning" : "danger";
+}
 
 export type { CheckoutScope, CheckoutStep } from "#/lib/checkout-flow";
 
@@ -73,6 +85,7 @@ export const CART_FIX_CODES = new Set([
     "E_OUT_OF_STOCK",
     "E_INSUFFICIENT_STOCK",
     "E_PRODUCT_UNAVAILABLE",
+    "E_SAMPLE_PRODUCT",
 ]);
 
 export interface CheckoutControllerOptions {
@@ -404,7 +417,13 @@ export function useCheckoutController({
             document.getElementById(`${addressIdPrefix}-${field}`)?.focus();
             return;
         }
-        setProblem({ message: result.error, code: result.code, retryable: result.retryable });
+        const wholeCart = refusesWholeCart(result.products, cart.items);
+        setProblem({
+            message: wholeCart ? t("samplesOnly", { count: result.products?.length ?? 1 }) : result.error,
+            code: result.code,
+            retryable: result.retryable,
+            products: result.products,
+        });
         const recovery = recoveryFor(result.code);
         if (recovery !== null) {
             const fresh = await reloadCart();

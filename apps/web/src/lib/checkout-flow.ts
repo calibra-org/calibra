@@ -58,3 +58,16 @@ export function recoveryFor(code: string | null | undefined): CheckoutRecovery {
     if (CART_RELOAD_CODES.has(code)) return "reload-cart";
     return null;
 }
+
+/**
+ * Whether a refusal over `products` covers the whole cart: taking them out would leave nothing to
+ * order, so the page must not promise that removing them helps.
+ */
+export function refusesWholeCart(
+    products: readonly { id: number }[] | undefined,
+    lines: readonly { product_id: number }[],
+): boolean {
+    if (!products?.length || lines.length === 0) return false;
+    const refused = new Set(products.map((product) => product.id));
+    return lines.every((line) => refused.has(Number(line.product_id)));
+}

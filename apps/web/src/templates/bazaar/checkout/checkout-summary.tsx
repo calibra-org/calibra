@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 import { useMoney } from "#/components/money";
 import { cartItemCount } from "#/lib/cart";
-import { CART_FIX_CODES, type CheckoutController, type CheckoutProblem } from "#/lib/client/use-checkout";
+import { CART_FIX_CODES, type CheckoutController, type CheckoutProblem, problemTone } from "#/lib/client/use-checkout";
 import { formatNumber } from "#/lib/format";
 import { routes } from "#/lib/routes";
 import { ShopLink } from "#/templates/bazaar/ui/link";
@@ -99,7 +99,7 @@ function PlacingState({ checkout }: { checkout: CheckoutController }) {
             <Notice
                 key="problem"
                 live
-                tone={checkout.problem.code === "E_PRICE_CHANGED" ? "warning" : "danger"}
+                tone={problemTone(checkout.problem.code)}
                 action={
                     <ProblemActions
                         problem={checkout.problem}
@@ -110,6 +110,19 @@ function PlacingState({ checkout }: { checkout: CheckoutController }) {
                 }
             >
                 {checkout.problem.message}
+                {checkout.problem.products?.length ? (
+                    <ul
+                        aria-label={t("sampleItems")}
+                        data-testid="refused-products"
+                        className="mt-1 max-h-24 list-disc space-y-0.5 overflow-y-auto ps-4 font-bold text-foreground"
+                    >
+                        {checkout.problem.products.map((product) => (
+                            <li key={product.id}>
+                                <bdi>{product.name}</bdi>
+                            </li>
+                        ))}
+                    </ul>
+                ) : null}
             </Notice>,
         );
     }

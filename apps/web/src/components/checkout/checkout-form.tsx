@@ -36,7 +36,7 @@ import { Badge, Notice } from "#/components/ui/misc";
 import { Sheet } from "#/components/ui/sheet";
 import { useToast } from "#/components/ui/toast";
 import { emptyAddressDraft } from "#/lib/address";
-import { useCheckoutController } from "#/lib/client/use-checkout";
+import { CART_FIX_CODES, problemTone, useCheckoutController } from "#/lib/client/use-checkout";
 import type { Cart, CustomerAddress, PaymentMethod, Region } from "#/lib/data";
 import type { SlotDay } from "#/lib/delivery-slots";
 import { formatNumber, localDigits } from "#/lib/format";
@@ -229,14 +229,7 @@ export function CheckoutForm({
                 </Link>
             );
         }
-        if (
-            code === "E_CART_EMPTY" ||
-            code === "E_ORDER_EMPTY" ||
-            code === "E_DRAFT_MISSING" ||
-            code === "E_OUT_OF_STOCK" ||
-            code === "E_INSUFFICIENT_STOCK" ||
-            code === "E_PRODUCT_UNAVAILABLE"
-        ) {
+        if (code && CART_FIX_CODES.has(code)) {
             return (
                 <Link href={routes.cart.generate()} className={buttonClass("outline", "sm")}>
                     {t("reviewCart")}
@@ -611,11 +604,21 @@ export function CheckoutForm({
                                 <Totals totals={cart.totals} shippingKnown={Boolean(selectedRate)} showShipping={needsShipping} />
                             </div>
                             {problem ? (
-                                <Notice
-                                    tone={problem.code === "E_PRICE_CHANGED" ? "warning" : "danger"}
-                                    action={problemActions(problem.code, problem.retryable)}
-                                >
+                                <Notice tone={problemTone(problem.code)} action={problemActions(problem.code, problem.retryable)}>
                                     {problem.message}
+                                    {problem.products?.length ? (
+                                        <ul
+                                            aria-label={t("sampleItems")}
+                                            data-testid="refused-products"
+                                            className="mt-1 list-disc space-y-0.5 ps-4 font-semibold"
+                                        >
+                                            {problem.products.map((product) => (
+                                                <li key={product.id}>
+                                                    <bdi>{product.name}</bdi>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : null}
                                 </Notice>
                             ) : null}
                             {redirectingTo ? (

@@ -23,6 +23,18 @@ describe("apiError", () => {
         assert.equal(info.transport, null);
     });
 
+    it("reads the products a refusal names, dropping malformed entries", () => {
+        const products = [{ id: 7, name: "تی‌شرت" }, { id: "x", name: "?" }, { id: 8 }, null];
+        const info = apiError(
+            backend(422, { errors: [{ message: "x", code: "E_SAMPLE_PRODUCT", product_ids: [7, 8], products }] }),
+        );
+        assert.deepEqual(info.products, [{ id: 7, name: "تی‌شرت" }]);
+        const message = errorMessageFor(info, "checkout");
+        assert.deepEqual(message, { key: "sampleProduct", values: { count: 1 }, retryable: false });
+        assert.ok(MESSAGES.fa.errors[message.key] && MESSAGES.en.errors[message.key]);
+        assert.equal(apiError(backend(422, { errors: [{ message: "x", code: "E_OUT_OF_STOCK" }] })).products, undefined);
+    });
+
     it("takes the coupon reason from `error`, not the coupon code in `code`", () => {
         const info = apiError(backend(422, { error: "below_minimum", message: "x", code: "WELCOME10", hint: "5000000" }));
         assert.equal(info.code, "below_minimum");

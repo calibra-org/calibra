@@ -1,7 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { type ErrorContext, errorMessageFor } from "#/lib/error-messages";
-import { apiError } from "#/lib/errors";
+import { apiError, type RefusedProduct } from "#/lib/errors";
 import { formatPrice } from "#/lib/format";
 
 /** A shopper-facing failure: a translated message plus what the UI needs to react to it. */
@@ -14,6 +14,8 @@ export interface ActionFailure {
     retryable: boolean;
     /** The number of units still available, for `E_INSUFFICIENT_STOCK`. */
     available?: number;
+    /** The products the refusal is about (`E_SAMPLE_PRODUCT`). */
+    products?: RefusedProduct[];
 }
 
 /** What every storefront server action returns: success with an optional payload, or a shopper-facing error. */
@@ -57,5 +59,6 @@ export async function fail(error: unknown, context: ErrorContext = "generic", fo
         field: info.field,
         retryable: message.retryable,
         ...(Number.isFinite(available) ? { available } : {}),
+        ...(info.products ? { products: info.products } : {}),
     };
 }

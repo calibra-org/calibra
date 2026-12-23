@@ -139,6 +139,9 @@ export function errorMessageFor(
         }
         return { key: `coupon_${code}`, retryable: false };
     }
+    if (code === "E_SAMPLE_PRODUCT") {
+        return { key: "sampleProduct", values: { count: info.products?.length ?? 1 }, retryable: false };
+    }
     if (code && CODE_KEYS[code]) return { key: CODE_KEYS[code]!, retryable: false };
     if (code === "E_NOT_FOUND" && context === "cart") return { key: "lineGone", retryable: false };
 
