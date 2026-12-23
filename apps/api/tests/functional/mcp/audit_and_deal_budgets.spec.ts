@@ -80,6 +80,7 @@ test.group("mcp / audit rows and deal budgets", (group) => {
         await admin().from("admin_audit_log").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("deals").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("product_reviews").where("tenant_id", TEST_TENANT_ID).delete();
+        await admin().from("inventory_movements").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("products").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("product_tags").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("coupons").where("tenant_id", TEST_TENANT_ID).delete();

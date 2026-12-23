@@ -107,6 +107,7 @@ test.group("mcp / grant writes", (group) => {
         await resetMcp();
         await truncatePhase05Tables();
         await admin().from("product_reviews").where("tenant_id", TEST_TENANT_ID).delete();
+        await admin().from("inventory_movements").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("products").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("product_categories").where("tenant_id", TEST_TENANT_ID).delete();
         await admin().from("coupons").where("tenant_id", TEST_TENANT_ID).delete();

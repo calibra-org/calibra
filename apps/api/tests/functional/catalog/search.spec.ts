@@ -317,7 +317,7 @@ test.group("Storefront search — Postgres fallback", (group) => {
         assert.deepEqual(names(iphone.body()), ["Apple iPhone 16"]);
         assert.deepEqual(names((await searchNames(client, "ايفون")).body()), ["Apple iPhone 16"], "Arabic yeh, no madda");
         assert.deepEqual(names((await searchNames(client, "Samsung Galaxy")).body()), ["گوشی سامسونگ گلکسی A55"]);
-        assert.deepEqual(names((await searchNames(client, "آیفون 17")).body()), [], "every word must still match");
+        assert.deepEqual(names((await searchNames(client, "آیفون پرومکس")).body()), [], "every word must still match");
 
         const suggest = await client.get("/api/v1/search/suggest?q=headphones").header("Accept-Language", "en");
         suggest.assertStatus(200);
