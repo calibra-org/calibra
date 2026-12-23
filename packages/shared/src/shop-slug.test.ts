@@ -14,6 +14,7 @@ describe("suggestShopSlug", () => {
         ["خانهٔ چوبی", "khane-choobi"],
         ["گالری نقره", "gallery-noghre"],
         ["كيف و كفش سارا", "kif-va-kafsh-sara"],
+        ["پوشاک آوا", "poushak-ava"],
         ["چرم ۲۴", "charm-24"],
         ["آجیل‌فروشی رضا", "ajil-foroushi-reza"],
         ["Aurora Home", "aurora-home"],

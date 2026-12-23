@@ -338,6 +338,10 @@ function spellLetter(letters: readonly string[], index: number): string {
     /** Two consonants never open a Persian word: the unwritten vowel between them is most often "a" («وزن» → vazn). */
     const opens = index === 0 && next !== undefined && next in CONSONANTS && !(next === "ه" && letters.length === 2);
 
+    /** «آوا», «آواز»: a "v" between two long vowels (the maddah is folded away before this point). */
+    const openAva = letters[0] === "ا" && letters[1] === "و" && letters[2] === "ا";
+    if (openAva && index < 2) return index === 0 ? "a" : "v";
+
     if (letter === "ا") return index === 0 && (next === "ی" || next === "و") ? "" : "a";
     if (letter === "ع") return afterVowel || beforeVowel ? "" : "a";
     if (letter === "و") {
