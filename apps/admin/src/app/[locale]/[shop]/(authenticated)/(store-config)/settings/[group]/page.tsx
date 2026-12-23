@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { RecordHeader } from "#/components/record/record-header";
+import { SamplesCard } from "#/components/samples/samples-card";
 import { requireCapability, shopCapabilities } from "#/lib/auth";
 import { ClientMessages } from "#/lib/i18n/client-messages";
 import { tabMetadataFor, type TabPage } from "#/lib/tab/metadata";
@@ -106,6 +107,7 @@ export default async function SettingsGroupPage({ params }: PageProps) {
             <div className="flex flex-col gap-5">
                 {header}
                 {isDedicatedView(group) ? <DedicatedView group={group} /> : <GenericSettingsView group={group} />}
+                {group === "general" && <SamplesCard />}
             </div>
         </SettingsSaveScope>
     );

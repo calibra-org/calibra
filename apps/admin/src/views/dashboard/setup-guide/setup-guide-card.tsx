@@ -6,6 +6,7 @@ import type { Locale } from "@raayti/shared/i18n";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 
+import { AddSamplesButton } from "#/components/samples/add-samples";
 import { RemoveSamplesButton } from "#/components/samples/sample-notice";
 import { Button, buttonVariants, IconButton } from "#/components/ui/button";
 import { Progress } from "#/components/ui/progress";
@@ -13,6 +14,7 @@ import { Check, ExternalLink, X } from "#/icons";
 import { formatDate, formatNumber } from "#/lib/format";
 import { AccountLink, Link } from "#/lib/i18n/navigation";
 import { runWithToast } from "#/lib/mutation-toast";
+import { useSamples } from "#/lib/queries/samples";
 import { type SetupGuide, type SetupStepKey, useDismissSetupGuide } from "#/lib/queries/setup-guide";
 import { useShop } from "#/lib/shop/shop-context";
 import { storefrontHomeUrl } from "#/lib/shop/shop-info";
@@ -254,13 +256,16 @@ export function WelcomeLine({ welcome }: { welcome: WelcomeFacts }) {
     );
 }
 
-/** What the samples are for and the way to remove them, on the card's last line. */
+/** The samples on the card's last line: what they are and the way out, or the offer to fill an empty shop with them. */
 function SamplesFooter({ guide }: { guide: SetupGuide }) {
     const t = useTranslations("SetupGuide.samples");
     const { state, products, orders } = guide.samples;
+    const { data: samples } = useSamples();
+    const offers = state !== "pending" && products === 0 && orders === 0 && samples?.can_add === true;
     const locale = useLocale() as Locale;
     let text: ReactNode = null;
-    if (state === "pending") text = t("pending");
+    if (offers) text = t("offer");
+    else if (state === "pending") text = t("pending");
     else if (state === "failed") text = t("failed");
     else if (products > 0 && orders > 0) {
         text = t("both", { products: formatNumber(products, locale), orders: formatNumber(orders, locale) });
@@ -272,7 +277,8 @@ function SamplesFooter({ guide }: { guide: SetupGuide }) {
             data-testid="setup-guide-samples"
         >
             <span>{text}</span>
-            {state === "ready" ? <RemoveSamplesButton /> : null}
+            {offers ? <AddSamplesButton variant="link" /> : null}
+            {state === "ready" && !offers ? <RemoveSamplesButton /> : null}
         </footer>
     );
 }

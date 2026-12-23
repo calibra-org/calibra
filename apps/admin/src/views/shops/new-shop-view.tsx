@@ -1,20 +1,20 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type ComponentType, type SVGProps, useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 
 import { PageHeader } from "#/components/PageHeader";
 import { SettingRow } from "#/components/record/setting-row";
+import { KindTiles } from "#/components/samples/kind-tiles";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Switch } from "#/components/ui/switch";
-import { Check, Cookie, CookingPot, Gem, Palette, Shirt, Smartphone, Sparkles, Store } from "#/icons";
+import { Check } from "#/icons";
 import { createShopAction, type CreateShopState } from "#/lib/account-actions";
 import { AccountLink } from "#/lib/i18n/navigation";
 import { accountRoutes } from "#/lib/routes";
-import { normaliseSlugInput, SHOP_KINDS, type ShopKind, type SlugNote, slugNote } from "#/lib/shops/new-shop";
-import { cn } from "#/lib/utils";
+import { normaliseSlugInput, type ShopKind, type SlugNote, slugNote } from "#/lib/shops/new-shop";
 import { ContactChange } from "#/views/profile/contact-change";
 
 import { suggestShopSlug } from "./slug";
@@ -42,17 +42,6 @@ const KNOWN_ERRORS = new Set([
     "E_TOO_MANY_REQUESTS",
     "E_SIGNUP_RATE_LIMITED",
 ]);
-
-const KIND_ICON: Record<ShopKind, ComponentType<SVGProps<SVGSVGElement>>> = {
-    fashion: Shirt,
-    digital: Smartphone,
-    beauty: Sparkles,
-    home: CookingPot,
-    food: Cookie,
-    jewellery: Gem,
-    handicraft: Palette,
-    other: Store,
-};
 
 /**
  * Creating a shop from the account (`/shops/new`), with the questions the site's sign-up asks: what the
@@ -180,32 +169,7 @@ function ShopForm({ locale, max, state, action, pending, needsPhone }: ShopFormP
                 <legend className="mb-2.5 font-medium text-foreground text-ui">
                     {t("kind.title")} <span className="font-normal text-muted-foreground">{t("kind.optional")}</span>
                 </legend>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {SHOP_KINDS.map((key) => {
-                        const Icon = KIND_ICON[key];
-                        const chosen = kind === key;
-                        return (
-                            <button
-                                key={key}
-                                type="button"
-                                aria-pressed={chosen}
-                                onClick={() => setKind(chosen ? null : key)}
-                                className={cn(
-                                    "flex min-h-11 items-center gap-2 rounded-md border px-2.5 py-2 text-start text-ui outline-none",
-                                    "transition-colors duration-150 hover:duration-0 motion-reduce:transition-none sm:min-h-20 sm:flex-col sm:justify-center sm:text-center",
-                                    "focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-solid focus-visible:outline-offset-1",
-                                    chosen
-                                        ? "border-selected-edge bg-selected font-medium text-foreground"
-                                        : "border-border text-muted-foreground hover:bg-accent hover:text-foreground",
-                                )}
-                                data-testid={`shop-kind-${key}`}
-                            >
-                                <Icon aria-hidden="true" className={cn("size-4.5 shrink-0", chosen && "text-primary")} />
-                                {t(`kind.${key}`)}
-                            </button>
-                        );
-                    })}
-                </div>
+                <KindTiles value={kind} onChange={setKind} />
             </fieldset>
 
             <fieldset className="grid gap-4" disabled={pending}>

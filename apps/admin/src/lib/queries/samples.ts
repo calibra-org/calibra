@@ -33,6 +33,30 @@ export function useSamples() {
     });
 }
 
+/** How long the dialog waits for the samples to arrive; they usually take under a second. */
+const ARRIVAL_WAIT_MS = 15_000;
+const ARRIVAL_POLL_MS = 700;
+
+/** `POST /admin/samples`, then waits until they are there. Resolves with the state it ended in. */
+export function useAddSamples() {
+    const locale = useLocale();
+    const shop = useShopSlug();
+    const queryClient = useQueryClient();
+    return useMutation<Samples["state"], Error, NonNullable<Samples["kind"]>>({
+        mutationFn: async (kind) => {
+            const until = Date.now() + ARRIVAL_WAIT_MS;
+            let { data } = await apiMutate<{ data: Samples }>("POST", "samples", { shop, locale, body: { kind } });
+            while (data.state === "pending" && Date.now() < until) {
+                await new Promise((resolve) => setTimeout(resolve, ARRIVAL_POLL_MS));
+                ({ data } = await apiGet<{ data: Samples }>("samples", { locale }));
+            }
+            queryClient.setQueryData<{ data: Samples }>(SAMPLES_KEY, { data });
+            return data.state;
+        },
+        onSuccess: () => void queryClient.invalidateQueries(),
+    });
+}
+
 /** `DELETE /admin/samples`. Products, orders, customers, reports and the guide all change, so every query refetches. */
 export function useRemoveSamples() {
     const locale = useLocale();

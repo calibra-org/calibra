@@ -12611,7 +12611,8 @@
             "failed": "The sample products could not be made. You can add your own product right away.",
             "both": "We added {products} sample products and {orders} sample orders. The figures on this page come from those orders.",
             "products": "{products} sample products are still in the shop.",
-            "figures": "The figures on this page come from sample orders. They start over with the first order a customer places in your shop."
+            "figures": "The figures on this page come from sample orders. They start over with the first order a customer places in your shop.",
+            "offer": "Want to see your shop full first? Add sample products, orders and customers."
         },
         "welcome": {
             "created": "This shop was created with {phone}. Not your number?",
@@ -12648,6 +12649,23 @@
                 "orders": "{label} orders",
                 "customers": "{label} customers"
             }
+        },
+        "add": {
+            "trigger": "Add samples",
+            "title": "Add sample data?",
+            "body": "8 products, a few sample orders and customers, and homepage banners are added so you can see a full shop. Remove them any time with one click.",
+            "confirm": "Add samples",
+            "cancel": "Cancel",
+            "kindReason": "Choose what you sell first.",
+            "ordersReason": "Your shop has real orders, and samples would blur their figures.",
+            "done": "Samples added",
+            "later": "The samples will arrive in a few minutes.",
+            "failed": "Could not add the samples"
+        },
+        "card": {
+            "title": "Sample data",
+            "present": "Sample products and orders are in your shop. Removing them keeps everything you made or edited.",
+            "absent": "See what a full shop looks like with a few sample products, orders and customers. Remove them any time."
         }
     },
     "Domains": {

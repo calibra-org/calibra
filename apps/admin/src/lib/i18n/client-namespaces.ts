@@ -29,6 +29,7 @@ export const ADMIN_SHELL_MESSAGES = [
     "Media",
     "MediaPicker",
     "Nav",
+    "NewShop.kind",
     "Notifications",
     "OrderStatus",
     "Orders.address",
