@@ -59,6 +59,12 @@ const nextConfig: NextConfig = {
      */
     deploymentId: process.env.RAAYTI_TAG || undefined,
     /**
+     * With a `deploymentId` and no build id of our own, Next names EVERY build the same
+     * (`build-TfctsWXpff2fKS`). The shared shell cache is keyed by the build id, so a new release then
+     * served the previous one's pages, whose stylesheets and scripts are gone. `null` = Next's random id.
+     */
+    generateBuildId: () => process.env.RAAYTI_TAG || null,
+    /**
      * `standalone` produces a self-contained server bundle in `.next/standalone/` — required for
      * the Dockerfile here. Do not switch back without rewriting it.
      */

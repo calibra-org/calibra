@@ -819,7 +819,7 @@ export function ShopLink(props: ShopLinkProps): ReactElement;
 ### 8.8 Cache handler behaviour (Redis)
 
 - **Keys.**
-  - Shells: `next:isr:{BUILD_ID}:{opaque key}`, stored as a gzip(level 1) of `v8.serialize({ value, lastModified })`, with TTL = the entry's `expire` (default 3600).
+  - Shells: `next:isr:{BUILD_ID}:{opaque key}` (the build id is the release tag, set in `next.config.ts`: Next would name every release the same), stored as a gzip(level 1) of `v8.serialize({ value, lastModified })`, with TTL = the entry's `expire` (default 3600).
   - Data: `next:uc:{key}`, stored as a JSON meta line plus the value bytes, with TTL = `expire`. Next's key already contains the build id and the arguments, and therefore the tenant.
 - **Tags.** `updateTags` / `revalidateTag` write the ledger, and the local mirror first. `refreshTags` runs once per request: one `ZRANGEBYSCORE` since the last sync, plus `HMGET` of the changed tags. The ISR handler refreshes the ledger in `get`.
   - An entry whose tag `expired` is newer than its timestamp is a miss.
