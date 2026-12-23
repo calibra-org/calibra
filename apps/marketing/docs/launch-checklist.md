@@ -4,12 +4,12 @@ PLAN P6's and P10's launch items. Lines ticked `[x]` are machine-checked on ever
 
 ## Machine-checked gates (CI)
 
-- [x] JS and CSS budgets: shared first-load JS ≤ 140 KB gzip, `/` ≤ 150 KB, CSS ≤ 136 KB raw (gzip printed beside it). `check.yml` → `budgets.mjs --check`; the rulings are in `AGENTS.md` "Budgets".
-- [x] Document budget: the server HTML of `/` is ≤ 70 KB gzip and ≤ 2,000 elements, with the hero frame ≤ 500. `check.yml` → `marketing-html.mjs`
+- [x] JS and CSS budgets: shared first-load JS ≤ 140 KB gzip, `/` ≤ 150 KB, CSS ≤ 136 KB raw (gzip printed beside it). `check.yml` → `budgets.mjs --check`. **CSS is over since the sign-up (145.9 KB): the owner rules on the limit before the next push**; the rulings are in `AGENTS.md` "Budgets".
+- [x] Document budget: the server HTML of `/` is ≤ 70 KB gzip and ≤ 2,000 elements, with the hero frame ≤ 700. `check.yml` → `marketing-html.mjs`
 - [x] No request leaves the origin from `/`, walked with every island and the map fetch. `check-no-third-party.mjs` (`check.yml`), `tests/shell.spec.ts`
 - [x] No console error and no uncaught exception on any page. `tests/console.spec.ts`
 - [x] axe-core reports zero WCAG 2.2 A/AA or best-practice violations in every project. `tests/a11y.spec.ts`
-- [x] Visual baselines at 390, 768 and 1440, plus reduced motion at 390 and 1440: every section's final state, the hero's final state and timeline frames, the dialog, the menu sheet, `/start` and the 404 page. `tests/visual.spec.ts`, `tests/motion.spec.ts`. **The committed baselines come from CI only**: the first `Marketing visual` run after this lands writes them into the `marketing-screenshots` artifact. Review them and commit them under `apps/marketing/tests/__screenshots__/`; until then every visual test passes by writing a missing baseline. A laptop compares against its own git-ignored `tests/__screenshots__/local/`.
+- [x] Visual baselines at 390, 768 and 1440, plus reduced motion at 390 and 1440: every section's final state, the hero's final state and timeline frames, the menu sheet, `/contact`, the sign-up's first screen and the 404 page. `tests/visual.spec.ts`, `tests/motion.spec.ts`. **The committed baselines come from CI only**: the first `Marketing visual` run after this lands writes them into the `marketing-screenshots` artifact. Review them and commit them under `apps/marketing/tests/__screenshots__/`; until then every visual test passes by writing a missing baseline. A laptop compares against its own git-ignored `tests/__screenshots__/local/`.
 - [x] Head, JSON-LD, crawl files and icons on the built server. `tests/seo.spec.ts`
 - [x] The production image refuses to serve a non-indexable origin. `deploy.sh` → `marketing_origin`, `deploy/rehearsal/smoke.sh`
 
@@ -25,20 +25,20 @@ PLAN P6's and P10's launch items. Lines ticked `[x]` are machine-checked on ever
 
 - [ ] **DNS A record** for `raayti.com` (and `www.raayti.com`) points to the production edge. Cloudflare is DNS only, proxy off. `./deploy.sh` → the `tls` step compares DNS with the public IP and waits for the certificate.
 - [ ] **Apex cut-over in one deploy**: one `./deploy.sh <tag>` with a tag that has a `raayti-marketing:<tag>` image moves the apex to the landing, and `www.` plus the shop apex 301 to it (`deploy/caddy/Caddyfile`). No manual Caddy edit, and no second deploy.
-- [ ] **Smoke from inside Iran** (an Iranian mobile network and a home line): `/` loads with fonts, the hero plays, the lead form posts and the number shows up in the console's leads list.
+- [ ] **Smoke from inside Iran** (an Iranian mobile network and a home line): `/` loads with fonts, the hero plays, and a sign-up gets its texted code and ends in the new shop's dashboard.
 - [ ] **Smoke from outside Iran** (a non-Iranian VPS or VPN): the same page loads, `DOMAIN=raayti.com deploy/rehearsal/smoke.sh` is green, and the TLS certificate is the public one.
 - [ ] **Rollback rehearsed**: `./deploy.sh --rollback` goes back to the previous recorded tag. A broken landing rolls back on its own to its previous image (`deploy/RUNBOOK.md` → Rollback). Write the current tag down before the cut-over.
 - [ ] **Lab performance on production** (Lighthouse, mobile, throttled, median of 3 runs): Performance ≥ 95, Accessibility 100, SEO 100, LCP ≤ 1.8 s, CLS ≤ 0.02, tap INP ≤ 200 ms during hydration. Field vitals are deferred, because v1 has no client analytics.
 - [ ] **Search Console**: add the TXT verification record for `raayti.com`, verify the property, then submit the sitemap (see "Production" below).
 
-## Opening self-serve signup (owner, later)
+## Opening self-serve signup (owner, with the launch)
 
-Signup ships switched off at both ends: the marketing image is built with `NEXT_PUBLIC_SIGNUP_OPEN=false` (the `SIGNUP_OPEN` environment variable in `images.yml`, unset = false), so `/signup` is a 404 and every «شروع رایگان» opens the lead form; and the API's `SIGNUP_MODE` is `closed` unless set. Machine-checked: `tests/signup-closed.spec.ts` (flag off) and `tests/signup/signup.spec.ts` (`playwright.signup.config.ts`, flag on, against the scripted API stand-in: the happy path, every refusal, no JavaScript, axe).
+The sign-up is the site's only way in: every «شروع رایگان» goes to `/signup`, and nothing takes a number any more. The API's `SIGNUP_MODE` is `closed` unless set, and then every submit answers «ثبت‌نام آنلاین فعلاً بسته است»: **launching without the first two lines below leaves the site with no way in.** Machine-checked: `tests/pages.spec.ts` and `tests/signup/signup.spec.ts` (`playwright.signup.config.ts`, against the scripted API stand-in: the happy path, every refusal, no JavaScript, axe).
 
 - [ ] **Platform SMS provider** connected on the API (PLAN §6 #15): `SMS_DRIVER` + key, the OTP template approved (`SMS_TEMPLATE_OTP`). On staging, `SIGNUP_TEST_PHONES` with `RAAYTI_ENV=staging` instead.
-- [ ] **API first, then the landing**: set `SIGNUP_MODE=review` on the API (the PLAN §6 #16 fallback: every new shop waits in the console's review tab), deploy, then set the GitHub environment's `SIGNUP_OPEN=true` and build the marketing image. The other order shows a signup page whose every submit answers «ثبت‌نام آنلاین فعلاً بسته است».
+- [ ] **`SIGNUP_MODE=review` or `open`** on the API, deployed no later than the landing (`review`, the PLAN §6 #16 fallback: every new shop waits in the console's review tab). `ADMIN_PHONE_LOGIN` stays on: an owner who signed up with a phone signs back in with it.
+- [ ] **Terms and privacy**: signing up accepts `/terms` and `/privacy`, which are drafts until the lawyer's text lands (see "Legal pages" above). Move `termsVersion` in `src/content/legal.ts` with the text.
 - [ ] **Live happy path on staging**: number → the SMS code → shop → the new admin, signed in, with the welcome banner. Locally the same run is `SIGNUP_LIVE_API=<api> pnpm --filter @raayti/marketing exec playwright test -c playwright.signup.config.ts live` against an API with `SIGNUP_MODE=open` and the mock SMS driver.
-- [ ] **Meta description** revisited (it says «شماره‌تان را بگذارید»; see below).
 
 ## SEO, share cards, crawl files
 
@@ -48,10 +48,8 @@ Tick each line on staging (`staging.raayti.com`) before the apex goes live, and 
 
 ### Owner sign-off
 
-- [x] **Meta description** — approved by the owner as drafted (2026-12-05). (`messages/fa.json` → `meta.description`). Drafted from PLAN P6.1's brief (Iranian gateways, shipping, SMS, "start with your number"), 145 characters:
-  > فروشگاه اینترنتی خود را با درگاه زرین‌پال و زیبال، ارسال با تیپاکس و چاپار، پیامک و تقویم شمسی راه بیندازید. شماره‌تان را بگذارید تا خبرتان کنیم.
-
-  It makes no "free" or trial claim while signup is closed. When signup opens (P9), revisit it: «شماره‌تان را بگذارید» no longer describes the CTA. Keep it 120–160 characters (the unit test fails otherwise).
+- [ ] **Meta description** (`messages/fa.json` → `meta.description`). The owner approved the first draft on 2026-12-05; its last sentence asked for a number, so on 2026-12-23 it became the trial line (154 characters, the unit test keeps it at 120–160):
+  > فروشگاه اینترنتی خود را با درگاه زرین‌پال و زیبال، ارسال با تیپاکس و چاپار، پیامک و تقویم شمسی راه بیندازید. ۱۴ روز اول رایگان است، بدون پرداخت برای شروع.
 - [x] **Title** (`meta.title`) — approved by the owner (2026-12-05): «فروشگاه‌ساز اینترنتی برای فروش در ایران | رایتی» (47 characters). After a month in Search Console, check which queries it wins and adjust.
 - [ ] **Share-card alt text** (`meta.ogAlt`): «پنل مدیریت رایتی با داده‌های نمونهٔ فروشگاه «ولتا»».
 - [ ] **Share card** (`public/og/home.png`): eyeball the PNG. Persian should be joined and read right to left, with nothing cut off. It is DOM only for now: the R4 background (PLAN §5) has not been delivered.

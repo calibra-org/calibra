@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
 
 import { LogoSlot } from "#/components/brand/logo-slot";
 import { SignupFlow } from "#/components/signup/signup-flow";
@@ -22,7 +21,7 @@ import {
     readUtm,
     signupCookieName,
 } from "#/lib/signup/flow";
-import { signupOpen, siteUrl } from "#/lib/site";
+import { siteUrl } from "#/lib/site";
 import { previewStrings } from "#/mocks/signup-preview/preview-strings";
 import "#/components/cta/switch.css";
 import "#/components/signup/signup.css";
@@ -43,23 +42,21 @@ interface SignupPageProps {
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
 /**
- * A blocking route, like `/start`: the no-JS flow picks its step from the signup cookie, which only
+ * A blocking route: the no-JS flow picks its step from the signup cookie, which only
  * a request-time render can read, and a streamed `<Suspense>` hole would need a script to appear.
  */
 export const instant = false;
 
 /**
  * `/signup` (PLAN P9): phone → code → (the phone's shops) → what it sells → name and address →
- * building → the new shop's dashboard, signed in. Only while `NEXT_PUBLIC_SIGNUP_OPEN=true`; otherwise it is a 404
- * and every «شروع رایگان» keeps opening the lead form. With signup open but the API's
- * `SIGNUP_MODE` closed, every submit answers `E_SIGNUP_PAUSED` and the page says so.
+ * building → the new shop's dashboard, signed in. While the API's `SIGNUP_MODE` is closed,
+ * every submit answers `E_SIGNUP_PAUSED` and the page says so, with a way in for a shop that exists.
  *
  * The step comes from the httpOnly signup cookie the server action writes; a refused no-JS submit
  * adds `?e=` (and the typed values in a one-minute flash cookie). `?ref=` and `utm_*` are carried
  * into the flow when the code is first sent.
  */
 export default async function SignupPage({ params, searchParams }: SignupPageProps) {
-    if (!signupOpen) notFound();
     const { locale } = await params;
     setRequestLocale(locale);
     const query = await searchParams;

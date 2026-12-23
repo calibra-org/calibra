@@ -47,7 +47,7 @@ interface PageProps {
 /**
  * The landing, top to bottom in PLAN §3.1 order: hero, integrations, manifesto, the DM section, the
  * four chapters and the craft band, continuity, support (owner-gated: renders nothing until the
- * owner's channels exist), the FAQ and the final CTA with the inline lead form at `#start`.
+ * owner's channels exist), the FAQ and the final CTA.
  * The site's structured data (`Organization`, `WebSite`, `SoftwareApplication`) opens `main`.
  * Keylines per §3.3a: after the manifesto, between the DM section and each chapter, and before
  * support / the FAQ (the footer draws the seventh); none between chapter 4 and the craft band.

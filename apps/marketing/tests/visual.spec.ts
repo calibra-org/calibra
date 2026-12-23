@@ -95,14 +95,6 @@ test.describe("sections @visual", () => {
 });
 
 test.describe("overlays @visual", () => {
-    test("lead dialog", async ({ page }) => {
-        await openReady(page);
-        await page.locator("header a[data-ref=header]").click();
-        await expect(page.locator(".mk-lead-dialog")).toHaveJSProperty("open", true);
-        await page.waitForTimeout(400);
-        await expect(page).toHaveScreenshot("overlay-lead-dialog.png");
-    });
-
     test("phone menu", async ({ page }) => {
         test.skip(!isPhone(page), "the sheet exists under 768 only");
         await openReady(page);
@@ -115,8 +107,8 @@ test.describe("overlays @visual", () => {
 
 test.describe("pages @visual", () => {
     for (const [name, path] of [
-        ["start-ok", "/start?s=ok&m=0912****567"],
-        ["start-down", "/start?s=down"],
+        ["contact", "/contact"],
+        ["signup", "/signup"],
         ["not-found", "/no-such-page"],
     ] as const) {
         test(name, async ({ page }, testInfo) => {

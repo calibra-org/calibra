@@ -12,13 +12,14 @@ export const ensureStatic = "navigation";
 export const generateMetadata = () => legalMetadata("privacy");
 
 /** The draft's sections, keys of `legal.privacy`, each a title and a paragraph. */
-const SECTIONS = ["form", "abuse", "cookies"] as const;
+const SECTIONS = ["signup", "abuse", "cookies"] as const;
 
 /**
- * «حریم خصوصی» (PLAN P5.11), the page the lead form's consent line links to. A draft until the
+ * «حریم خصوصی» (PLAN P5.11), the page the sign-up's button accepts. A draft until the
  * owner's lawyer reviews it (PLAN §6 #13), and limited to what the system does today, each point
- * listed with its evidence in `docs/claims.md`: what the form stores, that the IP and user agent are
- * kept only as a one-way hash, and that the site sets no cookie and loads nothing from elsewhere.
+ * listed with its evidence in `docs/claims.md`: what the sign-up stores, that its record keeps the
+ * IP and user agent only as a one-way hash, which cookies the sign-up sets, and that the site loads
+ * nothing from elsewhere.
  */
 export default async function PrivacyPage({ params }: { params: Promise<{ locale: MarketingLocale }> }) {
     const { locale } = await params;

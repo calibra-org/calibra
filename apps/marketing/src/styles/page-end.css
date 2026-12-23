@@ -1,5 +1,5 @@
 /* -------------------------------------------------------------------------- */
-/*  The page end (P5): FAQ, final-CTA crop, lead form and dialog               */
+/*  The page end (P5): FAQ, final-CTA crop                                     */
 /* -------------------------------------------------------------------------- */
 
 /**
@@ -115,138 +115,14 @@
 }
 
 /**
- * The lead form (`components/lead/lead-form.tsx`). The honeypot is moved off-screen, not
+ * The sign-up's honeypot (`components/signup/phone-step.tsx`), moved off-screen, not
  * `display: none`: bots that skip hidden fields would skip it too. It is `aria-hidden` and out of
  * the tab order, so no person meets it.
  */
-.mk-lead-trap {
+.mk-trap {
     position: absolute;
     inset-inline-start: -10000px;
     inline-size: 1px;
     block-size: 1px;
-    overflow: hidden;
-}
-
-/** The success check draws its tick once (400ms) when the panel appears; still under reduced motion. */
-@media (prefers-reduced-motion: no-preference) {
-    .mk-lead-success:not([hidden]) .mk-lead-check path {
-        stroke-dasharray: 24;
-        animation: mk-lead-tick 400ms var(--ease-out) 120ms backwards;
-    }
-}
-
-@keyframes mk-lead-tick {
-    from {
-        stroke-dashoffset: 24;
-    }
-    to {
-        stroke-dashoffset: 0;
-    }
-}
-
-/**
- * The lead dialog (`components/lead/lead-dialog.tsx`, craft §2.12): 440px, centred, `--dialog`
- * paper on the admin's modal shadow, over the `--overlay` scrim. It rises 8px from .98 over 260ms on
- * the admin's overlay curve, and leaves the same way (`allow-discrete` keeps it in the top layer
- * while it fades). Under 768 it is a bottom sheet: full width, 12px top corners, rising 24px, its
- * height capped to the dynamic viewport so the in-app browsers' toolbars never hide the submit.
- * Reduced motion: the fade only. The page under it does not scroll while it is open.
- */
-.mk-lead-dialog {
-    inline-size: min(440px, calc(100vw - 32px));
-    max-inline-size: none;
-    max-block-size: calc(100dvh - 48px);
-    margin: auto;
-    padding: 0;
-    border: 0;
-    border-radius: calc(var(--radius) + 4px);
-    background-color: hsl(var(--dialog));
-    color: hsl(var(--dialog-foreground));
-    box-shadow: var(--shadow-modal-value);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    opacity: 0;
-    translate: 0 8px;
-    scale: 0.98;
-    transition:
-        opacity 260ms var(--ease-overlay),
-        translate 260ms var(--ease-overlay),
-        scale 260ms var(--ease-overlay),
-        overlay 260ms allow-discrete,
-        display 260ms allow-discrete;
-}
-
-.mk-lead-dialog[open] {
-    opacity: 1;
-    translate: 0 0;
-    scale: 1;
-}
-
-@starting-style {
-    .mk-lead-dialog[open] {
-        opacity: 0;
-        translate: 0 8px;
-        scale: 0.98;
-    }
-}
-
-.mk-lead-dialog::backdrop {
-    background-color: hsl(var(--overlay));
-    opacity: 0;
-    transition:
-        opacity 260ms var(--ease-overlay),
-        overlay 260ms allow-discrete,
-        display 260ms allow-discrete;
-}
-
-.mk-lead-dialog[open]::backdrop {
-    opacity: 1;
-}
-
-@starting-style {
-    .mk-lead-dialog[open]::backdrop {
-        opacity: 0;
-    }
-}
-
-@media (max-width: 767px) {
-    .mk-lead-dialog {
-        inline-size: 100%;
-        max-block-size: calc(100dvh - 24px);
-        margin: auto 0 0;
-        border-radius: calc(var(--radius) + 4px) calc(var(--radius) + 4px) 0 0;
-        translate: 0 24px;
-        scale: 1;
-    }
-
-    @starting-style {
-        .mk-lead-dialog[open] {
-            translate: 0 24px;
-            scale: 1;
-        }
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .mk-lead-dialog,
-    .mk-lead-dialog[open] {
-        translate: none;
-        scale: none;
-    }
-
-    @starting-style {
-        .mk-lead-dialog[open] {
-            translate: none;
-            scale: none;
-        }
-    }
-}
-
-/** Once the number is taken, the dialog's intro («…شماره‌تان را بگذارید…») no longer asks for it. */
-.mk-lead-dialog:has(.mk-lead-success:not([hidden])) .mk-lead-intro {
-    display: none;
-}
-
-html:has(.mk-lead-dialog[open]) {
     overflow: hidden;
 }

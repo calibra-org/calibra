@@ -30,7 +30,7 @@ const SNAPSHOTS = process.env.CI ? "{testDir}/__screenshots__" : "{testDir}/__sc
 
 export default defineConfig({
     testDir: "./tests",
-    /** The signup e2e needs a flag-on build and the API stand-in: `playwright.signup.config.ts`. */
+    /** The signup e2e needs the API stand-in: `playwright.signup.config.ts`. */
     testIgnore: ["**/signup/**"],
     snapshotPathTemplate: `${SNAPSHOTS}/{projectName}/{arg}{ext}`,
     fullyParallel: false,

@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The 404 (PLAN P5.11), inside the site's layout so the header, footer and the «شروع رایگان» dialog
+ * The 404 (PLAN P5.11), inside the site's layout so the header and footer
  * stay: «این صفحه پیدا نشد.», a line that does not blame the visitor, and two ways on, the home page
  * and «شروع رایگان». Unknown paths reach it through the `[...rest]` catch-all; Next adds the 404
  * status and `noindex`, and the metadata says `noindex` too. The R5 still life (PLAN §5) can join it

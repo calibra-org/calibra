@@ -5,8 +5,7 @@ import { messengerBase } from "#/lib/site";
 /**
  * The support channels (PLAN §6 owner input #8). Every field stays `null` until the owner supplies
  * the real value; while `phone` is `null` the support section is not rendered, the footer has no
- * «پشتیبانی» column and the lead form's success line has no Bale nudge (PLAN §3.1 rows 11, 14 and
- * «lead»). Never put a placeholder number here: the page would publish it.
+ * «پشتیبانی» column and `/contact` lists none (PLAN §3.1 rows 11 and 14). Never put a placeholder number here: the page would publish it.
  */
 export interface SupportContent {
     /** The landline as it should read, e.g. `۰۲۱ ۱۲۳۴ ۵۶۷۸`; its `tel:` link is derived from it. */

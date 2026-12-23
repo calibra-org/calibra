@@ -360,7 +360,7 @@
 
     html {
         color-scheme: only light;
-        /** Anchor jumps («امکانات», `#start`, …) land clear of the fixed header (§3.3b). */
+        /** Anchor jumps («امکانات», `#faq`, …) land clear of the fixed header (§3.3b). */
         scroll-padding-top: calc(var(--mk-header-h) + 24px);
         -webkit-text-size-adjust: 100%;
         text-size-adjust: 100%;

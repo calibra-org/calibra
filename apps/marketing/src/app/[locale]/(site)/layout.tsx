@@ -8,7 +8,7 @@ interface LayoutProps {
     params: Promise<{ locale: string }>;
 }
 
-/** Every page of the site but the sign-up: header, footer and, while signup is closed, the lead dialog. */
+/** Every page of the site but the sign-up: the skip link, the header and the footer. */
 export default async function SiteLayout({ children, params }: LayoutProps) {
     setRequestLocale((await params).locale);
     return <SiteChrome>{children}</SiteChrome>;

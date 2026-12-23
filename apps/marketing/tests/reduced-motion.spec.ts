@@ -124,21 +124,8 @@ test.describe("reduced-motion audit", () => {
         await capture(page, testInfo, "rm-11-map");
     });
 
-    test("dialog, menu and FAQ: instant or fade only", async ({ page }, testInfo) => {
+    test("menu and FAQ: instant or fade only", async ({ page }, testInfo) => {
         await openReady(page);
-        await page.locator("header a[data-ref=header]").click();
-        await expect(page.locator(".mk-lead-dialog")).toHaveJSProperty("open", true);
-        const moving = await page.evaluate(
-            () =>
-                document
-                    .querySelector(".mk-lead-dialog")!
-                    .getAnimations({ subtree: true })
-                    .filter((a) => a instanceof CSSTransition && /transform|translate|scale/.test(a.transitionProperty)).length,
-        );
-        expect(moving, "the dialog never slides under reduced motion").toBe(0);
-        await capture(page, testInfo, "rm-12-dialog");
-        await page.keyboard.press("Escape");
-
         const faq = page.locator("section[aria-labelledby='faq-title'] details").first();
         await revealDeferred(page);
         await centre(page, "section[aria-labelledby='faq-title']");

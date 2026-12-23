@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { isPhone, openReady } from "../ready";
 
 /**
- * Signup e2e, run by `playwright.signup.config.ts` against a flag-on build and the scripted API
+ * Signup e2e, run by `playwright.signup.config.ts` against a finished build and the scripted API
  * stand-in (`api-stub.mjs`, which picks each case from the typed number, code or address). A sign-up
  * ends on the dashboard's handoff URL, answered by the stub's admin stand-in on :3435 (the admin app
  * is not part of this run). `MK_AUDIT_DIR` set: every step and refusal is also saved as a full-page
@@ -318,6 +318,30 @@ test.describe("signup with JavaScript", () => {
         await page.waitForURL(ADMIN);
     });
 
+    test("a step posted from an older deploy's page reloads once, then shows the error page", async ({ page }, info) => {
+        test.skip(info.project.name !== "1440", "one project is enough");
+        /** What a new container answers for an action id it does not have (Next 16's unrecognized action). */
+        await page.route("**/signup*", (route) =>
+            route.request().method() === "POST"
+                ? route.fulfill({
+                      status: 404,
+                      headers: { "x-nextjs-action-not-found": "1", "content-type": "text/plain" },
+                      body: "",
+                  })
+                : route.fallback(),
+        );
+        await openReady(page, "/signup?ref=hero");
+        const reloaded = page.waitForEvent("load");
+        await sendCode(page, "09120000001");
+        await reloaded;
+        await expect(heading(page)).toHaveText(COPY.phoneTitle);
+        await expect(page).toHaveURL(/ref=hero/);
+        /** A second one within the minute leaves the error page instead of looping. */
+        await openReady(page, "/signup?ref=hero");
+        await sendCode(page, "09120000001");
+        await expect(heading(page)).toHaveText("مشکلی پیش آمد.");
+    });
+
     test("a phone with shops can make another", async ({ page }) => {
         await openReady(page, "/signup");
         await sendCode(page, "09120000006");
@@ -589,8 +613,8 @@ test.describe("signup without JavaScript", () => {
     });
 });
 
-test.describe("the landing with signup open", () => {
-    test("every start CTA goes to /signup with its ref; no lead dialog; «ورود» goes to the dashboard", async ({ page }, info) => {
+test.describe("the landing's ways in", () => {
+    test("every start CTA goes to /signup with its ref; «ورود» goes to the dashboard", async ({ page }, info) => {
         test.skip(info.project.name !== "1440", "one width is enough for the markup");
         await openReady(page, "/");
         const ctas = page.locator("a[data-ref]");
@@ -603,8 +627,6 @@ test.describe("the landing with signup open", () => {
         await expect(signIn).toHaveCount(2);
         for (const link of await signIn.all()) expect(await link.getAttribute("href")).toBe("http://admin.localhost:3435/");
         await expect(page.locator("#mk-menu a", { hasText: "ورود" })).toHaveAttribute("href", "http://admin.localhost:3435/");
-        await expect(page.locator("dialog")).toHaveCount(0);
-        await expect(page.locator("#start")).toHaveCount(0);
         await expect(page.getByText("۱۴ روز رایگان · بدون پرداخت برای شروع")).toBeVisible();
         await expect(page.getByText("اگر اشتراک را ادامه ندهید؟")).toBeAttached();
         await expect(page.getByText("بعد از ۱۴ روز چه می‌شود؟")).toBeAttached();

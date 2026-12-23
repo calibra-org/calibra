@@ -12,7 +12,7 @@ interface CopyColourProps {
     copiedLabel: string;
 }
 
-/** A palette swatch: pressing it copies the hex. The strings come as props, so no catalog ships. */
+/** A palette swatch: pressing it copies the hex. Its name is its own text after a hidden «کپی کد رنگ». The strings come as props, so no catalog ships. */
 export function CopyColour({ hex, label, copyLabel, copiedLabel }: CopyColourProps) {
     const [copied, setCopied] = useState(false);
     useEffect(() => {
@@ -26,12 +26,7 @@ export function CopyColour({ hex, label, copyLabel, copiedLabel }: CopyColourPro
             () => undefined,
         );
     return (
-        <button
-            type="button"
-            aria-label={copyLabel}
-            onClick={copy}
-            className="group flex w-full flex-col rounded-md text-start mk-focus-ring"
-        >
+        <button type="button" onClick={copy} className="group flex w-full flex-col rounded-md text-start mk-focus-ring">
             <span
                 aria-hidden
                 className="grid h-13 w-full place-items-center rounded-md border border-border"
@@ -39,6 +34,7 @@ export function CopyColour({ hex, label, copyLabel, copiedLabel }: CopyColourPro
             >
                 {copied ? <Check className="size-5 rounded-full bg-card p-0.5 text-foreground" /> : null}
             </span>
+            <span className="sr-only">{copyLabel}</span>
             <span className="mt-2 text-mk-caption text-foreground-heading">{label}</span>
             <bdi lang="en" dir="ltr" className="self-start text-mk-caption text-muted-foreground select-text">
                 {hex}

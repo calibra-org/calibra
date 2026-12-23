@@ -16,11 +16,11 @@ interface SubPageProps {
 }
 
 /**
- * The shell of every page that is not the landing (`/start`, the legal pages, the 404 and the error
- * page): the page's `main#main` under the fixed header (the hero's 96 / 72 / 40px of air), one
+ * The shell of every page that is not the landing (contact, the legal pages, the 404 and the
+ * error page): the page's `main#main` under the fixed header (the hero's 96 / 72 / 40px of air), one
  * reading column of 40rem at the inline start, an optional banner and eyebrow, the H1 at display-2,
  * the lede, then the page's own content. The header and footer come from the layout, so these pages
- * keep the site's navigation and the «شروع رایگان» dialog.
+ * keep the site's navigation.
  */
 export function SubPage({ eyebrow, title, lead, banner, children }: SubPageProps) {
     return (

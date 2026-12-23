@@ -93,7 +93,7 @@ Mocks show demo data for «ولتا» (`src/mocks/demo-shop.ts`), labelled as sa
 |---|---|---|
 | ☐ | Products, orders and coupon codes export to CSV whenever the owner wants (export card, `faq.leaving.a`) | products `apps/api/start/routes/admin_product_exports.ts`; orders `apps/api/start/routes/admin_orders.ts:16`; coupons `apps/api/start/routes/admin_coupons.ts:12` |
 | ☐ | Own domain, connected by the Raayti team; the certificate is issued and renewed automatically (domain card, `faq.domain.a`) | operator-attached domains with on-demand TLS, `deploy/caddy/Caddyfile` (`on_demand_tls`, line 44); "we connect it", never "connect it yourself" (08 §0.2) |
-| — | «اگر اشتراک را ادامه ندهید؟» (paused storefront, open admin) | not rendered until P9 ships the trial; «چیزی پاک نمی‌شود» waits for the owner's retention ruling (PLAN §6 #10) |
+| ☐ | «اگر اشتراک را ادامه ندهید؟»: the shop is paused for customers, the dashboard and the exports stay open (lapse card, `/terms`) | `apps/api/app/services/platform/trial_service.ts:62-73` (maintenance on, which closes the storefront only); lifted once the invoice is paid, `liftTrialPauseAfterPayment` in the same file. «چیزی پاک نمی‌شود» waits for the owner's retention ruling (PLAN §6 #10) |
 
 ## FAQ
 
@@ -104,12 +104,14 @@ Mocks show demo data for «ولتا» (`src/mocks/demo-shop.ts`), labelled as sa
 | ☐ | SMS through Raayti's account or the shop's own Kavenegar, SMS.ir or Ghasedak | `apps/api/app/services/messaging/sms_registry.ts` |
 | ☐ | Import from Excel or CSV with a preview and a warning when a price changes by more than half | see Chapter 1 «Bulk product import» row |
 | — | «پول فروش کجا واریز می‌شود؟» | omitted until the owner answers (PLAN §6 #9) |
-| — | «بعد از ۱۴ روز چه می‌شود؟» | rendered only with `NEXT_PUBLIC_SIGNUP_OPEN=true` (P9) |
+| ☐ | «بعد از ۱۴ روز چه می‌شود؟»; 14 free days with nothing to pay to start (hero, final CTA, meta description, `/terms`) | see the lapse row above; `SIGNUP_TRIAL_DAYS` (14 unless the operator changes it: change the copy with it) |
 
-## Lead form and the privacy draft
+## Contact, terms and the privacy draft
 
 | ✓ | Claim | Evidence |
 |---|---|---|
-| ☐ | The form stores the mobile number and the shop name or Instagram handle, to call about the shop's setup | `apps/api/app/services/platform/lead_service.ts`; `apps/api/database/migrations/1750042000000_create_platform_leads.ts` |
-| ☐ | The IP and user agent are kept only as a one-way hash | `apps/api/app/services/platform/lead_service.ts:67` (HMAC-SHA256 with `APP_KEY`) |
-| ☐ | The site sets no cookie, has no outside analytics, and loads every file (fonts included) from Raayti | `src/lib/i18n/routing.ts` (`localeCookie: false`); `tests/shell.spec.ts` (every request on the site's origin); `scripts/check-no-third-party.mjs`. Re-check when the enamad seal (an outside image) lands in the footer |
+| ☐ | A shop writes to Raayti from «پشتیبانی» in the dashboard and reads the answer there (`/contact`) | `docs/support.md`; `apps/admin/messages/fa.json` → `Nav.support` |
+| ☐ | The sign-up stores the mobile number, the shop's name, address and kind, and where the visitor came from (`ref`, `utm`) | `apps/api/database/migrations/1750043000000_create_signup_tables.ts` (`signups`); `attributes.signup` in `apps/api/app/services/platform/signup_service.ts` |
+| ☐ | The signup record keeps the IP and user agent only as a one-way hash | `clientHash` in `apps/api/app/services/platform/public_form.ts` (HMAC-SHA256 with `APP_KEY`). The claim is about that record alone: using the one-time sign-in link stores the plain IP (`signup_handoff_tokens.consumed_ip`, `apps/api/app/services/auth/signup_handoff_service.ts`). Tell the lawyer |
+| ☐ | The pages about Raayti set no cookie; the sign-up keeps its step in one for at most 20 minutes and deletes it once the shop is made | `src/lib/i18n/routing.ts` (`localeCookie: false`); `src/app/[locale]/(flow)/signup/actions.ts` (`writeFlow`, `clearFlow`; without JavaScript a one-minute cookie also carries typed values back); `tests/pages.spec.ts` |
+| ☐ | No outside analytics, and every file (fonts included) comes from Raayti | `tests/shell.spec.ts` (every request on the site's origin); `scripts/check-no-third-party.mjs`. Re-check when the enamad seal (an outside image) lands in the footer |

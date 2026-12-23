@@ -287,9 +287,7 @@ test.describe("hero", () => {
         await expect(before).toHaveCSS("opacity", reduced ? "0" : "1");
         const cta = noJs.locator("main a[data-ref='hero']");
         await expect(cta).toBeVisible();
-        /** Without the dialog island the CTA is a plain jump to the inline form. */
-        await expect(cta).toHaveAttribute("href", "/#start");
-        await expect(noJs.locator("#start form")).toHaveCount(1);
+        await expect(cta).toHaveAttribute("href", "/signup?ref=hero");
         await context.close();
     });
 

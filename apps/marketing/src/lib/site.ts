@@ -23,9 +23,6 @@ export const productionOrigin = "https://raayti.com";
  */
 export const indexable = siteUrl.origin === productionOrigin;
 
-/** Whether self-serve signup is open (P9): every «شروع رایگان» then links to `/signup`, not `#start`. */
-export const signupOpen = process.env.NEXT_PUBLIC_SIGNUP_OPEN === "true";
-
 /**
  * The shop admins' URL template when `ADMIN_URL_TEMPLATE` is unset: one admin host, the shop in the
  * path (`https://dashboard.<site host>/<slug>`), the layout production and staging share

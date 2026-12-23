@@ -13,7 +13,7 @@ import { reloadOnceIfStaleAction } from "#/lib/stale-action";
  * again) and a way home. It names no error detail: production messages are generic anyway, and the
  * digest belongs in the server log, not on the page.
  *
- * A lead form posted from a page of an older image (Next's "Server Action not found") reloads once
+ * A sign-up step posted from a page of an older image (Next's "Server Action not found") reloads once
  * instead (`reloadOnceIfStaleAction`): «دوباره امتحان کنید» would post the same unknown action id.
  *
  * The markup repeats `SubPage`'s shell with plain class strings instead of importing it: this chunk

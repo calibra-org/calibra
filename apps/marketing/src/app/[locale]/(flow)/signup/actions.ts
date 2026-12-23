@@ -35,7 +35,7 @@ import {
     signupCookieName,
     viewForFlow,
 } from "#/lib/signup/flow";
-import { signupOpen, siteUrl } from "#/lib/site";
+import { siteUrl } from "#/lib/site";
 
 /** E5 provisions a whole shop, sample products included, so it gets longer than the other calls. */
 const CREATE_TIMEOUT_MS = 20000;
@@ -343,7 +343,6 @@ async function restart(keepPhone: boolean): Promise<Outcome> {
 }
 
 async function run(intent: string | null, form: FormData): Promise<Outcome> {
-    if (!signupOpen) return paused();
     switch (intent as SignupIntent | null) {
         case "phone":
             return sendCode(form, false);
@@ -384,7 +383,7 @@ function originSearch(form: FormData, flow: SignupFlow | null): Record<string, s
  * to existing ones), `kind` and `kind_edit` (what it sells), `create` (E5), `edit` and `restart` (drop
  * the flow).
  *
- * Two callers, one action, like the lead form:
+ * Two callers, one action:
  * - With JavaScript the island adds `js=1` and renders the returned state in place (the building
  *   screen, then `location.assign(handoff)`).
  * - Without it the browser posts natively and the action answers with a 303 (post/redirect/get): to
@@ -412,7 +411,6 @@ export async function signupAction(previous: SignupState, form: FormData): Promi
  * already moved on when this runs and sends the kind with E5 anyway, so it answers nothing.
  */
 export async function rememberKind(kind: ShopKind | null): Promise<void> {
-    if (!signupOpen) return;
     const flow = await readFlow();
     if (flow?.token) await writeFlow({ ...flow, kind: readShopKind(kind) });
 }

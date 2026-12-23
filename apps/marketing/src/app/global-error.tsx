@@ -44,8 +44,8 @@ const button: CSSProperties = {
  * The last-resort error page (PLAN P5.11), for a failure in the root layout itself. Self-contained
  * by necessity: its own `<html lang="fa" dir="rtl">`, the system font stack, inline styles, the copy
  * from `ERROR_COPY`, and «دوباره امتحان کنید» (`retry`) plus a plain link home (a full page load:
- * the router may be what failed). The header's lead dialog lives in the layout, so a stale action
- * from it lands here and reloads once (`reloadOnceIfStaleAction`), as on the page-level boundary.
+ * the router may be what failed). A stale action that lands here reloads once
+ * (`reloadOnceIfStaleAction`), as on the page-level boundary.
  */
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
     useEffect(() => {

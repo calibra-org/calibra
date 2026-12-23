@@ -179,7 +179,7 @@ export default async function BrandPage({ params }: { params: Promise<{ locale: 
                                         <CopyColour
                                             hex={hex}
                                             label={t(`colours.${key}`)}
-                                            copyLabel={t("colours.copy", { name: t(`colours.${key}`) })}
+                                            copyLabel={t("colours.copy")}
                                             copiedLabel={t("colours.copied")}
                                         />
                                     </li>

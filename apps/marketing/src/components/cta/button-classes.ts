@@ -1,5 +1,5 @@
 /**
- * The page buttons' class strings (see `button.tsx`), apart from `cn` so a client island (the lead
+ * The page buttons' class strings (see `button.tsx`), apart from `cn` so a client island (the sign-up
  * form) can use them without shipping `tailwind-merge`: {@link plainButtonClasses} joins them as
  * they are, which is safe because the three parts never set the same property.
  */

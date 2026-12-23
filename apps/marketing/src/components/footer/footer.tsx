@@ -9,15 +9,16 @@ import { enamad } from "#/content/legal";
 import { supportChannels } from "#/content/support";
 import { homeAnchorHref } from "#/lib/anchors";
 import { routes } from "#/lib/routes";
-import { dashboardOrigin, signupOpen } from "#/lib/site";
+import type { SignupRef } from "#/lib/signup/flow";
+import { dashboardOrigin } from "#/lib/site";
 
 interface FooterLink {
     href: string;
     label: string;
     /** Left to right (a phone number, a handle), isolated with `<bdi>`. */
     ltr?: boolean;
-    /** A «شروع رایگان» link (`data-ref`): the dialog island opens the form for it, or it goes to `/signup` once signup is open. */
-    lead?: boolean;
+    /** The CTA's name (`data-ref`), on the «شروع رایگان» link only. */
+    from?: SignupRef;
 }
 
 const LINK =
@@ -57,9 +58,9 @@ export async function Footer() {
                 { href: routes.contact.generate(), label: t("contact") },
                 { href: routes.brand.generate(), label: t("brand") },
                 {
-                    href: signupOpen ? routes.signup.generate(undefined, { ref: "footer" }) : homeAnchorHref("start"),
+                    href: routes.signup.generate(undefined, { ref: "footer" }),
                     label: nav("start"),
-                    lead: true,
+                    from: "footer",
                 },
                 { href: `${dashboardOrigin}/`, label: nav("login") },
             ],
@@ -96,7 +97,7 @@ export async function Footer() {
                         <ul className="mt-4 flex flex-col gap-3">
                             {column.links.map((link) => (
                                 <li key={link.href}>
-                                    <a href={link.href} data-ref={link.lead ? "footer" : undefined} className={LINK}>
+                                    <a href={link.href} data-ref={link.from} className={LINK}>
                                         {link.ltr ? <bdi dir="ltr">{link.label}</bdi> : link.label}
                                     </a>
                                 </li>

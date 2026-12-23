@@ -3,9 +3,10 @@ import { defineConfig } from "@playwright/test";
 import base from "./playwright.config";
 
 /**
- * The signup e2e run (PLAN P9 ACCEPTANCE), against a build made with the flag on:
+ * The signup e2e run (PLAN P9 ACCEPTANCE), against a build whose «ورود» points at the admin stand-in.
+ * With the hero hook the same build serves the default run (`playwright.config.ts`) too:
  *
- *   NEXT_PUBLIC_SIGNUP_OPEN=true NEXT_PUBLIC_ADMIN_ORIGIN=http://admin.localhost:3435 \
+ *   NEXT_PUBLIC_HERO_TEST_HOOK=1 NEXT_PUBLIC_ADMIN_ORIGIN=http://admin.localhost:3435 \
  *     NEXT_PUBLIC_SITE_URL=http://localhost:3003 pnpm --filter @raayti/marketing build
  *   pnpm --filter @raayti/marketing exec playwright test -c playwright.signup.config.ts
  *

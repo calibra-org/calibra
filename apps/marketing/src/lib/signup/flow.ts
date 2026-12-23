@@ -86,7 +86,7 @@ export function signupCookieName(secure: boolean): string {
     return secure ? "__Host-raayti_signup" : "raayti_signup";
 }
 
-/** The no-JS flash cookie: a failed submit's typed values, for one minute (like the lead form's). */
+/** The no-JS flash cookie: a failed submit's typed values, for one minute. */
 export const SIGNUP_FLASH_COOKIE = "mk_signup_flash";
 
 /** The signup cookie's lifetime: the `svt_` token's 20 minutes. */

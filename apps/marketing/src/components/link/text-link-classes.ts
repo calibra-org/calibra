@@ -1,5 +1,5 @@
 /**
- * The text link's look (§3.3c), apart from `cn` so a client island (the lead form's privacy link)
+ * The text link's look (§3.3c), apart from `cn` so a client island (the sign-up's links)
  * can use it without shipping `tailwind-merge`: `--link` (violet-11), deepening to violet-12 with a
  * 1.5px underline 4px below the baseline on hover. Layout (inline-flex, the arrow gap) stays with
  * the caller; `TextLink` adds it.

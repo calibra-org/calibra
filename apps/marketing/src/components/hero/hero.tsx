@@ -5,7 +5,6 @@ import { Container } from "#/components/layout/container";
 import { TextLink } from "#/components/link/text-link";
 import { HeroFrame } from "#/hero/hero-frame";
 import { anchorHref } from "#/lib/anchors";
-import { signupOpen } from "#/lib/site";
 
 /**
  * The H1's two lines: the title breaks after its first «، » so the clause «ساخته‌شده برای بازار ایران.»
@@ -20,7 +19,7 @@ export function titleLines(title: string): string[] {
 /**
  * The hero band (PLAN §3.1 row 1, §3.2): the H1 in two line spans (each with the blur bleed of
  * `.mk-hero-line`), the sub-copy, and the actions stacked under it at the inline start: «شروع رایگان»,
- * «ببینید چطور کار می‌کند» with its end arrow, and the phase line (`--faint`), which shares the
+ * «ببینید چطور کار می‌کند» with its end arrow, and the trial line (`--faint`), which shares the
  * actions row from 1024 up and wraps under it below. Then the product shot.
  *
  * Rhythm (§3.3a): 96 / 72 / 40px under the fixed header, H1 → sub 24, sub → actions 32, actions →
@@ -29,9 +28,6 @@ export function titleLines(title: string): string[] {
  *
  * Entrance (E0, `stage.css`): the two lines blur-rise at 80 / 180ms, the sub at 320ms and the actions
  * at 440ms, from first paint and in CSS, so nothing waits for hydration.
- *
- * The phase line follows `NEXT_PUBLIC_SIGNUP_OPEN`: the lead line until self-serve signup opens
- * (P9), then the trial line.
  */
 export async function Hero() {
     const t = await getTranslations("hero");
@@ -54,9 +50,7 @@ export async function Hero() {
                     <TextLink href={anchorHref("features")} arrow>
                         {t("link")}
                     </TextLink>
-                    <p className="text-balance text-mk-small text-faint max-lg:basis-full">
-                        {signupOpen ? t("microTrial") : t("microLead")}
-                    </p>
+                    <p className="text-balance text-mk-small text-faint max-lg:basis-full">{t("micro")}</p>
                 </div>
                 <HeroFrame />
             </Container>

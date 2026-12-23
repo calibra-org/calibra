@@ -2,7 +2,6 @@ import type { NextRequest } from "next/server";
 
 import { callSignup } from "#/lib/signup/api";
 import { readSlugVerdict } from "#/lib/signup/flow";
-import { signupOpen } from "#/lib/site";
 
 /**
  * E2 for the sign-up's live address check: `GET ?slug=bahar` → the API's verdict, or `null` when it
@@ -14,8 +13,7 @@ import { signupOpen } from "#/lib/site";
  */
 export async function GET(request: NextRequest) {
     const slug = request.nextUrl.searchParams.get("slug")?.trim().slice(0, 100);
-    const answer =
-        signupOpen && slug ? await callSignup(`/slug-check?slug=${encodeURIComponent(slug)}`, { method: "GET" }) : null;
+    const answer = slug ? await callSignup(`/slug-check?slug=${encodeURIComponent(slug)}`, { method: "GET" }) : null;
     const verdict = answer?.status === 200 ? readSlugVerdict(answer.data) : null;
     return Response.json(verdict, { headers: { "Cache-Control": "no-store" } });
 }

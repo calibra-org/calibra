@@ -2,9 +2,8 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { Section } from "#/components/layout/section";
-import { Check, Download, FileText, ShieldCheck } from "#/icons";
+import { Check, Download, FileText, Pause, ShieldCheck } from "#/icons";
 import { richTags } from "#/lib/i18n/rich";
-import { signupOpen } from "#/lib/site";
 
 /** The files the export card lists: the three exports the admin ships today (`docs/claims.md`). */
 const EXPORT_FILES = ["products.csv", "orders.csv", "coupons.csv"] as const;
@@ -65,6 +64,34 @@ function CertificateSteps({ label, steps }: { label: string; steps: string[] }) 
     );
 }
 
+/**
+ * Card 3's picture: what an unpaid shop keeps, as three rows of the same height. Only the shop is
+ * paused; the dashboard and the exports stay.
+ */
+function LapseStates({ label, rows }: { label: string; rows: { name: string; state: string; paused?: boolean }[] }) {
+    return (
+        <div className={`${WELL} p-3`} aria-hidden="true">
+            <p className="px-1 pb-2 text-mk-caption text-faint">{label}</p>
+            <ul className="flex flex-col gap-1.5">
+                {rows.map((row) => (
+                    <li
+                        key={row.name}
+                        className="flex h-10 items-center gap-2.5 rounded-md border border-border-subtle bg-card px-3 text-mk-small text-foreground"
+                    >
+                        {row.paused ? (
+                            <Pause className="size-4 shrink-0 text-warning" strokeWidth={2} />
+                        ) : (
+                            <Check className="size-4 shrink-0 text-success" strokeWidth={2} />
+                        )}
+                        {row.name}
+                        <span className="ms-auto text-mk-caption text-muted-foreground">{row.state}</span>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
 function Card({ title, body, visual }: { title: ReactNode; body: ReactNode; visual: ReactNode }) {
     return (
         <li className="flex flex-col rounded-xl border border-border bg-card p-3">
@@ -78,12 +105,8 @@ function Card({ title, body, visual }: { title: ReactNode; body: ReactNode; visu
 /**
  * «خیالتان راحت» (PLAN §3.1 row 10, Trust §10): the shop and its data belong to the owner. The same
  * header as a chapter (eyebrow, display-2 H2), then hairline cards, each a small static picture over
- * its title and line: the export files, and the domain connected with its certificate issued and
- * renewed on its own.
- *
- * The third card, «اگر اشتراک را ادامه ندهید؟», describes the trial's end, which exists only once
- * self-serve signup opens (P9), so it renders with `NEXT_PUBLIC_SIGNUP_OPEN` and the grid goes from
- * two cards to three. «چیزی پاک نمی‌شود» stays out until the owner confirms retention (PLAN §6 #10).
+ * its title and line: the export files, the domain connected with its certificate issued and
+ * renewed on its own, and what stays open when the subscription lapses. «چیزی پاک نمی‌شود» stays out until the owner confirms retention (PLAN §6 #10).
  *
  * It follows the craft band with no keyline between them, so its top padding is half the section
  * rhythm: the two bands' full paddings would leave 256px of bare canvas at 1440.
@@ -102,13 +125,7 @@ export async function Continuity() {
             <h2 id="continuity-title" className="mt-3 max-w-[16em] font-display text-mk-display-2 text-foreground-heading">
                 {t("title")}
             </h2>
-            <ul
-                className={
-                    signupOpen
-                        ? "mt-16 grid gap-4 max-lg:mt-12 max-md:mt-8 md:grid-cols-2 lg:grid-cols-3"
-                        : "mt-16 grid gap-4 max-lg:mt-12 max-md:mt-8 md:grid-cols-2"
-                }
-            >
+            <ul className="mt-16 grid gap-4 max-lg:mt-12 max-md:mt-8 lg:grid-cols-3">
                 <Card
                     title={t("export.title")}
                     body={t.rich("export.body", richTags)}
@@ -119,7 +136,20 @@ export async function Continuity() {
                     body={t("domain.body")}
                     visual={<CertificateSteps label={t("domainTray")} steps={[t("connected"), t("issued"), t("renewed")]} />}
                 />
-                {signupOpen ? <Card title={t("lapse.title")} body={t("lapse.body")} visual={null} /> : null}
+                <Card
+                    title={t("lapse.title")}
+                    body={t("lapse.body")}
+                    visual={
+                        <LapseStates
+                            label={t("lapseTray")}
+                            rows={[
+                                { name: t("lapseShop"), state: t("lapseShopState"), paused: true },
+                                { name: t("lapseAdmin"), state: t("lapseOpen") },
+                                { name: t("lapseExport"), state: t("lapseOpen") },
+                            ]}
+                        />
+                    }
+                />
             </ul>
         </Section>
     );

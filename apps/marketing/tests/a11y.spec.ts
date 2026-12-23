@@ -6,8 +6,8 @@ import { isPhone, openReady, walkPage } from "./ready";
 /**
  * The automated accessibility pass (PLAN §4 P10.3): axe-core with the WCAG 2.2 A/AA rules and its
  * best-practice set, zero violations, in every project. The home page is audited after a full walk
- * (every deferred band rendered, every in-view script held on its final state), then with the lead
- * dialog open and, on a phone, with the menu sheet open. The content and result pages are audited
+ * (every deferred band rendered, every in-view script held on its final state), then, on
+ * a phone, with the menu sheet open. The content pages are audited
  * as served. What a machine cannot judge (screen-reader reading order, 200% zoom, forced colours) is
  * the person-run half in `docs/a11y-checklist.md`.
  */
@@ -40,13 +40,6 @@ test.describe("accessibility (axe)", () => {
         await expectNoViolations(page, testInfo);
     });
 
-    test("the lead dialog, open", async ({ page }, testInfo) => {
-        await openReady(page);
-        await page.locator("header a[data-ref=header]").click();
-        await expect(page.locator(".mk-lead-dialog")).toHaveJSProperty("open", true);
-        await expectNoViolations(page, testInfo, ".mk-lead-dialog");
-    });
-
     test("the phone menu sheet, open", async ({ page }, testInfo) => {
         test.skip(!isPhone(page), "the sheet exists under 768 only");
         await openReady(page);
@@ -55,17 +48,7 @@ test.describe("accessibility (axe)", () => {
         await expectNoViolations(page, testInfo, "#mk-menu");
     });
 
-    for (const path of [
-        "/start",
-        "/start?s=ok",
-        "/start?s=invalid",
-        "/start?s=down",
-        "/brand",
-        "/contact",
-        "/privacy",
-        "/terms",
-        "/no-such-page",
-    ]) {
+    for (const path of ["/brand", "/contact", "/privacy", "/terms", "/no-such-page"]) {
         test(`${path}`, async ({ page }, testInfo) => {
             await page.goto(path, { waitUntil: "load" });
             await page.evaluate(async () => {
@@ -78,7 +61,7 @@ test.describe("accessibility (axe)", () => {
 
 test.describe("accessibility (structure)", () => {
     test("one h1 per page, and the hero's story is read once", async ({ page }) => {
-        for (const path of ["/", "/start", "/contact", "/privacy", "/terms", "/no-such-page"]) {
+        for (const path of ["/", "/signup", "/contact", "/privacy", "/terms", "/no-such-page"]) {
             await page.goto(path, { waitUntil: "load" });
             await expect(page.locator("h1"), path).toHaveCount(1);
         }

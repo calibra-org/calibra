@@ -1,7 +1,7 @@
 /**
- * How this server reaches the API, shared by the lead form's action and the signup actions. Both
+ * How this server reaches the API, for the signup actions and the address check. They
  * follow the caller contract in `apps/api/AGENTS.md`: the marketing server is the only caller of
- * `/api/v1/leads` and `/api/v1/signup*` (the public `api.` host answers them 404), and it tells the
+ * `/api/v1/signup*` (the public `api.` host answers it 404), and it tells the
  * API who the browser is.
  */
 

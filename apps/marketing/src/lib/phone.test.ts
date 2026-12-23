@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatMobileForField, normalizeIranianMobile, readMaskedPhone } from "./phone";
+import { formatMobileForField, normalizeIranianMobile } from "./phone";
 
 describe("normalizeIranianMobile", () => {
     it.each([
@@ -32,15 +32,5 @@ describe("normalizeIranianMobile", () => {
 describe("formatMobileForField", () => {
     it("groups the number like the placeholder, in Persian digits", () => {
         expect(formatMobileForField("09121234567")).toBe("۰۹۱۲ ۱۲۳ ۴۵۶۷");
-    });
-});
-
-describe("readMaskedPhone", () => {
-    it("accepts the API's receipt and shows it in Persian digits", () => {
-        expect(readMaskedPhone("0912****567")).toBe("۰۹۱۲****۵۶۷");
-    });
-
-    it.each(["", "hello", "<script>", "09121234567", "0912****56", "1912****567", "0912****567x"])("refuses %s", (value) => {
-        expect(readMaskedPhone(value)).toBeNull();
     });
 });

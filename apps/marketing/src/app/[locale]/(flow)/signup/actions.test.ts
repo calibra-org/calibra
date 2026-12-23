@@ -7,11 +7,9 @@ import { rememberKind, signupAction } from "./actions";
 /**
  * The signup action against a stubbed API: what each intent sends (headers, body, the
  * `Idempotency-Key`), what it stores in the cookie (httpOnly, `SameSite=Strict`), what the island
- * gets back, and where a no-JS submit is redirected. `next/headers` and `redirect` are stubbed like
- * the lead action's test; the flag is on for the whole file.
+ * gets back, and where a no-JS submit is redirected. `next/headers` and `redirect` are stubbed.
  */
 const { request, jar, store, Redirect } = vi.hoisted(() => {
-    process.env.NEXT_PUBLIC_SIGNUP_OPEN = "true";
     class Redirect extends Error {
         constructor(readonly to: string) {
             super(`redirect ${to}`);
@@ -317,7 +315,7 @@ describe("the shop step (E5)", () => {
             slug: "bahar",
             with_samples: false,
             accept_terms: true,
-            terms_version: "1405-09",
+            terms_version: "1405-10",
             ref: "hero",
             utm: { source: "instagram" },
         });

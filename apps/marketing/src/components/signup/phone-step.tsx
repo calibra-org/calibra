@@ -37,7 +37,7 @@ export function PhoneStep({ strings, action, onSubmit, busy, error, onEdit, view
                 {Object.entries(utm ?? {}).map(([key, value]) => (
                     <input key={key} type="hidden" name={`utm_${key}`} value={value} />
                 ))}
-                <div className="mk-lead-trap" aria-hidden="true">
+                <div className="mk-trap" aria-hidden="true">
                     <label htmlFor="signup-website">{strings.phone.honeypot}</label>
                     <input id="signup-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
                 </div>

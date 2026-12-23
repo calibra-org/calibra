@@ -5,7 +5,7 @@ import { Section } from "#/components/layout/section";
 import { ChevronDown } from "#/icons";
 import { anchors } from "#/lib/anchors";
 import { richTags } from "#/lib/i18n/rich";
-import { schemaOrg, signupOpen } from "#/lib/site";
+import { schemaOrg } from "#/lib/site";
 
 import { plainAnswer, visibleFaqKeys } from "./faq-items";
 
@@ -25,7 +25,7 @@ import { plainAnswer, visibleFaqKeys } from "./faq-items";
  */
 export async function Faq() {
     const t = await getTranslations("faq");
-    const keys = visibleFaqKeys({ signupOpen, hasAnswer: (key) => (t.raw(`${key}.a`) as string).trim() !== "" });
+    const keys = visibleFaqKeys((key) => (t.raw(`${key}.a`) as string).trim() !== "");
 
     const jsonLd = {
         "@context": schemaOrg,

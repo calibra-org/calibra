@@ -10,7 +10,6 @@ export const anchors = {
     features: "features",
     paymentShipping: "payment-shipping",
     faq: "faq",
-    start: "start",
 } as const;
 
 export type Anchor = keyof typeof anchors;
@@ -19,8 +18,8 @@ export type Anchor = keyof typeof anchors;
 export const anchorHref = (anchor: Anchor) => `#${anchors[anchor]}` as const;
 
 /**
- * `/#features`: the home page's anchor from anywhere. The header, the footer and every
- * «شروع رایگان» use it, so they work on `/start`, the legal pages and the 404 too; on `/` itself
+ * `/#features`: the home page's anchor from anywhere. The header and the footer use it, so they
+ * work on the contact and legal pages and the 404 too; on `/` itself
  * the browser treats it as a same-document jump (only the fragment differs), with no reload.
  */
 export const homeAnchorHref = (anchor: Anchor) => `${routes.home.generate()}#${anchors[anchor]}` as const;

@@ -12,7 +12,7 @@
 # production: it would serve `noindex` and a disallow-all robots.txt on the apex with no error
 # anywhere (apps/marketing/AGENTS.md "One image per origin").
 #
-# Runtime env: API_BASE_URL (the lead form's server action → http://api:3333 on the edge network).
+# Runtime env: API_BASE_URL (the sign-up's server calls → http://api:3333 on the edge network).
 #
 # Iran-friendly knobs: NODE_IMAGE (in-country registry mirror) and NPM_REGISTRY (reachable npm mirror).
 
@@ -44,14 +44,11 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 COPY --from=pruner /repo/out/full/ ./
 ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_DEFAULT_LOCALE=fa
-# "true" once self-serve signup opens (P9): the CTAs go to /signup and the trial copy appears.
-ARG NEXT_PUBLIC_SIGNUP_OPEN=false
 # The image tag (git sha): Next's deploymentId, so a browser holding the previous build's chunks
 # does a hard navigation instead of a broken client transition during a rolling deploy.
 ARG RAAYTI_TAG
 ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL} \
     NEXT_PUBLIC_DEFAULT_LOCALE=${NEXT_PUBLIC_DEFAULT_LOCALE} \
-    NEXT_PUBLIC_SIGNUP_OPEN=${NEXT_PUBLIC_SIGNUP_OPEN} \
     RAAYTI_TAG=${RAAYTI_TAG}
 RUN test -n "$NEXT_PUBLIC_SITE_URL" || { echo "NEXT_PUBLIC_SITE_URL is required (https://raayti.com for production)" >&2; exit 1; } \
     && pnpm turbo run build --filter=@raayti/marketing \
