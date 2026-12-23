@@ -1,0 +1,498 @@
+{
+    "fashion": [
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 32332,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 21664
+            }
+        },
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 22630,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 16782
+            }
+        },
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 65144,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 47676
+            }
+        },
+        {
+            "width": 1774,
+            "height": 591,
+            "size": 11218
+        },
+        {
+            "width": 1774,
+            "height": 591,
+            "size": 13418
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 27684
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 16764
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 35186
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 11768
+        }
+    ],
+    "digital": [
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 17198,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 12062
+            }
+        },
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 16598,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 11618
+            }
+        },
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 19382,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 14046
+            }
+        },
+        {
+            "width": 1774,
+            "height": 591,
+            "size": 21804
+        },
+        {
+            "width": 1774,
+            "height": 591,
+            "size": 14906
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 12062
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 11618
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 16992
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 12064
+        }
+    ],
+    "beauty": [
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 30310,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 21416
+            }
+        },
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 14936,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 10250
+            }
+        },
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 17912,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 12284
+            }
+        },
+        {
+            "width": 1774,
+            "height": 591,
+            "size": 14704
+        },
+        {
+            "width": 1774,
+            "height": 591,
+            "size": 13814
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 21416
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 26256
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 9966
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 12278
+        }
+    ],
+    "home": [
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 16604,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 11262
+            }
+        },
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 36898,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 26358
+            }
+        },
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 24452,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 17874
+            }
+        },
+        {
+            "width": 1774,
+            "height": 591,
+            "size": 11702
+        },
+        {
+            "width": 1774,
+            "height": 591,
+            "size": 37010
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 11262
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 14430
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 16468
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 29358
+        }
+    ],
+    "food": [
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 24994,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 18260
+            }
+        },
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 40706,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 29346
+            }
+        },
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 39834,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 30388
+            }
+        },
+        {
+            "width": 1774,
+            "height": 591,
+            "size": 37264
+        },
+        {
+            "width": 1774,
+            "height": 591,
+            "size": 40842
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 15338
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 29346
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 51762
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 22266
+        }
+    ],
+    "jewellery": [
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 16982,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 12030
+            }
+        },
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 17008,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 11924
+            }
+        },
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 27970,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 19640
+            }
+        },
+        {
+            "width": 1774,
+            "height": 591,
+            "size": 13126
+        },
+        {
+            "width": 1774,
+            "height": 591,
+            "size": 14288
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 12640
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 14456
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 17066
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 17062
+        }
+    ],
+    "handicraft": [
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 70908,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 55752
+            }
+        },
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 53184,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 39550
+            }
+        },
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 63462,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 46516
+            }
+        },
+        {
+            "width": 1774,
+            "height": 591,
+            "size": 68260
+        },
+        {
+            "width": 1774,
+            "height": 591,
+            "size": 21298
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 16982
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 39550
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 22896
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 69186
+        }
+    ],
+    "other": [
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 32100,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 21570
+            }
+        },
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 54254,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 41618
+            }
+        },
+        {
+            "width": 2172,
+            "height": 724,
+            "size": 17686,
+            "phone": {
+                "width": 1200,
+                "height": 600,
+                "size": 12256
+            }
+        },
+        {
+            "width": 1774,
+            "height": 591,
+            "size": 11702
+        },
+        {
+            "width": 1774,
+            "height": 591,
+            "size": 12358
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 41450
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 16026
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 11380
+        },
+        {
+            "width": 1200,
+            "height": 600,
+            "size": 13368
+        }
+    ]
+}

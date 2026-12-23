@@ -28,6 +28,7 @@ import {
     upsertTranslations,
     withTransaction,
 } from "#services/catalog_writer";
+import { assertProductRoom } from "#services/platform/plan_limits";
 import { scheduleProductAlerts } from "#services/product_alerts";
 import { SampleDataService } from "#services/samples/sample_data_service";
 import { loadSampleFlags, sampleIds } from "#services/samples/sample_flags";
@@ -479,6 +480,7 @@ export default class AdminProductsController {
         const payload = await ctx.request.validateUsing(createProductValidator);
         await this.assertLinkedProductsExist(payload.upsell_ids, payload.cross_sell_ids, payload.grouped_member_ids);
         await this.assertAttributeLinkTermsBelong(payload.attribute_links);
+        await assertProductRoom(Number(currentTenantId()));
         const product = await withTransaction(async (trx) => {
             const row = new Product();
             row.useTransaction(trx);
@@ -757,6 +759,7 @@ export default class AdminProductsController {
         if (!product) {
             return ctx.response.status(404).json({ error: "product_not_found_or_not_trashed" });
         }
+        await assertProductRoom(Number(currentTenantId()));
         product.deletedAt = null;
         await product.save();
         await recordAudit({
@@ -776,6 +779,8 @@ export default class AdminProductsController {
     /** `POST /api/v1/admin/products/restore` — bulk restore. */
     async restoreBatch(ctx: HttpContext) {
         const payload = await ctx.request.validateUsing(restoreProductsValidator);
+        const trashed = await Product.query().whereIn("id", payload.ids).whereNotNull("deleted_at").select("id");
+        await assertProductRoom(Number(currentTenantId()), trashed.length);
         const restoredIds: number[] = [];
         await withTransaction(async (trx) => {
             for (const id of payload.ids) {
@@ -826,6 +831,7 @@ export default class AdminProductsController {
         if (!source) {
             return ctx.response.status(404).json({ error: "product_not_found" });
         }
+        await assertProductRoom(Number(currentTenantId()));
         const copy = await withTransaction(async (trx) => {
             const row = new Product();
             row.useTransaction(trx);
@@ -899,6 +905,7 @@ export default class AdminProductsController {
         const deletedIds: number[] = [];
         const forceDeletedIds: number[] = [];
         const skippedForceIds: number[] = [];
+        await assertProductRoom(Number(currentTenantId()), payload.create?.length ?? 0);
         await withTransaction(async (trx) => {
             for (const body of payload.create ?? []) {
                 const validated = await createProductValidator.validate(body);

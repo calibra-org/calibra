@@ -1,0 +1,30 @@
+operationId: adminDomainsCheck
+summary: Check a domain now
+description: >
+    Looks at its DNS and its TLS certificate and stores the result.
+tags: [Admin / Shop]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: id, in: path, required: true, schema: { type: integer } }
+responses:
+    "200":
+        description: The current state.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminDomains.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404":
+        description: "`E_DOMAIN_NOT_FOUND`"
+        content:
+            application/json:
+                schema: { type: object }
+    "504":
+        description: "`E_PROBE_TIMEOUT`"
+        content:
+            application/json:
+                schema: { type: object }

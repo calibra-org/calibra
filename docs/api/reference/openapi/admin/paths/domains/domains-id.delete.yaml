@@ -1,0 +1,25 @@
+operationId: adminDomainsDestroy
+summary: Disconnect a domain
+description: >
+    The shop stops answering on it. The Raayti address cannot be removed.
+tags: [Admin / Shop]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+    - { name: id, in: path, required: true, schema: { type: integer } }
+responses:
+    "200":
+        description: The current state.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminDomains.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "404":
+        description: "`E_DOMAIN_NOT_FOUND`"
+        content:
+            application/json:
+                schema: { type: object }

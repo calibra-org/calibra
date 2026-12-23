@@ -1,0 +1,12 @@
+title: AdminUsage
+description: >
+    What the shop uses of its plan. Sample data and trashed products do not count. At the cap, adding
+    products (`E_PLAN_PRODUCTS`) and files (`E_PLAN_STORAGE`) is refused with 403; orders never are.
+type: object
+required: [plan_name, products, storage_bytes, orders_this_month, orders_reset_on]
+properties:
+    plan_name: { type: [string, "null"] }
+    products: { $ref: "./PlanMeter.yaml" }
+    storage_bytes: { $ref: "./PlanMeter.yaml" }
+    orders_this_month: { $ref: "./PlanMeter.yaml" }
+    orders_reset_on: { type: string, format: date, description: The first day of the next month in Tehran. }

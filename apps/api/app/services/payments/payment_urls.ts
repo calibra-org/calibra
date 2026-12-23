@@ -1,6 +1,7 @@
 import app from "@adonisjs/core/services/app";
 import db from "@adonisjs/lucid/services/db";
 
+import { storefrontUrlForTenant } from "#services/platform/storefront_url";
 import SettingsService from "#services/settings_service";
 import { maybeTenantId } from "#services/tenant_context";
 import env from "#start/env";
@@ -9,9 +10,9 @@ import env from "#start/env";
  * Every URL the payment engine hands to a PSP or to the shopper, resolved per tenant:
  *
  * - **API base** (`payments.callback_base_url`) — origin the PSP calls back. Empty → the tenant's
- *   primary domain over https in production, `http://<HOST>:<PORT>` of this process otherwise.
+ *   Raayti address over https in production, `http://<HOST>:<PORT>` of this process otherwise.
  * - **Return URLs** (`general.checkout_return_url_success|failed`) — where the shopper lands after
- *   the callback. Empty → `https://<primary domain>/checkout/{success,failed}` in production; in
+ *   the callback. Empty → `/checkout/{success,failed}` on the shop's main address in production; in
  *   dev/test the API's own Persian return pages under `/__mock/shop/checkout/*` (the storefront
  *   has no checkout pages yet), so the whole flow is clickable with only the API running.
  *
@@ -51,8 +52,9 @@ export class PaymentUrls {
 
     private async defaultReturnBase(): Promise<string> {
         if (app.inProduction) {
-            const domain = await this.primaryDomain();
-            if (domain) return `https://${domain}/checkout`;
+            const tenantId = maybeTenantId();
+            const slug = await this.tenantSlug();
+            if (tenantId !== null && slug) return `${await storefrontUrlForTenant(tenantId, slug)}/checkout`;
             return `${await this.apiBase()}/checkout`;
         }
         return `${await this.apiBase()}/__mock/shop/checkout`;
@@ -80,8 +82,7 @@ export class PaymentUrls {
             .connection("postgres_admin")
             .from("tenant_domains")
             .where("tenant_id", String(tenantId))
-            .orderBy("is_primary", "desc")
-            .orderBy("id", "asc")
+            .orderByRaw("(kind = 'subdomain') DESC, is_primary DESC, id ASC")
             .select("domain")
             .first();
         return (row?.domain as string | undefined) ?? null;

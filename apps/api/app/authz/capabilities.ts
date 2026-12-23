@@ -45,7 +45,7 @@ export const CAPABILITY_MIN_ROLE = {
     "billing.view": "staff",
     /** Open invoices and payment instructions on the subscription. */
     "billing.manage": "owner",
-    /** Custom domains (console-managed today). */
+    /** The shop's own domains (Settings → Domains). */
     "domains.manage": "admin",
     /** Close the shop. */
     "shop.close": "owner",

@@ -1,15 +1,53 @@
 import { defaultDesign } from "@raayti/composer";
-import type { DesignDocument, TemplateManifest } from "@raayti/composer";
+import type { DesignDocument, SectionInstance, Slide, TemplateManifest } from "@raayti/composer";
+import { LINK_VERSION } from "@raayti/links";
 
 import { themeFromBranding } from "#services/composer/theme_projection";
+import type { SeededBanner } from "#services/samples/sample_seeder";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 /**
- * The home of a shop that still shows its sample products, as the ids of the template's default
- * sections. The full default home repeats eight products in six half-empty rails; these show each of
- * them once or twice: the hero, a banner per category, and the whole catalogue.
+ * The home of a shop that still shows its sample products: these of the template's default sections, in
+ * this order. The full default home repeats eight products in six half-empty rails; this one shows its
+ * kind's banners around the whole catalogue.
  */
-const SAMPLE_HOME_SECTIONS: ReadonlySet<string> = new Set(["d_hero", "d_pair_upper", "d_newest_rail", "d_recently_viewed"]);
+const SAMPLE_HOME_SECTIONS = ["d_hero", "d_promo_tiles", "d_newest_rail", "d_pair_upper", "d_recently_viewed"] as const;
+/** Which of them shows which banners. */
+const SECTION_SLOTS: Record<string, SeededBanner["slot"]> = { d_hero: "hero", d_promo_tiles: "tile", d_pair_upper: "pair" };
+const BANNER_CTA = "مشاهده و خرید";
+
+/** The seeded banners the shop still has, as slides by slot. */
+async function sampleSlides(): Promise<Record<SeededBanner["slot"], Slide[]>> {
+    const rows = (await currentTrx()
+        .from("sample_records as r")
+        .join("media as m", "m.id", "r.entity_id")
+        .where("r.tenant_id", String(currentTenantId()))
+        .where("r.entity_kind", "media")
+        .whereRaw("m.attributes->'sample_banner' is not null")
+        .orderBy("m.id", "asc")
+        .select("m.id", currentTrx().raw("m.attributes->'sample_banner' as banner"))) as Array<{
+        id: string | number;
+        banner: SeededBanner;
+    }>;
+    const slides: Record<SeededBanner["slot"], Slide[]> = { hero: [], tile: [], pair: [] };
+    for (const [index, { id, banner }] of rows.entries()) {
+        const slide: Slide = {
+            id: `d_banner_${index + 1}`,
+            image: { media_id: Number(id) },
+            link:
+                banner.category_id === null
+                    ? { v: LINK_VERSION, kind: "page", key: "products" }
+                    : { v: LINK_VERSION, kind: "category", id: banner.category_id },
+            alt: { fa: banner.title },
+            title: { fa: banner.title },
+        };
+        if (banner.phone_id !== null) slide.mobile_image = { media_id: banner.phone_id };
+        if (banner.subtitle) slide.subtitle = { fa: banner.subtitle };
+        if (banner.slot !== "tile") slide.cta = { fa: BANNER_CTA };
+        slides[banner.slot].push(slide);
+    }
+    return slides;
+}
 
 /** Whether the current shop still has a product marked as a sample (`docs/samples.md`). */
 export async function showsSamples(): Promise<boolean> {
@@ -35,10 +73,17 @@ export async function unpublishedDesign(
 ): Promise<{ document: DesignDocument; isStarter: boolean }> {
     const document = defaultDesign(manifest, await themeFromBranding(manifest, shopName));
     const { home } = document.pages;
-    const main = home?.zones.main?.filter((section) => SAMPLE_HOME_SECTIONS.has(section.id)) ?? [];
-    if (main.length < SAMPLE_HOME_SECTIONS.size || !(await showsSamples())) return { document, isStarter: false };
+    const main = SAMPLE_HOME_SECTIONS.map((id) => home?.zones.main?.find((section) => section.id === id)).filter(
+        (section): section is SectionInstance => section !== undefined,
+    );
+    if (main.length < SAMPLE_HOME_SECTIONS.length || !(await showsSamples())) return { document, isStarter: false };
+    const slides = await sampleSlides();
+    const filled = main.map((section) => {
+        const slot = SECTION_SLOTS[section.id];
+        return slot ? { ...section, settings: { ...section.settings, slides: slides[slot] } } : section;
+    });
     return {
-        document: { ...document, pages: { ...document.pages, home: { ...home, zones: { ...home.zones, main } } } },
+        document: { ...document, pages: { ...document.pages, home: { ...home, zones: { ...home!.zones, main: filled } } } },
         isStarter: true,
     };
 }

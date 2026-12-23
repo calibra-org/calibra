@@ -13,6 +13,7 @@ import logger from "@adonisjs/core/services/logger";
  *   billing-dunning  0 9 * * *   BillingDunningJob
  *   usage-rollup     30 0 * * *  UsageRollupJob
  *   domains-recheck  0 3 * * *   DomainsRecheckJob
+ *   domains-waiting  every 10 min DomainsRecheckJob (only domains added lately that do not work yet)
  *   health-compute   15 * * * *  HealthComputeJob
  *   messages-sweep   every 10 min  MessagesSweepJob (re-dispatch overdue queued messages)
  *   infra-samples-purge  7 * * * *  InfraSamplesPurgeJob (drop Infrastructure samples > 7 days)
@@ -61,6 +62,11 @@ if (isWorker && !app.inTest) {
         const { default: DomainsRecheckJob } = await import("#jobs/domains_recheck_job");
         await UsageRollupJob.schedule({}).id("usage-rollup").cron("30 0 * * *").timezone("Asia/Tehran").run();
         await DomainsRecheckJob.schedule({}).id("domains-recheck").cron("0 3 * * *").timezone("Asia/Tehran").run();
+        await DomainsRecheckJob.schedule({ waitingOnly: true })
+            .id("domains-waiting")
+            .cron("*/10 * * * *")
+            .timezone("Asia/Tehran")
+            .run();
         const { default: HealthComputeJob } = await import("#jobs/health_compute_job");
         await HealthComputeJob.schedule({}).id("health-compute").cron("15 * * * *").timezone("Asia/Tehran").run();
         const { default: MessagesSweepJob } = await import("#jobs/messages_sweep_job");

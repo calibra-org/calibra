@@ -32,6 +32,20 @@ export interface SamplePhotoFile {
     size: number;
 }
 
+/** One of the nine banners of a kind (`banners.json`): its place on the starter home and the copy drawn over it. */
+export interface SampleBanner {
+    slot: "hero" | "pair" | "tile";
+    /** The pack's category it opens, by position; `null` opens the whole catalogue. */
+    category: number | null;
+    title: string;
+    subtitle?: string;
+}
+
+/** A banner's file, and the phone's own art of a hero. */
+export interface SampleBannerFile extends SamplePhotoFile {
+    phone?: SamplePhotoFile;
+}
+
 /** The four files of the media pipeline, by variant name (`original` is the row's own file). */
 export const SAMPLE_PHOTO_VARIANTS = ["original", "large", "medium", "thumbnail"] as const;
 export type SamplePhotoVariant = (typeof SAMPLE_PHOTO_VARIANTS)[number];
@@ -45,6 +59,15 @@ function resourcePath(file: string): string {
 let packs: Promise<{ version: number; kinds: SamplePack[] }> | null = null;
 let photos: Promise<Record<string, SamplePhoto>> | null = null;
 let digest: Promise<string> | null = null;
+let banners: Promise<Record<ShopKind, SampleBanner[]>> | null = null;
+let bannerFiles: Promise<Record<ShopKind, SampleBannerFile[]>> | null = null;
+let bannersDigest: Promise<string> | null = null;
+
+const digestOf = async (file: string) =>
+    createHash("sha256")
+        .update(await readFile(resourcePath(file), "utf8"))
+        .digest("hex")
+        .slice(0, 12);
 
 /** The committed packs, read once per process. */
 export function samplePacks(): Promise<{ version: number; kinds: SamplePack[] }> {
@@ -60,9 +83,7 @@ export function samplePhotos(): Promise<Record<string, SamplePhoto>> {
 
 /** Names one set of photos: any file that changes changes its size in `photos.json`, so new photos get new keys. */
 export function samplePhotosDigest(): Promise<string> {
-    digest ??= readFile(resourcePath("photos.json"), "utf8").then((text) =>
-        createHash("sha256").update(text).digest("hex").slice(0, 12),
-    );
+    digest ??= digestOf("photos.json");
     return digest;
 }
 
@@ -76,4 +97,23 @@ export async function samplePack(kind: ShopKind): Promise<{ version: number; pac
 /** The bytes of one file of a photo. */
 export function samplePhotoBytes(photo: string, variant: SamplePhotoVariant): Promise<Buffer> {
     return readFile(resourcePath(`photos/${photo}${variant === "original" ? "" : `-${variant}`}.webp`));
+}
+
+/** A kind's banners with their files, in the order of `banners.json`. */
+export async function sampleBanners(kind: ShopKind): Promise<Array<SampleBanner & { file: SampleBannerFile }>> {
+    banners ??= readFile(resourcePath("banners.json"), "utf8").then((text) => JSON.parse(text));
+    bannerFiles ??= readFile(resourcePath("banner-files.json"), "utf8").then((text) => JSON.parse(text));
+    const files = (await bannerFiles)[kind];
+    return (await banners)[kind].map((banner, index) => ({ ...banner, file: files[index]! }));
+}
+
+/** Names one set of banners, like {@link samplePhotosDigest}; apart from the photos', so new art uploads only itself. */
+export function sampleBannersDigest(): Promise<string> {
+    bannersDigest ??= digestOf("banner-files.json");
+    return bannersDigest;
+}
+
+/** The bytes of a banner; `name` is its number, with `-phone` for the phone's art. */
+export function sampleBannerBytes(kind: ShopKind, name: string): Promise<Buffer> {
+    return readFile(resourcePath(`banners/${kind}/${name}.webp`));
 }

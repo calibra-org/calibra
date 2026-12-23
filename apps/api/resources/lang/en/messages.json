@@ -78,6 +78,7 @@
             "duplicate_sku": "Product with this SKU already exists (update disabled).",
             "empty_row": "Row is empty.",
             "all_columns_unmapped": "No importable columns are mapped.",
+            "plan_limit": "Your plan's product limit is reached, so this product was not created.",
             "not_found": "Import not found.",
             "parse_failed": "File is unreadable — try a different encoding or delimiter.",
             "xls_unsupported": "Legacy Excel 97–2003 (.xls) files are not supported. Open the file in Excel, save it as .xlsx (Excel Workbook) and upload it again.",
@@ -142,6 +143,15 @@
             "folder_limit": "This shop has reached its folder limit."
         },
         "platform": {
+            "E_DOMAIN_INVALID": "This is not a domain. Enter something like shop.com or www.shop.com.",
+            "E_DOMAIN_RESERVED": "This address belongs to Raayti. Enter a domain you own.",
+            "E_DOMAIN_ADDED": "This domain is already on your list.",
+            "E_DOMAIN_TAKEN": "This domain is connected to another shop. If it is yours, message support.",
+            "E_DOMAIN_LIMIT": "A shop can have at most {max} domains. Remove one first.",
+            "E_DOMAIN_NOT_FOUND": "This domain was not found.",
+            "E_DOMAIN_NOT_READY": "This domain is not connected yet.",
+            "E_PLAN_PRODUCTS": "Your plan's product limit is reached ({limit, number} products).",
+            "E_PLAN_STORAGE": "Your plan's storage is full.",
             "E_SEQ_DECREASE": "The next invoice number can only increase.",
             "E_THRESHOLD_BELOW_GRACE": "The suspension threshold can't be shorter than the grace period.",
             "E_DUPLICATE_OFFSET": "Reminder offsets must be unique.",

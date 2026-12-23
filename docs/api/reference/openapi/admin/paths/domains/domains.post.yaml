@@ -1,0 +1,38 @@
+operationId: adminDomainsStore
+summary: Connect a domain
+description: >
+    Accepts what a person pastes (a URL, capitals, a Persian domain). The domain starts working once its DNS record is in place.
+tags: [Admin / Shop]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [domain]
+                properties:
+                    domain: { type: string, maxLength: 300, examples: ["www.shop.com"] }
+responses:
+    "201":
+        description: The current state.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminDomains.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "409":
+        description: "`E_DOMAIN_ADDED` or `E_DOMAIN_TAKEN`"
+        content:
+            application/json:
+                schema: { type: object }
+    "422":
+        description: "`E_DOMAIN_INVALID`, `E_DOMAIN_RESERVED` or `E_DOMAIN_LIMIT`"
+        content:
+            application/json:
+                schema: { type: object }

@@ -3,7 +3,7 @@ import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import { OrderStatus } from "#enums/order_status";
 import { sampleFingerprints } from "#services/samples/sample_fingerprints";
 import { SAMPLE_ORDER_SOURCE, type SampleRecordKind } from "#services/samples/sample_kinds";
-import type { PublishedSamplePhoto } from "#services/samples/sample_media";
+import type { PublishedBannerFile, PublishedSampleBanner, PublishedSamplePhoto } from "#services/samples/sample_media";
 import type { SamplePack } from "#services/samples/sample_packs";
 import { SAMPLE_ORDERS, SAMPLE_PEOPLE, SAMPLE_SHIPPING_COST, type SampleOrderPlan } from "#services/samples/sample_people";
 import { slugify } from "#services/slug_service";
@@ -50,6 +50,57 @@ async function mark(
         .multiInsert(ids.map((id) => ({ entity_kind: kind, entity_id: id, fingerprint: fingerprints.get(id) ?? null })));
 }
 
+/** What a seeded banner's media row says about itself (`attributes.sample_banner`), read back by the starter home. */
+export interface SeededBanner {
+    slot: PublishedSampleBanner["slot"];
+    title: string;
+    subtitle: string | null;
+    category_id: number | null;
+    /** The media row of the phone's art. */
+    phone_id: number | null;
+}
+
+/** The starter home's banners as library images, in their order. */
+async function seedBanners(
+    trx: TransactionClientContract,
+    banners: readonly PublishedSampleBanner[],
+    categoryIds: readonly number[],
+    now: Date,
+): Promise<number[]> {
+    const ids: number[] = [];
+    const add = async (file: PublishedBannerFile, title: string, name: string, attributes: Record<string, unknown>) => {
+        const id = await insertId(trx, "media", {
+            kind: "image",
+            url: file.url,
+            mime: "image/webp",
+            width: file.width,
+            height: file.height,
+            size_bytes: file.size,
+            alt: title,
+            title,
+            filename: `${name}.webp`,
+            attributes: JSON.stringify({ variants: {}, ...attributes }),
+            created_at: now,
+            updated_at: now,
+        });
+        ids.push(id);
+        return id;
+    };
+    for (const [index, { slot, title, subtitle, category, art, phone }] of banners.entries()) {
+        const name = `banner-${index + 1}`;
+        const phoneId = phone ? await add(phone, title, `${name}-phone`, {}) : null;
+        const about: SeededBanner = {
+            slot,
+            title,
+            subtitle: subtitle ?? null,
+            category_id: category === null ? null : (categoryIds[category] ?? null),
+            phone_id: phoneId,
+        };
+        await add(art, title, name, { sample_banner: about });
+    }
+    return ids;
+}
+
 /**
  * Writes a pack into the current shop: categories, products with photo and stock, customers and
  * orders, and a `sample_records` marker for each. Plain inserts on purpose: no event is emitted, so
@@ -62,6 +113,7 @@ export async function seedSampleRows(
     trx: TransactionClientContract,
     pack: SamplePack,
     photos: ReadonlyMap<string, PublishedSamplePhoto>,
+    banners: readonly PublishedSampleBanner[],
     now: Date = new Date(),
 ): Promise<SeededSamples> {
     const products: SeededProduct[] = [];
@@ -145,6 +197,7 @@ export async function seedSampleRows(
         }
     }
 
+    mediaIds.push(...(await seedBanners(trx, banners, categoryIds, now)));
     const { customerIds, orderIds } = await seedOrders(trx, products, now);
 
     const productIds = products.map((product) => product.id);

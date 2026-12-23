@@ -10,7 +10,7 @@
  * - `apps/marketing/public/art/samples/<kind>/<slug>.webp` and `apps/marketing/src/content/shop-kinds.json`:
  *   the signup preview shows the products the shop will really have (a marketing test pins the two).
  *
- * Without a folder only the marketing JSON is rewritten (after a name or price change).
+ * Without a folder only the marketing files are rewritten (after a name or price change).
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -38,8 +38,7 @@ const preview = kinds.map((kind) => ({
     categories: kind.categories.map((category) => category.name),
     products: kind.categories
         .flatMap((category) => category.products)
-        .filter((product) => product.featured)
-        .slice(0, 4)
+        .slice(0, 6)
         .map(({ name, photo, price_toman, sale_price_toman }) => ({ name, photo, price_toman, sale_price_toman })),
 }));
 const previewed = new Set(preview.flatMap((kind) => kind.products.map((product) => product.photo)));
@@ -55,12 +54,15 @@ if (source) {
             await writeFile(path.join(samples, "photos", `${photo}${suffix}.webp`), bytes);
             photos[photo][suffix.slice(1) || "original"] = { width: size, height: size, size: bytes.length };
         }
-        if (!previewed.has(photo)) continue;
-        const file = path.join(marketing, "public/art/samples", `${photo}.webp`);
-        await mkdir(path.dirname(file), { recursive: true });
-        await writeFile(file, await input.clone().resize(PREVIEW, PREVIEW).webp({ quality: 74 }).toBuffer());
     }
     await writeFile(path.join(samples, "photos.json"), `${JSON.stringify(photos, null, 4)}\n`);
+}
+
+for (const photo of previewed) {
+    const file = path.join(marketing, "public/art/samples", `${photo}.webp`);
+    await mkdir(path.dirname(file), { recursive: true });
+    const input = sharp(path.join(samples, "photos", `${photo}.webp`));
+    await writeFile(file, await input.resize(PREVIEW, PREVIEW).webp({ quality: 74 }).toBuffer());
 }
 
 await writeFile(path.join(marketing, "src/content/shop-kinds.json"), `${JSON.stringify(preview, null, 4)}\n`);

@@ -47,6 +47,9 @@ const PENDING_GRACE_HOURS = 48;
 /** Concurrency for the fleet-wide recheck job. */
 const JOB_CONCURRENCY = 4;
 
+/** How long a domain that never worked is still checked every few minutes; after that, once a day. */
+const WAITING_DAYS = 14;
+
 function nodeDnsAdapter(): DnsAdapter {
     const resolver = new Resolver({ timeout: DNS_TIMEOUT_MS, tries: 2 });
     return {
@@ -265,14 +268,26 @@ export class DomainProbeService {
         return result;
     }
 
-    /** Fleet sweep: probe every custom domain of a non-deleted tenant, {@link JOB_CONCURRENCY} at a time. */
-    async recheckAll(now: Date = new Date()): Promise<{ probed: number; failed: number; tenantIds: number[] }> {
+    /**
+     * Fleet sweep: probe every custom domain of a non-deleted tenant, {@link JOB_CONCURRENCY} at a time.
+     * `waitingOnly` keeps to domains added in the last {@link WAITING_DAYS} days that do not work yet;
+     * the handshake is also what makes the edge ask for a certificate once DNS points here.
+     */
+    async recheckAll(
+        now: Date = new Date(),
+        options: { waitingOnly?: boolean } = {},
+    ): Promise<{ probed: number; failed: number; tenantIds: number[] }> {
         const rows = await db
             .connection("postgres_admin")
             .from("tenant_domains as d")
             .join("tenants as t", "t.id", "d.tenant_id")
             .whereNull("t.deleted_at")
             .where("d.kind", "custom")
+            .if(options.waitingOnly === true, (query) =>
+                query
+                    .whereNot("d.tls_status", "active")
+                    .where("d.created_at", ">", new Date(now.getTime() - WAITING_DAYS * 86_400_000)),
+            )
             .select("d.id", "d.tenant_id")
             .orderBy("d.id");
         const queue = [...rows];
@@ -290,6 +305,15 @@ export class DomainProbeService {
         };
         await Promise.all(Array.from({ length: JOB_CONCURRENCY }, worker));
         return { probed, failed, tenantIds: [...new Set(rows.map((r) => Number(r.tenant_id)))] };
+    }
+}
+
+/** The server's IPv4 address as DNS answers it for `host`, for the A record of a bare domain; `null` when the lookup fails. */
+export async function serverAddress(host: string): Promise<string | null> {
+    try {
+        return (await currentAdapters().dns.resolve4(normalizeHost(host)))[0] ?? null;
+    } catch {
+        return null;
     }
 }
 

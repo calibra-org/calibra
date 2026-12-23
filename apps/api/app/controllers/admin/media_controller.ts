@@ -19,6 +19,7 @@ import {
 } from "#services/media_references";
 import { deleteMediaObjects, save, type SavedMediaFile } from "#services/media_storage";
 import { ActorDirectory } from "#services/members/actor_directory";
+import { assertStorageRoom } from "#services/platform/plan_limits";
 import SettingsService from "#services/settings_service";
 import { InvalidSvgError } from "#services/svg_sanitizer";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
@@ -254,6 +255,7 @@ export default class AdminMediaController {
             });
         }
 
+        await assertStorageRoom(Number(currentTenantId()));
         let saved: SavedMediaFile;
         try {
             saved = await save(file, {
@@ -296,6 +298,7 @@ export default class AdminMediaController {
     async import(ctx: HttpContext) {
         const { url, folder_id: folderId, alt } = await ctx.request.validateUsing(importMediaValidator);
         if (alt !== undefined && alt !== null) await assertShopperTextsSafe([{ field: "alt", value: alt }], ctx.mcp);
+        await assertStorageRoom(Number(currentTenantId()));
         const mediaCfg = toMediaUploadConfig(await new SettingsService().all("media"));
         const saved = await importMediaFromUrl(url, {
             mcp: ctx.mcp ?? undefined,

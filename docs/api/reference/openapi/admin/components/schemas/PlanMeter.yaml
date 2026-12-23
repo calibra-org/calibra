@@ -1,0 +1,6 @@
+title: PlanMeter
+type: object
+required: [used, limit]
+properties:
+    used: { type: integer }
+    limit: { type: [integer, "null"], description: Null when the plan sets no cap. }

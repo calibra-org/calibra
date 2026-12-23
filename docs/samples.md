@@ -26,6 +26,12 @@ products each. The photos are in the media bucket once, for every shop: under `s
 boot, again and again until the bucket takes them (`start/sample_photos.ts`) or by the first shop that needs them. Shops' media rows point at those files, and
 `isSharedObjectKey` keeps any delete or rewrite in a shop away from them. Rebuild them with `apps/api/scripts/build-sample-packs.mjs`.
 
+Each kind also has nine banners (`banners.json`: three heroes, two wide ones, four tiles, with their Persian copy and the category
+they open), published the same way under `samples/banners-<digest>/`. `apps/api/scripts/build-sample-banners.mjs <folder>` cuts them from
+the pictures `<folder>/<kind>/<1-9>.png` and composes a stand-in from the product photo for any that is missing. It writes the
+signup preview's copies too, so the page shows the shop that will open. A seeded shop has them as library images whose
+`attributes.sample_banner` says where they go.
+
 ## What marks a sample
 
 `sample_records` (row level security, one row per seeded product, category, customer, order and media row) is the only
@@ -56,8 +62,8 @@ marker. Products, categories and customers also store a fingerprint of what was 
 ## The starter home
 
 The template's default home shows eight products in six rails. While sample products are in and nothing was published,
-`unpublishedDesign` (`#services/composer/unpublished_design`) serves a short home instead: hero, a banner per category, the
-catalogue, recently viewed. It is computed and has no version (`GET /storefront/design` answers `version: null`), so it does
+`unpublishedDesign` (`#services/composer/unpublished_design`) serves a short home instead: the hero slides, the tiles, the
+catalogue, the two wide banners, recently viewed. It is computed and has no version (`GET /storefront/design` answers `version: null`), so it does
 not count as a design the merchant made, and it goes with the last sample product. The editor's first draft starts from it.
 
 ## In the admin

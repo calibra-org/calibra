@@ -1,0 +1,264 @@
+{
+    "fashion": [
+        {
+            "slot": "hero",
+            "category": 0,
+            "title": "کیف‌های فصل تازه",
+            "subtitle": "طرح‌های تازه با کیفیت ماندگار",
+            "color": "#8E1F3B",
+            "photo": "fashion/red-handbag"
+        },
+        {
+            "slot": "hero",
+            "category": 0,
+            "title": "کفش برای هر قدم",
+            "subtitle": "رسمی، روزمره و راحت",
+            "color": "#1F2A4D",
+            "photo": "fashion/black-shoes"
+        },
+        {
+            "slot": "hero",
+            "category": 1,
+            "title": "بافت و جین",
+            "subtitle": "لایه‌های گرم برای روزهای سرد",
+            "color": "#A84A33",
+            "photo": "fashion/knit-sweater"
+        },
+        { "slot": "pair", "category": 1, "title": "ساده و همیشگی", "color": "#7A5C3A", "photo": "fashion/white-tshirt" },
+        { "slot": "pair", "category": 1, "title": "هدیه و اکسسوری", "color": "#5D2A58", "photo": "fashion/sunglasses" },
+        { "slot": "tile", "category": 0, "title": "کیف", "color": "#8E1F3B", "photo": "fashion/grey-tote" },
+        { "slot": "tile", "category": 0, "title": "کفش", "color": "#1F2A4D", "photo": "fashion/brown-sandals" },
+        { "slot": "tile", "category": 1, "title": "پوشاک", "color": "#A84A33", "photo": "fashion/blue-jeans" },
+        { "slot": "tile", "category": 1, "title": "اکسسوری", "color": "#55602B", "photo": "fashion/sunglasses" }
+    ],
+    "digital": [
+        {
+            "slot": "hero",
+            "category": 0,
+            "title": "صدا، بدون سیم",
+            "subtitle": "هدفون و هندزفری با صدای شفاف",
+            "color": "#0A5BE0",
+            "photo": "digital/headphones"
+        },
+        {
+            "slot": "hero",
+            "category": 1,
+            "title": "لپ‌تاپ برای کار و درس",
+            "subtitle": "سبک، سریع و آمادهٔ هر روز",
+            "color": "#4B2BB8",
+            "photo": "digital/laptop"
+        },
+        {
+            "slot": "hero",
+            "category": 1,
+            "title": "میز کارتان را نو کنید",
+            "subtitle": "ماوس، میکروفون و هرچه کم دارید",
+            "color": "#1B2130",
+            "photo": "digital/usb-microphone"
+        },
+        { "slot": "pair", "category": 0, "title": "موسیقی، هر جا", "color": "#0C6E8C", "photo": "digital/portable-speaker" },
+        { "slot": "pair", "category": 1, "title": "کابل و هاب", "color": "#8A1F9C", "photo": "digital/usb-c-hub" },
+        { "slot": "tile", "category": 0, "title": "هدفون", "color": "#0A5BE0", "photo": "digital/headphones" },
+        { "slot": "tile", "category": 1, "title": "لپ‌تاپ", "color": "#4B2BB8", "photo": "digital/laptop" },
+        { "slot": "tile", "category": 1, "title": "ماوس", "color": "#1B2130", "photo": "digital/wired-mouse" },
+        { "slot": "tile", "category": 0, "title": "هندزفری", "color": "#8A1F9C", "photo": "digital/wireless-earbuds" }
+    ],
+    "beauty": [
+        {
+            "slot": "hero",
+            "category": 0,
+            "title": "پوستی که می‌درخشد",
+            "subtitle": "سرم و مراقبت روزانهٔ پوست",
+            "color": "#B83A72",
+            "photo": "beauty/face-serum"
+        },
+        {
+            "slot": "hero",
+            "category": 1,
+            "title": "رژ لب، در هر رنگ",
+            "subtitle": "از ملایم تا پررنگ",
+            "color": "#7C1F4C",
+            "photo": "beauty/lipstick"
+        },
+        {
+            "slot": "hero",
+            "category": 0,
+            "title": "رطوبت برای هر روز",
+            "subtitle": "کرم‌های سبک برای صورت و بدن",
+            "color": "#B9503F",
+            "photo": "beauty/face-cream"
+        },
+        { "slot": "pair", "category": 1, "title": "عطر شب", "color": "#3E1E3C", "photo": "beauty/body-mist" },
+        { "slot": "pair", "category": 0, "title": "حمام و بدن", "color": "#1F6B62", "photo": "beauty/natural-soap" },
+        { "slot": "tile", "category": 0, "title": "پوست", "color": "#B83A72", "photo": "beauty/face-serum" },
+        { "slot": "tile", "category": 1, "title": "آرایش", "color": "#7C1F4C", "photo": "beauty/eyeshadow-palette" },
+        { "slot": "tile", "category": 0, "title": "کرم", "color": "#B9503F", "photo": "beauty/body-lotion" },
+        { "slot": "tile", "category": 1, "title": "براش", "color": "#3E1E3C", "photo": "beauty/makeup-brushes" }
+    ],
+    "home": [
+        {
+            "slot": "hero",
+            "category": 0,
+            "title": "خانه‌ای آرام‌تر",
+            "subtitle": "دکور ساده با متریال طبیعی",
+            "color": "#4F6B2E",
+            "photo": "home/ceramic-vase"
+        },
+        {
+            "slot": "hero",
+            "category": 1,
+            "title": "آشپزخانه‌ای برای پختن",
+            "subtitle": "ظرف‌هایی که سال‌ها می‌مانند",
+            "color": "#24406B",
+            "photo": "home/enamel-pot"
+        },
+        {
+            "slot": "hero",
+            "category": 0,
+            "title": "نور برای هر گوشه",
+            "subtitle": "چراغ‌های رومیزی و مطالعه",
+            "color": "#A6532E",
+            "photo": "home/desk-lamp"
+        },
+        { "slot": "pair", "category": 1, "title": "صبح‌های بی‌عجله", "color": "#94641A", "photo": "home/white-mug" },
+        { "slot": "pair", "category": 1, "title": "حولهٔ تازه", "color": "#256A6A", "photo": "home/bath-towel" },
+        { "slot": "tile", "category": 0, "title": "دکور", "color": "#4F6B2E", "photo": "home/ceramic-vase" },
+        { "slot": "tile", "category": 1, "title": "پخت‌وپز", "color": "#24406B", "photo": "home/wooden-cutlery" },
+        { "slot": "tile", "category": 0, "title": "شمع", "color": "#94641A", "photo": "home/glass-candle" },
+        { "slot": "tile", "category": 0, "title": "کوسن", "color": "#A6532E", "photo": "home/cushions" }
+    ],
+    "food": [
+        {
+            "slot": "hero",
+            "category": 0,
+            "title": "آجیل تازهٔ امسال",
+            "subtitle": "پسته و بادام، دست‌چین و تازه",
+            "color": "#55702B",
+            "photo": "food/pistachio"
+        },
+        {
+            "slot": "hero",
+            "category": 0,
+            "title": "عسل خالص",
+            "subtitle": "طلایی، غلیظ و طبیعی",
+            "color": "#A8690C",
+            "photo": "food/honey"
+        },
+        {
+            "slot": "hero",
+            "category": 1,
+            "title": "قهوهٔ تازه‌رست",
+            "subtitle": "عطری که صبح را شروع می‌کند",
+            "color": "#3B2116",
+            "photo": "food/coffee-beans"
+        },
+        { "slot": "pair", "category": 1, "title": "کنار چای", "color": "#A8430F", "photo": "food/cookies" },
+        { "slot": "pair", "category": null, "title": "هدیه برای مهمانی", "color": "#5F1521", "photo": "food/chocolate" },
+        { "slot": "tile", "category": 0, "title": "آجیل", "color": "#55702B", "photo": "food/almond" },
+        { "slot": "tile", "category": 0, "title": "عسل", "color": "#A8690C", "photo": "food/honey" },
+        { "slot": "tile", "category": 1, "title": "قهوه و چای", "color": "#3B2116", "photo": "food/black-tea" },
+        { "slot": "tile", "category": null, "title": "خرما", "color": "#5F1521", "photo": "food/dates" }
+    ],
+    "jewellery": [
+        {
+            "slot": "hero",
+            "category": 0,
+            "title": "انگشتری برای همان سؤال",
+            "subtitle": "تک‌نگین، ظریف و ماندگار",
+            "color": "#0B5D4E",
+            "photo": "jewellery/solitaire-ring"
+        },
+        {
+            "slot": "hero",
+            "category": 0,
+            "title": "گردنبندی که می‌ماند",
+            "subtitle": "طلا با طرح گل و قلب",
+            "color": "#17234F",
+            "photo": "jewellery/flower-necklace"
+        },
+        {
+            "slot": "hero",
+            "category": 1,
+            "title": "دستبند، کار دست",
+            "subtitle": "بافت‌های پهن و ظریف",
+            "color": "#7A1230",
+            "photo": "jewellery/wide-bracelet"
+        },
+        { "slot": "pair", "category": 1, "title": "طلای هر روز", "color": "#7D5A2C", "photo": "jewellery/hoop-earrings" },
+        {
+            "slot": "pair",
+            "category": null,
+            "title": "هدیه در جعبه‌ای کوچک",
+            "color": "#16211E",
+            "photo": "jewellery/heart-necklace"
+        },
+        { "slot": "tile", "category": 0, "title": "انگشتر", "color": "#0B5D4E", "photo": "jewellery/chain-ring" },
+        { "slot": "tile", "category": 0, "title": "گردنبند", "color": "#17234F", "photo": "jewellery/heart-necklace" },
+        { "slot": "tile", "category": 1, "title": "دستبند", "color": "#7A1230", "photo": "jewellery/mesh-bracelet" },
+        { "slot": "tile", "category": 1, "title": "گوشواره", "color": "#7D5A2C", "photo": "jewellery/drop-earrings" }
+    ],
+    "handicraft": [
+        {
+            "slot": "hero",
+            "category": 0,
+            "title": "سفال نقاشی‌شده با دست",
+            "subtitle": "هر ظرف، یک طرح یگانه",
+            "color": "#0B7285",
+            "photo": "handicraft/painted-bowl"
+        },
+        {
+            "slot": "hero",
+            "category": 1,
+            "title": "بافته با حوصله",
+            "subtitle": "گلیم و دست‌بافت",
+            "color": "#9C2F24",
+            "photo": "handicraft/kilim"
+        },
+        {
+            "slot": "hero",
+            "category": 0,
+            "title": "سبد برای هر خانه",
+            "subtitle": "بافت طبیعی، سبک و محکم",
+            "color": "#8F5E15",
+            "photo": "handicraft/woven-basket"
+        },
+        { "slot": "pair", "category": 1, "title": "سوزن و نخ", "color": "#27346B", "photo": "handicraft/embroidery" },
+        { "slot": "pair", "category": 1, "title": "برای کوچک‌ترها", "color": "#4F6B4A", "photo": "handicraft/crochet-bear" },
+        { "slot": "tile", "category": 0, "title": "سفال", "color": "#0B7285", "photo": "handicraft/ceramic-plate" },
+        { "slot": "tile", "category": 1, "title": "گلیم", "color": "#9C2F24", "photo": "handicraft/kilim" },
+        { "slot": "tile", "category": 1, "title": "دیوارکوب", "color": "#8F5E15", "photo": "handicraft/macrame" },
+        { "slot": "tile", "category": 1, "title": "گلدوزی", "color": "#27346B", "photo": "handicraft/embroidery" }
+    ],
+    "other": [
+        {
+            "slot": "hero",
+            "category": null,
+            "title": "هرچه دنبالش بودید",
+            "subtitle": "خانه، هدیه و چیزهای تازه",
+            "color": "#7A3E9D",
+            "photo": "fashion/red-handbag"
+        },
+        {
+            "slot": "hero",
+            "category": 1,
+            "title": "هدیه‌ای که یادشان می‌ماند",
+            "subtitle": "برای هر سلیقه و هر مناسبت",
+            "color": "#B34C17",
+            "photo": "food/chocolate"
+        },
+        {
+            "slot": "hero",
+            "category": 0,
+            "title": "تغییرهای کوچک خانه",
+            "subtitle": "گلدان، شمع و کوسن",
+            "color": "#0E6E6D",
+            "photo": "home/ceramic-vase"
+        },
+        { "slot": "pair", "category": null, "title": "تازه رسیده", "color": "#94641A", "photo": "home/white-mug" },
+        { "slot": "pair", "category": 1, "title": "پیشنهاد آخر هفته", "color": "#1D3C8F", "photo": "digital/headphones" },
+        { "slot": "tile", "category": 1, "title": "هدیه", "color": "#7A3E9D", "photo": "food/chocolate" },
+        { "slot": "tile", "category": 0, "title": "برای خانه", "color": "#0E6E6D", "photo": "home/glass-candle" },
+        { "slot": "tile", "category": 1, "title": "گجت", "color": "#B34C17", "photo": "digital/headphones" },
+        { "slot": "tile", "category": 1, "title": "اکسسوری", "color": "#1D3C8F", "photo": "fashion/sunglasses" }
+    ]
+}

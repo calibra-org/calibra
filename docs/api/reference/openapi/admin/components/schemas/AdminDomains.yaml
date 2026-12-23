@@ -1,0 +1,9 @@
+title: AdminDomains
+description: Every address the shop answers on, its Raayti address first.
+type: object
+required: [max_custom, domains]
+properties:
+    max_custom: { type: integer, description: How many custom domains the shop may hold. }
+    domains:
+        type: array
+        items: { $ref: "./AdminDomain.yaml" }

@@ -46,6 +46,7 @@ export const PRODUCT_IMPORT_ERROR_CODES = [
     "duplicate_sku",
     "empty_row",
     "all_columns_unmapped",
+    "plan_limit",
 ] as const;
 
 export type ProductImportErrorCode = (typeof PRODUCT_IMPORT_ERROR_CODES)[number];

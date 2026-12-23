@@ -1381,6 +1381,27 @@ paths:
             $ref: "./admin/paths/setup-guide/setup-guide.patch.yaml"
         head:
             $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/domains:
+        get:
+            $ref: "./admin/paths/domains/domains.get.yaml"
+        post:
+            $ref: "./admin/paths/domains/domains.post.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
+    /api/v1/admin/domains/{id}:
+        delete:
+            $ref: "./admin/paths/domains/domains-id.delete.yaml"
+    /api/v1/admin/domains/{id}/check:
+        post:
+            $ref: "./admin/paths/domains/domains-id-check.post.yaml"
+    /api/v1/admin/domains/{id}/main:
+        post:
+            $ref: "./admin/paths/domains/domains-id-main.post.yaml"
+    /api/v1/admin/usage:
+        get:
+            $ref: "./admin/paths/domains/usage.get.yaml"
+        head:
+            $ref: "./common/components/operations/HeadCompanion.yaml"
     /api/v1/admin/samples:
         get:
             $ref: "./admin/paths/samples/samples.get.yaml"

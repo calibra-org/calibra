@@ -822,9 +822,9 @@ disabled with a reason inside a visible screen).
 | `payments.manage` | `admin_payments` gateway show/update/reorder, and the gateway index's `maskedSettings` (merchant and terminal ids, `payment_gateway_transformer.ts:43-65`). The transformer omits `settings` unless the caller holds this capability. | ✔ | ✔ | ✖ | hidden with settings |
 | `team.manage` | new `/admin/team/*` (list, invite, resend, revoke, role change, remove) | ✔ | ✔ (not owners) | ✖ | Team tab hidden for staff; inside the roster an act the role cannot do is **absent**, one an invariant blocks is **disabled with a reason** |
 | `owners.manage` | grant/revoke the owner role, invite as owner, remove an owner | ✔ | ✖ | ✖ | owner options absent for admins |
-| `billing.view` | `GET /admin/subscription` **summary** the shell's trial banner needs: status, plan name, trial end, the system pause | ✔ | ✔ | ✔ | — |
+| `billing.view` | `GET /admin/usage` (Settings → Plan and usage) and the `GET /admin/subscription` **summary** the shell's trial banner needs: status, plan name, trial end, the system pause | ✔ | ✔ | ✔ | — |
 | `billing.manage` | the `open_invoices` and payment-instruction fields of `GET /admin/subscription`. Today `subscription_controller.ts:20-49` returns everything on one endpoint; the controller now includes those fields only when the caller holds this capability, so the endpoint keeps one shape. Plan change and invoice payment do not exist yet; when they are built they join this row. | ✔ | ✖ | ✖ | Subscription page 404 for non-owners; the banner CTA is disabled with "Only owners manage billing" |
-| `domains.manage` | (console-managed today; the future admin domain screen) | ✔ | ✔ | ✖ | — |
+| `domains.manage` | `/admin/domains`: list, connect, check, make main, remove (Settings → Domains); at most 5 custom domains per shop. The console keeps its own screen over the same service. | ✔ | ✔ | ✖ | Domains tab hidden for staff |
 | `shop.close` | new `POST /admin/shop/close` (danger zone). Requires a `reauth_token`. Refused under impersonation. | ✔ | ✖ | ✖ | Danger zone section shown to owners only |
 | `ownership.transfer` | new `POST /admin/team/transfer-ownership`. Requires a `reauth_token`. Refused under impersonation. | ✔ | ✖ | ✖ | owner-only action |
 | `profile.self` | `/staff/me` profile, password, avatar; `admin_notifications` (own) | ✔ | ✔ | ✔ | — |

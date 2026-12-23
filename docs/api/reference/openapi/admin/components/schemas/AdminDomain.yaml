@@ -1,0 +1,23 @@
+title: AdminDomain
+type: object
+required: [id, domain, kind, state, is_main, record, last_checked_at]
+properties:
+    id: { type: integer }
+    domain: { type: string, description: ASCII host (punycode for a non-Latin name). }
+    kind: { type: string, enum: [subdomain, custom] }
+    state:
+        type: string
+        enum: [connected, dns, certificate, broken]
+        description: >
+            `dns`: its DNS does not point here yet. `certificate`: DNS is right and the TLS certificate is
+            being issued. `broken`: it worked before and no longer does.
+    is_main: { type: boolean, description: Links to the shop use this address. }
+    record:
+        type: [object, "null"]
+        description: The DNS record a custom domain needs; null for the Raayti address.
+        required: [type, name, value]
+        properties:
+            type: { type: string, enum: [CNAME, A] }
+            name: { type: string, description: "The record's name in the domain's DNS settings; `@` is the domain itself." }
+            value: { type: [string, "null"], description: Null when the server address could not be read just now. }
+    last_checked_at: { type: [string, "null"], format: date-time }

@@ -46,12 +46,12 @@ test.group("Samples / seeding and removing", (group) => {
         });
         const photos = await sharedPhotoFiles();
         assert.lengthOf(
-            photos.filter((key) => key.endsWith(".webp")),
+            photos.filter((key) => key.endsWith(".webp") && !key.includes("/banners-")),
             4 *
                 new Set(
                     photos
                         .map((key) => key.replace(/(-(large|medium|thumbnail))?\.\w+$/, ""))
-                        .filter((key) => key.includes("/fashion/")),
+                        .filter((key) => key.includes("/fashion/") && !key.includes("/banners-")),
                 ).size,
         );
         assert.deepEqual(await shopMediaFiles(), [], "nothing is copied into the shop");
@@ -306,11 +306,23 @@ test.group("Samples / seeding and removing", (group) => {
         assert.isNull(starter.body().data.version);
         assert.deepEqual(
             starter.body().data.document.pages.home.zones.main.map((section: { type: string }) => section.type),
-            ["bazaar.hero", "bazaar.banner_pair", "bazaar.newest_rail", "bazaar.recently_viewed"],
+            ["bazaar.hero", "bazaar.promo_tiles", "bazaar.newest_rail", "bazaar.banner_pair", "bazaar.recently_viewed"],
         );
+        const { document, refs } = starter.body().data;
+        const [hero, tiles, , pair] = document.pages.home.zones.main;
+        assert.deepEqual(
+            [hero, tiles, pair].map((section) => section.settings.slides.length),
+            [3, 4, 2],
+        );
+        for (const slide of [hero, tiles, pair].flatMap((section) => section.settings.slides)) {
+            assert.isString(refs.media[slide.image.media_id].url);
+            if (slide.link.kind === "category") assert.exists(refs.links[`category:${slide.link.id}`]);
+        }
+        for (const slide of hero.settings.slides) assert.exists(refs.media[slide.mobile_image.media_id]);
         assert.isNull(await db.from("storefront_designs").where("tenant_id", TEST_TENANT_ID).first());
         await client.delete(ENDPOINT).loginAs(await owner());
         assert.isNull((await design()).body().data);
+        assert.isNull(await db.from("media").where("tenant_id", TEST_TENANT_ID).first(), "the banners go with the samples");
         await db.from("tenants").where("id", TEST_TENANT_ID).update({ template_key: "default" });
     });
 

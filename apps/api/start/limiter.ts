@@ -518,6 +518,16 @@ export const oauthRegisterGlobalLimiter = limiter.define("oauth_register_global"
         .limitExceeded(() => recordRateLimitThrottled("oauth_register_global"));
 });
 
+/** Connecting or checking a shop's domain: 40 per 10 minutes per shop, since each one makes DNS and TLS requests. */
+export const domainCheckLimiter = limiter.define("domain_check", (ctx) => {
+    const tenantId = maybeTenantId() ?? `ip:${ipBucket(ctx.request.ip())}`;
+    return limiter
+        .allowRequests(40)
+        .every("10 minutes")
+        .usingKey(`domain_check:tenant:${tenantId}`)
+        .limitExceeded(() => recordRateLimitThrottled("domain_check"));
+});
+
 /** `POST /api/v1/admin/media/import`: 30/h per shop. */
 export const mediaImportLimiter = limiter.define("media_import", (ctx) => {
     const tenantId = maybeTenantId() ?? `ip:${ipBucket(ctx.request.ip())}`;

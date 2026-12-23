@@ -8,6 +8,7 @@ import ProductImportError from "#models/product_import_error";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { resolveCurrencyConfig } from "#services/currency_config_service";
 import { recordImportRows } from "#services/metrics/domain_metrics";
+import { productRoom } from "#services/platform/plan_limits";
 import { parseFile } from "#services/product_import/csv_parser";
 import { writeErrorReport } from "#services/product_import/error_report";
 import { publishImportEvent } from "#services/product_import/event_bus";
@@ -237,6 +238,8 @@ async function runChunk(ctx: ChunkContext): Promise<ChunkResult> {
     let queuedImageCount = 0;
 
     const existingMap = await fetchExistingProductsForChunk(ctx.chunk, ctx.mapping);
+    /** Read again per chunk: someone may be adding products by hand while the file runs. */
+    const room = await productRoom(Number(currentTenantId()));
 
     for (let i = 0; i < ctx.chunk.length; i++) {
         const rowNumber = ctx.offset + i + 2;
@@ -288,6 +291,12 @@ async function runChunk(ctx: ChunkContext): Promise<ChunkResult> {
                 "skipped — operator chose to skip updates",
             );
             skipped++;
+            continue;
+        }
+
+        if (existing === undefined && created >= room) {
+            failed++;
+            await recordError(ctx.importId, rowNumber, sku === "" ? null : sku, "plan_limit", "plan product limit reached", null);
             continue;
         }
 

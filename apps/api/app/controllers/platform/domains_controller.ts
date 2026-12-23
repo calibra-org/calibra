@@ -1,16 +1,11 @@
 import type { HttpContext } from "@adonisjs/core/http";
 import db from "@adonisjs/lucid/services/db";
-import { DateTime } from "luxon";
 
-import { PlatformError } from "#exceptions/platform_error";
 import Tenant from "#models/tenant";
 import TenantDomain from "#models/tenant_domain";
-import { CacheInvalidation } from "#services/cache_invalidation";
-import { DomainProbeService, probeLimits, ProbeTimeoutError, withTimeout } from "#services/platform/domain_probe_service";
-import { isPlatformManagedDomain, shopHostFor } from "#services/platform/domain_suffixes";
-import { HealthScoreService } from "#services/platform/health_score_service";
+import { shopHostFor } from "#services/platform/domain_suffixes";
 import { PlatformAudit } from "#services/platform/platform_audit";
-import { invalidateTenantResolution } from "#services/platform/tenant_cache";
+import { attachDomain, detachDomain, recheckDomain } from "#services/platform/shop_domains";
 import { toTenantDomain } from "#transformers/platform/tenant_transformer";
 import { attachDomainValidator } from "#validators/platform/domain_validator";
 
@@ -42,38 +37,8 @@ export default class PlatformDomainsController {
             return ctx.response.status(404).send({ errors: [{ message: "Tenant not found", code: "E_TENANT_NOT_FOUND" }] });
         }
 
-        /**
-         * A host on the platform's own apexes is never a custom domain: `api.raayti.com` attached to a
-         * shop would route the API's own Host to that tenant, and `<slug>.raayti.com` would take over
-         * another shop's subdomain.
-         */
-        if (isPlatformManagedDomain(domain)) {
-            return ctx.response.status(422).send({
-                errors: [{ message: "Domain belongs to the platform", code: "E_DOMAIN_RESERVED", field: "domain" }],
-            });
-        }
-
-        const clash = await admin().from("tenant_domains").where("domain", domain).first();
-        if (clash) {
-            return ctx.response
-                .status(409)
-                .send({ errors: [{ message: "Domain already attached", code: "E_DOMAIN_TAKEN", field: "domain" }] });
-        }
-
-        const now = DateTime.utc().toSQL()!;
-        const rows = await admin()
-            .table("tenant_domains")
-            .insert({
-                tenant_id: Number(tenant.id),
-                domain,
-                kind: "custom",
-                is_primary: false,
-                tls_status: "pending",
-                created_at: now,
-                updated_at: now,
-            })
-            .returning(["id"]);
-        const created = await TenantDomain.query({ client: admin() }).where("id", Number(rows[0].id)).firstOrFail();
+        const row = await attachDomain(Number(tenant.id), domain);
+        const created = await TenantDomain.query({ client: admin() }).where("id", Number(row.id)).firstOrFail();
         await PlatformAudit.record(ctx, {
             action: "domain.attach",
             entityKind: "domain",
@@ -81,9 +46,6 @@ export default class PlatformDomainsController {
             tenantId: Number(tenant.id),
             payload: { domain },
         });
-        await invalidateTenantResolution();
-        /** The shop answers on a new host: drop its storefront entries (canonical links carry the host). */
-        await CacheInvalidation.tenantChanged(Number(tenant.id));
 
         ctx.response.status(201);
         return { data: toTenantDomain(created, cnameTargetOf(tenant)) };
@@ -99,12 +61,12 @@ export default class PlatformDomainsController {
         if (!domain) {
             return ctx.response.status(404).send({ errors: [{ message: "Domain not found", code: "E_DOMAIN_NOT_FOUND" }] });
         }
-        if (domain.is_primary) {
+        if (domain.kind === "subdomain") {
             return ctx.response
                 .status(409)
                 .send({ errors: [{ message: "Can't detach the primary domain", code: "E_PRIMARY_DOMAIN" }] });
         }
-        await admin().from("tenant_domains").where("id", ctx.params.domainId).delete();
+        await detachDomain(Number(domain.tenant_id), domain.id);
         await PlatformAudit.record(ctx, {
             action: "domain.detach",
             entityKind: "domain",
@@ -112,8 +74,6 @@ export default class PlatformDomainsController {
             tenantId: Number(domain.tenant_id),
             payload: { domain: domain.domain },
         });
-        await invalidateTenantResolution();
-        await CacheInvalidation.tenantChanged(Number(domain.tenant_id));
         return { data: { detached: true } };
     }
 
@@ -133,16 +93,8 @@ export default class PlatformDomainsController {
             return ctx.response.status(404).send({ errors: [{ message: "Domain not found", code: "E_DOMAIN_NOT_FOUND" }] });
         }
         if (existing.kind === "custom") {
-            try {
-                await withTimeout(new DomainProbeService().probeAndPersist(Number(existing.id)), probeLimits.hardTimeoutMs);
-            } catch (error) {
-                if (error instanceof ProbeTimeoutError) {
-                    throw new PlatformError(504, "E_PROBE_TIMEOUT", "The domain check timed out. Try again shortly.");
-                }
-                throw error;
-            }
+            await recheckDomain(Number(tenant.id), existing.id);
         }
-        if (existing.kind === "custom") await new HealthScoreService().recompute(Number(tenant.id));
         const domain = await TenantDomain.query({ client: admin() }).where("id", Number(existing.id)).firstOrFail();
         await PlatformAudit.record(ctx, {
             action: "domain.recheck",

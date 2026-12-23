@@ -8,7 +8,7 @@ import { CacheInvalidation, onCommit } from "#services/cache_invalidation";
 import { listedOrders } from "#services/orders/listed_orders";
 import { type EditableSampleKind, sampleFingerprints } from "#services/samples/sample_fingerprints";
 import { DEFAULT_SHOP_KIND, isShopKind, SAMPLE_ORDER_SOURCE, type ShopKind } from "#services/samples/sample_kinds";
-import { publishedSamplePhotos } from "#services/samples/sample_media";
+import { publishedSampleBanners, publishedSamplePhotos } from "#services/samples/sample_media";
 import { samplePack } from "#services/samples/sample_packs";
 import {
     deleteSampleCategories,
@@ -184,14 +184,14 @@ export const SampleDataService = {
             if (pending.state === "ready") return "ready" as const;
 
             const { version, pack } = await samplePack(pending.kind);
-            const photos = await publishedSamplePhotos(pack);
+            const [photos, banners] = await Promise.all([publishedSamplePhotos(pack), publishedSampleBanners(pack.key)]);
             const photosMs = Date.now() - started;
             let seeded = false;
             await forEachTenant(async (id) => {
                 const trx = currentTrx();
                 const { samples } = await readState(trx, id, true);
                 if (samples === null || (samples.state !== "pending" && samples.state !== "failed")) return;
-                const rows = await seedSampleRows(trx, pack, photos);
+                const rows = await seedSampleRows(trx, pack, photos, banners);
                 await writeState(trx, id, { ...samples, version }, "ready");
                 await CacheInvalidation.taxonomyChanged(id);
                 await CacheInvalidation.productsChanged(id, rows.productIds);
