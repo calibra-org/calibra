@@ -121,6 +121,8 @@ if [ -n "$ASSET" ]; then
     log "  GET https://$DOMAIN$ASSET (Accept-Encoding: zstd, gzip)"
 fi
 check "the landing's hashed assets are immutable and zstd-encoded" '[ -n "$ASSET" ] && grep -qi "^cache-control:.*immutable" "$HDRS" && grep -qi "^content-encoding: zstd" "$HDRS"'
+req https "$DOMAIN" /signup
+check "the sign-up opens and is never publicly cached" '[ "$STATUS" = 200 ] && grep -q "signup-phone" "$BODY" && ! grep -qi "^cache-control: *public" "$HDRS"'
 req https "$DOMAIN" /api/health
 check "marketing health through the apex" '[ "$STATUS" = 200 ]'
 req https "$DOMAIN" /robots.txt
@@ -134,8 +136,6 @@ else
     req https "$DOMAIN" /
     check "the home canonical is https://$DOMAIN" 'grep -qE "<link rel=\"canonical\" href=\"https://$DOMAIN/?\"" "$BODY"'
 fi
-req https "api.$DOMAIN" /api/v1/leads
-check "the lead endpoint is refused on the public api host" '[ "$STATUS" = 404 ]'
 req https "api.$DOMAIN" /api/v1/signup/otp
 check "the signup endpoints are refused on the public api host" '[ "$STATUS" = 404 ]'
 req https "www.$DOMAIN" /

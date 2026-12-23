@@ -5,7 +5,7 @@
 # answer with what reached them instead (the rewritten URI, X-Forwarded-For, X-Real-IP and any
 # X-Raayti-Mcp-* header), so the MCP host's rewrites and the edge's header stripping are checked too. The admin stub also sends a Location carrying a
 # token, so the admin sites' log redaction is checked against what Caddy actually writes (the web stub
-# does the same with a sales-invoice link), and its own
+# does the same with a sales-invoice link, the marketing stub with a sign-up's one-time link), and its own
 # `Referrer-Policy: no-referrer`, which the edge must pass through (its policy is only a default for
 # responses that set none). Each request is sent with --resolve, so no DNS is
 # needed; TLS is Caddy's internal CA (curl -k: this checks routing, not trust).
@@ -68,6 +68,7 @@ stubs() {
         local extra=()
         [ "$name" = admin ] && extra=(--header "Location: https://admin.example.test/api/impersonate?token=$SECRET_LOCATION"
             --header "Referrer-Policy: no-referrer")
+        [ "$name" = marketing ] && extra=(--header "Location: https://dashboard.example.test/api/signup-handoff?code=$SECRET_LOCATION")
         [ "$name" = web ] && extra=(--header "Location: https://aurora.example.test/i/$SECRET_RETURN?payment=failed"
             --header "X-Nextjs-Rewritten-Query: t=$SECRET_RETURN")
         docker run -d --name "raayti-edge-$name" --network "$NET" --network-alias "$name" "$IMAGE" \
@@ -114,26 +115,31 @@ expect() {
 }
 
 # apex_headers <apex>: the landing's edge contract. The CSP and DENY framing on its pages, the stub's
-# answer cached for five minutes (but never /start), the lead endpoints refused on the public api host, and (the edge
-# runs with RAAYTI_ENV=staging) the disallow-all robots.txt answered by Caddy, not the upstream.
+# answer cached for five minutes (but never /signup, which shows one visitor's own number and shops),
+# the no-JavaScript sign-up's redirect to the dashboard allowed, the signup endpoints refused on the
+# public api host, and (the edge runs with RAAYTI_ENV=staging) the disallow-all robots.txt answered by
+# Caddy, not the upstream.
 apex_headers() {
     local d="$1" hdrs body
     hdrs="$(curl -ksS -D - -o /dev/null --max-time 10 --resolve "$d:$PORT:127.0.0.1" "https://$d:$PORT/" 2>/dev/null | tr -d '\r' || true)"
     header_has "$d CSP" "$hdrs" "^content-security-policy: default-src 'self';.*frame-ancestors 'none'"
+    header_has "$d CSP lets the sign-up end on the dashboard" "$hdrs" "form-action 'self' https://dashboard\.${d//./\\.};"
     header_has "$d X-Frame-Options" "$hdrs" "^x-frame-options: DENY"
     header_has "$d page cache" "$hdrs" "^cache-control: public, max-age=300, stale-while-revalidate=300"
     header_has "$d staging noindex" "$hdrs" "^x-robots-tag: noindex"
-    hdrs="$(curl -ksS -D - -o /dev/null --max-time 10 --resolve "$d:$PORT:127.0.0.1" "https://$d:$PORT/start?s=invalid" 2>/dev/null | tr -d '\r' || true)"
-    if grep -qi "^cache-control: public" <<<"$hdrs"; then
-        fail=$((fail + 1))
-        printf 'FAIL %-40s → /start must keep its private headers\n' "$d/start"
-    else
-        pass=$((pass + 1))
-        printf 'PASS %-40s\n' "$d/start not publicly cached"
-    fi
+    local path
+    for path in "/signup" "/signup?ref=hero&e=E_INVALID_OTP"; do
+        hdrs="$(curl -ksS -D - -o /dev/null --max-time 10 --resolve "$d:$PORT:127.0.0.1" "https://$d:$PORT$path" 2>/dev/null | tr -d '\r' || true)"
+        if ! grep -qE "^HTTP/[0-9.]+ 200" <<<"$hdrs" || grep -qi "^cache-control: public" <<<"$hdrs"; then
+            fail=$((fail + 1))
+            printf 'FAIL %-40s → must answer 200 with its own private headers\n' "$d$path"
+        else
+            pass=$((pass + 1))
+            printf 'PASS %-40s\n' "$d$path not publicly cached"
+        fi
+    done
     body="$(curl -ksS --max-time 10 --resolve "$d:$PORT:127.0.0.1" "https://$d:$PORT/robots.txt" 2>/dev/null || true)"
     header_has "$d staging robots.txt" "$body" "^Disallow: /$"
-    expect_path "api.$d" /api/v1/leads 404
     expect_path "api.$d" /api/v1/signup/otp 404
 }
 
@@ -314,11 +320,12 @@ single() {
     referrer_policy "api.$d" strict-origin-when-cross-origin
     referrer_policy "aurora.$d" strict-origin-when-cross-origin
     admin_log_redaction "dashboard.$d"
+    admin_log_redaction "$d"
     mcp_edge "$d"
     mcp_log_redaction "mcp.$d"
     link_log_redaction "aurora.$d"
     link_log_redaction "api.$d"
-    for label in admin mail media staging status errors grafana search storage s3 ns1 mx autodiscover postmaster no-reply demo test checkout raayti; do
+    for label in admin mail staging status errors grafana search storage s3 ns1 mx autodiscover postmaster no-reply demo test checkout raayti; do
         expect "$label.$d" 404
     done
 }

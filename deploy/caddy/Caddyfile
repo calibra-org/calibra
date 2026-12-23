@@ -198,7 +198,7 @@ Disallow: /
 	import access-log
 }
 
-# The admin's access log, redacted. Account-level links carry one-time secrets in the URL: the
+# The admin's access log, redacted (raayti.com's too: its sign-up answers with such a link). Account-level links carry one-time secrets in the URL: the
 # invitation token as a path segment (/invite/<token>, /en/invite/<token>) and `token`, `code`,
 # `request` (the AI-app consent handle, /oauth/consent?request=mar_…) and `next` query values (/reset-password?token=, /api/impersonate?token=, /api/signup-handoff?code=, a
 # `next` that carries a path). The request URI and the Location of a redirect (the old hosts' 308
@@ -339,10 +339,10 @@ api.{$RAAYTI_DOMAIN} {
 	@sales_invoice_links path /api/v1/storefront/sales-invoices /api/v1/storefront/sales-invoices/*
 	respond @sales_invoice_links 404
 
-	# The raayti.com lead form (and, from P9, signup) posts through the marketing server (api:3333 on
-	# the edge network, with the browser's IP); the public api host never takes either, so nobody
-	# scripts around that page's honeypot and minimum-fill gates.
-	@marketing_only path /api/v1/leads /api/v1/leads/* /api/v1/signup /api/v1/signup/*
+	# raayti.com's sign-up goes through the marketing server (api:3333 on the edge network, with the
+	# browser's IP); the public api host never takes it, so nobody scripts around that page's honeypot
+	# and minimum-fill gates.
+	@marketing_only path /api/v1/signup /api/v1/signup/*
 	respond @marketing_only 404
 
 	# The OAuth authorization server of the MCP server has one issuer and one host, mcp.<d> (below):
@@ -497,8 +497,11 @@ media.{$RAAYTI_DOMAIN} {
 # hosts (Caddy merges them), so the apex is told apart by host inside the block.
 {$RAAYTI_DOMAIN}, www.{$RAAYTI_DOMAIN}, {$RAAYTI_SHOP_DOMAIN}, www.{$RAAYTI_SHOP_DOMAIN} {
 	import tls-{$CADDY_TLS_MODE:dns}
-	# Compression, HSTS and, on staging, the noindex header + disallow-all robots.txt.
-	import baseline
+	# Compression, HSTS and, on staging, the noindex header + disallow-all robots.txt. The log is the
+	# admin's redacted one: a sign-up without JavaScript is answered with a Location that carries the
+	# one-time sign-in code (/api/signup-handoff?code=).
+	import baseline-core
+	import admin-access-log
 
 	@apex host {$RAAYTI_DOMAIN}
 	handle @apex {
@@ -509,20 +512,21 @@ media.{$RAAYTI_DOMAIN} {
 		import block-internal
 		# The landing loads nothing from another origin (fonts self-hosted, no analytics). Next's
 		# inline bootstrap and JSON-LD scripts and the hero's inline styles need 'unsafe-inline'.
+		# form-action names the dashboard too: without JavaScript the sign-up's last form post is
+		# redirected to its one-time link there, and browsers apply form-action to that redirect.
 		# Not `import no-framing`: that snippet sets its own Content-Security-Policy on the same field.
 		header {
-			Content-Security-Policy "default-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'"
+			Content-Security-Policy "default-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'self' https://dashboard.{$RAAYTI_DOMAIN}; frame-ancestors 'none'; base-uri 'self'"
 			X-Frame-Options "DENY"
 		}
 		# Pages: five minutes fresh, five more stale while revalidating. Not a day: each image has its
-		# own server-action ids, so a document kept across a deploy posts the lead form to an action
-		# the new container does not know (apps/marketing/AGENTS.md "Deploy, edge and spin"). Only the
-		# static documents: the lead form's POST and redirect, and /start (which echoes the visitor's
-		# own number after a failed submit), keep the private headers Next sends. `/_next/static`
-		# keeps Next's immutable.
+		# own server-action ids, so a document kept across a deploy posts to an action the new
+		# container does not know (apps/marketing/AGENTS.md "Deploy, edge and spin"). Only the static
+		# documents: /signup is drawn per visitor from their cookie (their masked number, their
+		# shops), so it keeps the private headers Next sends. `/_next/static` keeps Next's immutable.
 		@pages {
 			method GET HEAD
-			not path /_next/* /api/* /start /start/* /og/* /brand/* /icon* /apple-icon*
+			not path /_next/* /api/* /signup /signup/* /og/* /brand/* /icon* /apple-icon*
 		}
 		header @pages {
 			Cache-Control "public, max-age=300, stale-while-revalidate=300"
@@ -534,11 +538,11 @@ media.{$RAAYTI_DOMAIN} {
 			Cache-Control "public, max-age=86400"
 			defer
 		}
-		# A lead form post is a few hundred bytes.
+		# A sign-up post is a few hundred bytes.
 		request_body {
 			max_size 64KB
 		}
-		# The lead form's server action hands the API this address as the visitor's (per-IP limits,
+		# The sign-up's server calls hand the API this address as the visitor's (per-IP limits,
 		# apps/api/AGENTS.md caller contract), never a client-sent header. Without it every limiter
 		# would key on the marketing container.
 		reverse_proxy {
