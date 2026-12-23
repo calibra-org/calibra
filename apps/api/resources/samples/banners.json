@@ -3,8 +3,8 @@
         {
             "slot": "hero",
             "category": 0,
-            "title": "کیف‌های فصل تازه",
-            "subtitle": "طرح‌های تازه با کیفیت ماندگار",
+            "title": "فصل تازه، استایل تازه",
+            "subtitle": "کیف و پالتو با طرح‌های ماندگار",
             "color": "#8E1F3B",
             "photo": "fashion/red-handbag"
         },
@@ -25,7 +25,7 @@
             "photo": "fashion/knit-sweater"
         },
         { "slot": "pair", "category": 1, "title": "ساده و همیشگی", "color": "#7A5C3A", "photo": "fashion/white-tshirt" },
-        { "slot": "pair", "category": 1, "title": "هدیه و اکسسوری", "color": "#5D2A58", "photo": "fashion/sunglasses" },
+        { "slot": "pair", "category": 1, "title": "اکسسوری‌های خاص", "color": "#5D2A58", "photo": "fashion/sunglasses" },
         { "slot": "tile", "category": 0, "title": "کیف", "color": "#8E1F3B", "photo": "fashion/grey-tote" },
         { "slot": "tile", "category": 0, "title": "کفش", "color": "#1F2A4D", "photo": "fashion/brown-sandals" },
         { "slot": "tile", "category": 1, "title": "پوشاک", "color": "#A84A33", "photo": "fashion/blue-jeans" },
