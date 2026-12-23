@@ -1,0 +1,36 @@
+operationId: adminSamplesStore
+summary: Add sample data
+description: >
+    Adds sample products, orders and customers of a kind to a shop that has none. Answers at once with
+    the state `pending`; read it again until it is `ready`. Refused while samples are in the shop
+    (`E_SAMPLES_PRESENT`) and once it has an order of its own (`E_SAMPLES_ORDERS`). Capability
+    `settings.manage`.
+tags: [Admin / Shop]
+parameters:
+    - $ref: "../../../common/components/parameters/LocaleHeader.yaml"
+requestBody:
+    required: true
+    content:
+        application/json:
+            schema:
+                type: object
+                required: [kind]
+                properties:
+                    kind:
+                        type: string
+                        enum: [fashion, digital, beauty, home, food, jewellery, handicraft, other]
+responses:
+    "202":
+        description: On its way.
+        content:
+            application/json:
+                schema:
+                    type: object
+                    required: [data]
+                    properties:
+                        data: { $ref: "../../components/schemas/AdminSamples.yaml" }
+    "401": { $ref: "../../../common/components/responses/Unauthorized.yaml" }
+    "403": { $ref: "../../../common/components/responses/Forbidden.yaml" }
+    "409": { $ref: "../../../common/components/responses/Conflict.yaml" }
+    "422": { $ref: "../../../common/components/responses/ValidationError.yaml" }
+    "429": { $ref: "../../../common/components/responses/TooManyRequests.yaml" }

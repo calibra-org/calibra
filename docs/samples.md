@@ -28,9 +28,16 @@ boot, again and again until the bucket takes them (`start/sample_photos.ts`) or 
 
 Each kind also has nine banners (`banners.json`: three heroes, two wide ones, four tiles, with their Persian copy and the category
 they open), published the same way under `samples/banners-<digest>/`. `apps/api/scripts/build-sample-banners.mjs <folder>` cuts them from
-the pictures `<folder>/<kind>/<1-9>.png` and composes a stand-in from the product photo for any that is missing. It writes the
+the pictures `<folder>/<kind>/<1-9>*.png` and composes a stand-in from the product photo for any that is missing. It writes the
 signup preview's copies too, so the page shows the shop that will open. A seeded shop has them as library images whose
 `attributes.sample_banner` says where they go.
+
+## Adding later
+
+A shop that declined the samples or removed them can take them again: `POST /api/v1/admin/samples` with a `kind`, from the
+setup guide on the dashboard or the card in Settings → General. It answers 202 and seeds in the background. Refused while
+samples are still there (`E_SAMPLES_PRESENT`) and once the shop has an order of its own (`E_SAMPLES_ORDERS`), because sample
+orders would mix into its real figures; `can_add` on the GET says so ahead.
 
 ## What marks a sample
 

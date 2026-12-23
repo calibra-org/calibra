@@ -8015,7 +8015,11 @@ export interface paths {
          */
         get: operations["adminSamplesShow"];
         put?: never;
-        post?: never;
+        /**
+         * Add sample data
+         * @description Adds sample products, orders and customers of a kind to a shop that has none. Answers at once with the state `pending`; read it again until it is `ready`. Refused while samples are in the shop (`E_SAMPLES_PRESENT`) and once it has an order of its own (`E_SAMPLES_ORDERS`). Capability `settings.manage`.
+         */
+        post: operations["adminSamplesStore"];
         /**
          * Remove the sample data
          * @description Deletes everything still marked as a sample, for good: orders, customers, products with their stock and photos, and the emptied categories. Edited items, and items a real order or invoice points at, stay. Safe to repeat. Capability `settings.manage`.
@@ -16383,6 +16387,8 @@ export interface components {
             categories: number;
             /** @description Always 0: an edited item stops being a sample at once. */
             edited: number;
+            /** @description Whether samples can be added now. False while the shop has some, or has an order of its own. */
+            can_add: boolean;
         };
         /**
          * AdminSamplesRemoval
@@ -31216,6 +31222,43 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    adminSamplesStore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Locale selector for server-resolved strings (product names, error messages, region names). Persian (`fa`) is the default; pass `en` for English. Unknown locales fall back to `fa`. */
+                "Accept-Language"?: components["parameters"]["LocaleHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "fashion" | "digital" | "beauty" | "home" | "food" | "jewellery" | "handicraft" | "other";
+                };
+            };
+        };
+        responses: {
+            /** @description On its way. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminSamples"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     adminSamplesDestroy: {

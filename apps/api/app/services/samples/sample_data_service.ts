@@ -3,6 +3,7 @@ import lock from "@adonisjs/lock/services/main";
 import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 
 import { OFFLINE_PAYMENT_METHODS } from "#enums/order_payment_status";
+import { PlatformError } from "#exceptions/platform_error";
 import Order from "#models/order";
 import { CacheInvalidation, onCommit } from "#services/cache_invalidation";
 import { listedOrders } from "#services/orders/listed_orders";
@@ -43,6 +44,8 @@ export interface SampleStatus {
     customers: number;
     categories: number;
     edited: number;
+    /** Whether {@link SampleDataService.add} would take a request now. */
+    can_add: boolean;
 }
 
 export interface SampleRemoval extends SampleStatus {
@@ -224,7 +227,8 @@ export const SampleDataService = {
         const tenantId = currentTenantId();
         const { samples, shopKind } = await readState(trx, tenantId);
         if (samples === null) {
-            return { state: "none", kind: shopKind, products: 0, orders: 0, customers: 0, categories: 0, edited: 0 };
+            const can_add = !(await hasOwnOrder());
+            return { state: "none", kind: shopKind, products: 0, orders: 0, customers: 0, categories: 0, edited: 0, can_add };
         }
         const result = await trx.rawQuery<{ rows: Array<Record<"products" | "orders" | "customers" | "categories", string>> }>(
             // oxlint-disable-next-line raayti/orders-listed-scope -- joined to the markers: sample orders only
@@ -258,7 +262,31 @@ export const SampleDataService = {
                 onCommit(() => queueSeed(tenantId, 0));
             }
         }
-        return { state, kind: shopKind ?? samples.kind, ...counts, edited: 0 };
+        const can_add = isAddable(state) && !(await hasOwnOrder());
+        return { state, kind: shopKind ?? samples.kind, ...counts, edited: 0, can_add };
+    },
+
+    /**
+     * Asks for samples in a shop that has none: declined at first, removed since, or never arrived.
+     * Leaves the shop `pending` and seeds after the commit. Refused once the shop has an order of its
+     * own, whose figures sample orders would blur. Asking again while they arrive changes nothing.
+     */
+    async add(kind: ShopKind): Promise<{ status: SampleStatus; started: boolean }> {
+        const trx = currentTrx();
+        const tenantId = currentTenantId();
+        const { samples } = await readState(trx, tenantId, true);
+        const before = await this.status();
+        if (before.state === "pending") return { status: before, started: false };
+        if (!isAddable(before.state)) throw new PlatformError(409, "E_SAMPLES_PRESENT", "The shop already has samples");
+        if (!before.can_add) throw new PlatformError(409, "E_SAMPLES_ORDERS", "The shop has orders of its own");
+        /** The last round's leftovers (its banners, for one) go before the next one arrives. */
+        if (samples?.state === "ready") await this.remove();
+        const { version } = await samplePack(kind);
+        await writeState(trx, tenantId, { kind, version, state: "pending", at: new Date().toISOString() }, "pending");
+        onCommit(async () => {
+            void this.ensure(tenantId);
+        });
+        return { status: { ...(await this.status()), kind }, started: true };
     },
 
     /**
@@ -368,6 +396,22 @@ export const SampleDataService = {
         return true;
     },
 };
+
+function isAddable(state: SampleState): boolean {
+    return state === "none" || state === "removed" || state === "failed";
+}
+
+/** Whether the shop has an order that is not a sample, whoever placed it; drafts are not orders yet. */
+async function hasOwnOrder(): Promise<boolean> {
+    const order = await Order.query()
+        .apply(listedOrders)
+        .whereNot("created_via", SAMPLE_ORDER_SOURCE)
+        .whereNull("deleted_at")
+        .whereNot("status", "draft")
+        .select("id")
+        .first();
+    return order !== null;
+}
 
 /** The rule of `#services/notifications/order_attention` as one statement, on orders a shopper placed. */
 async function hasRealOrder(): Promise<boolean> {

@@ -152,6 +152,8 @@
             "E_DOMAIN_NOT_READY": "This domain is not connected yet.",
             "E_PLAN_PRODUCTS": "Your plan's product limit is reached ({limit, number} products).",
             "E_PLAN_STORAGE": "Your plan's storage is full.",
+            "E_SAMPLES_PRESENT": "The samples are already in your shop.",
+            "E_SAMPLES_ORDERS": "Your shop has real orders, and samples would blur their figures.",
             "E_SEQ_DECREASE": "The next invoice number can only increase.",
             "E_THRESHOLD_BELOW_GRACE": "The suspension threshold can't be shorter than the grace period.",
             "E_DUPLICATE_OFFSET": "Reminder offsets must be unique.",

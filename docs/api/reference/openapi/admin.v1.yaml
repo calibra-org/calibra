@@ -1405,6 +1405,8 @@ paths:
     /api/v1/admin/samples:
         get:
             $ref: "./admin/paths/samples/samples.get.yaml"
+        post:
+            $ref: "./admin/paths/samples/samples.post.yaml"
         delete:
             $ref: "./admin/paths/samples/samples.delete.yaml"
         head:

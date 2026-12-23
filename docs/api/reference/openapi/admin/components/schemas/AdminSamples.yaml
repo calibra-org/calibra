@@ -1,7 +1,7 @@
 title: AdminSamples
 description: What is left of the shop's sample data. Counts cover the items still marked as samples.
 type: object
-required: [state, kind, products, orders, customers, categories, edited]
+required: [state, kind, products, orders, customers, categories, edited, can_add]
 properties:
     state:
         type: string
@@ -16,3 +16,6 @@ properties:
     customers: { type: integer }
     categories: { type: integer }
     edited: { type: integer, description: "Always 0: an edited item stops being a sample at once." }
+    can_add:
+        type: boolean
+        description: Whether samples can be added now. False while the shop has some, or has an order of its own.

@@ -25,6 +25,10 @@ import { runInTestTenant, TEST_TENANT_ID } from "#tests/helpers/tenant";
 const ENDPOINT = "/api/v1/admin/samples";
 
 const owner = (): Promise<User> => UserFactory.apply("owner").create();
+/** The seeding a request starts goes on after its answer. */
+async function settled(): Promise<void> {
+    for (let n = 0; n < 100 && (await sampleStatus()).state === "pending"; n += 1) await new Promise((r) => setTimeout(r, 100));
+}
 const remove = () => runInTestTenant(() => SampleDataService.remove());
 
 test.group("Samples / seeding and removing", (group) => {
@@ -277,6 +281,40 @@ test.group("Samples / seeding and removing", (group) => {
         const result = await remove();
         assert.deepEqual(result.kept, { products: 0, categories: 1 });
         assert.isNotNull(await db.from("products").where("id", String(own.id)).first());
+    });
+
+    test("a shop without samples adds a pack, removes it and adds another", async ({ client, assert }) => {
+        const user = await owner();
+        assert.isTrue((await sampleStatus()).can_add);
+        for (const kind of ["food", "fashion"]) {
+            const res = await client.post(ENDPOINT).json({ kind }).loginAs(user);
+            res.assertStatus(202);
+            res.assertAgainstApiSpec();
+            assert.deepInclude(res.body().data, { state: "pending", kind, can_add: false });
+            await settled();
+            assert.deepInclude(await sampleStatus(), { state: "ready", products: 8, orders: 7, can_add: false });
+            const twice = await client.post(ENDPOINT).json({ kind }).loginAs(user);
+            twice.assertStatus(409);
+            assert.equal(twice.body().errors[0].code, "E_SAMPLES_PRESENT");
+            await remove();
+        }
+        (await client.post(ENDPOINT).json({ kind: "cars" }).loginAs(user)).assertStatus(422);
+        const staff = await UserFactory.apply("staff").create();
+        (await client.post(ENDPOINT).json({ kind: "food" }).loginAs(staff)).assertStatus(403);
+    });
+
+    test("samples cannot be added over an order of the shop's own", async ({ client, assert }) => {
+        const product = await createTaxableProduct({ regularPrice: 1000 });
+        const order = await makeDraftOrder({ productId: Number(product.id), quantity: 1, price: 1000 });
+        assert.isTrue((await sampleStatus()).can_add, "a draft is no order yet");
+        await db.from("orders").where("id", String(order.id)).update({ status: "processing", created_via: "checkout" });
+        assert.isFalse((await sampleStatus()).can_add);
+        const res = await client
+            .post(ENDPOINT)
+            .json({ kind: "food" })
+            .loginAs(await owner());
+        res.assertStatus(409);
+        assert.equal(res.body().errors[0].code, "E_SAMPLES_ORDERS");
     });
 
     test("GET answers the state, and staff without the setting are refused", async ({ client, assert }) => {
