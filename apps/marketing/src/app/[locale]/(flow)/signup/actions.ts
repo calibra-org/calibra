@@ -68,6 +68,9 @@ function field(form: FormData, name: string): string | null {
     return trimmed === "" ? null : trimmed;
 }
 
+/** How long a texted code works (`SIGNUP_CODE_TTL_SECONDS` in the API). */
+const CODE_LIFE_MS = 120_000;
+
 async function readFlow(): Promise<SignupFlow | null> {
     return decodeFlow((await cookies()).get(COOKIE)?.value, shopAdminUrl);
 }
@@ -129,6 +132,14 @@ async function sendCode(form: FormData, resend: boolean): Promise<Outcome> {
             state: { view: { step: "phone", phone: typed ?? undefined }, error: { code: "E_PHONE_INVALID" } },
             flash: { phone: typed ?? undefined },
         };
+
+    /** Back to correct the number and it was right after all: the code already on the phone still counts. */
+    const left = resend ? null : await readFlow();
+    if (left?.editing && left.phone === phone && now() - left.sentAt < CODE_LIFE_MS) {
+        const flow: SignupFlow = { ...left, editing: undefined };
+        await writeFlow(flow);
+        return { state: { view: viewForFlow(flow) } };
+    }
 
     const startedAt = Number(field(form, "form_started_at"));
     const answer = await callSignup("/otp", {
@@ -334,10 +345,15 @@ async function createShop(form: FormData): Promise<Outcome> {
     return { state: { view: shopView(), error }, flash: kept };
 }
 
-/** «ویرایش شماره» / «شروع دوباره»: the flow is dropped and the number step comes back, the old number in it. */
+/**
+ * «ویرایش شماره» / «شروع دوباره»: the number step comes back, the old number in it. A number still
+ * waiting for its code is remembered, so sending the same one again returns to that code; anything
+ * further along is dropped.
+ */
 async function restart(keepPhone: boolean): Promise<Outcome> {
     const flow = await readFlow();
-    await clearFlow();
+    if (keepPhone && flow && !flow.token) await writeFlow({ ...flow, editing: true });
+    else await clearFlow();
     const phone = keepPhone && flow ? flow.phone : undefined;
     return { state: { view: { step: "phone", phone } }, flash: phone ? { phone } : undefined };
 }

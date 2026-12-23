@@ -64,6 +64,7 @@ export interface ShopLink {
  * - `used`: the token is spent, so the shops are reached by signing in, not by `POST /signup/enter`.
  * - `fresh`: the visitor chose «ساخت فروشگاه تازه» over the shops they have.
  * - `kind`: what the shop sells; missing means not asked yet, `null` means the visitor skipped it.
+ * - `editing`: the visitor went back to correct the number; its code may still be good.
  * - `until` (ms): when the token expires, so rewriting the cookie never makes it outlive the token.
  */
 export interface SignupFlow {
@@ -78,6 +79,7 @@ export interface SignupFlow {
     used?: boolean;
     fresh?: boolean;
     kind?: ShopKind | null;
+    editing?: boolean;
     until?: number;
 }
 
@@ -150,6 +152,7 @@ export function decodeFlow(raw: string | undefined, adminShopUrl: (slug: string)
         if (typeof value.cap === "number" && Number.isInteger(value.cap) && value.cap > 0) flow.cap = value.cap;
         if (value.used === true) flow.used = true;
         if (value.fresh === true) flow.fresh = true;
+        if (value.editing === true) flow.editing = true;
         if (value.kind === null || readShopKind(value.kind)) flow.kind = readShopKind(value.kind);
         if (typeof value.until === "number" && Number.isFinite(value.until)) flow.until = value.until;
         return flow;
@@ -262,6 +265,7 @@ export function maskPhone(phone: string): string {
 /** The step a returning visitor is on, from the cookie alone (the no-JS PRG flow). */
 export function viewForFlow(flow: SignupFlow | null): SignupView {
     if (!flow) return { step: "phone" };
+    if (flow.editing) return { step: "phone", phone: flow.phone };
     if (!flow.token) return { step: "code", masked: maskPhone(flow.phone), sentAt: flow.sentAt };
     if (flow.shops && flow.shops.length > 0 && (!flow.fresh || flow.cap)) {
         return { step: "existing", shops: flow.shops, capped: Boolean(flow.cap), direct: !flow.used };
@@ -349,8 +353,9 @@ export function normaliseCode(value: string | null): string {
 
 /** What the visitor types in the address field, tidied the way the API normalises it, so the preview matches. */
 export function normaliseSlugInput(value: string): string {
+    /** Only the start is trimmed: a space just typed at the end is the dash before the next word. */
     return toEnglishDigits(value)
-        .trim()
+        .trimStart()
         .toLowerCase()
         .replace(/[\s_.]+/g, "-")
         .replace(/-{2,}/g, "-")

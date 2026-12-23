@@ -31,6 +31,7 @@ import {
     normaliseCode,
     readShopKind,
 } from "#/lib/signup/flow";
+import { isStaleActionError } from "#/lib/stale-action";
 import type { PreviewStrings } from "#/mocks/signup-preview/preview-strings";
 import { StorefrontPreview } from "#/mocks/signup-preview/storefront-preview";
 
@@ -88,6 +89,20 @@ function morph(change: () => void) {
     else document.startViewTransition(() => flushSync(change));
 }
 
+/**
+ * The action, with a dropped connection answered like a server that is down: the step, and everything
+ * typed in it, stays. Sending again is safe, a repeated create carries the same `Idempotency-Key`. A
+ * page from an older deploy still goes to the error screen, which reloads it.
+ */
+async function submitSignup(previous: SignupState, form: FormData): Promise<SignupState> {
+    try {
+        return await signupAction(previous, form);
+    } catch (error) {
+        if (isStaleActionError(error)) throw error;
+        return { ...previous, n: (previous.n ?? 0) + 1, error: { code: "E_DOWN" } };
+    }
+}
+
 /** What the island can tell without asking the server: the refusals a round trip would only repeat. */
 function problemWith(intent: string, data: FormData): SignupError | null {
     if (intent === "phone" && !normalizeIranianMobile(String(data.get("phone") ?? ""))) return { code: "E_PHONE_INVALID" };
@@ -132,7 +147,9 @@ const isShopWork = (view: SignupView) => view.step === "kind" || view.step === "
  * in `signup.css`.
  */
 export function SignupFlow({ strings, initial, from, utm, shopHost, adminOrigin, kinds, preview, logo }: SignupFlowProps) {
-    const [state, formAction, pending] = useActionState(signupAction, initial);
+    const [state, submit, pending] = useActionState(submitSignup, initial);
+    /** What the forms post to before the island runs: only the server action itself works without JavaScript. */
+    const [, formAction] = useActionState(signupAction, initial);
     const [intent, setIntent] = useState<string | null>(null);
     const [entering, setEntering] = useState<string | null>(null);
     const [error, setError] = useState<SignupError | undefined>(initial.error);
@@ -227,7 +244,7 @@ export function SignupFlow({ strings, initial, from, utm, shopHost, adminOrigin,
         data.set("intent", next);
         if (next === "phone" && mountedAt.current > 0) data.set("form_started_at", String(mountedAt.current));
         setIntent(next);
-        startTransition(() => formAction(data));
+        startTransition(() => submit(data));
     };
 
     const goTo = (target: "kind" | "shop") => {

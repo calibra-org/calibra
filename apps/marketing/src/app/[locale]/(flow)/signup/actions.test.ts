@@ -206,13 +206,21 @@ describe("the code step (E4)", () => {
         expect(store.get(COOKIE)?.options.maxAge).toBeLessThanOrEqual(300);
     });
 
-    it("resends to the stored number, and «ویرایش شماره» drops the flow", async () => {
+    it("resends to the stored number, and «ویرایش شماره» keeps the code that is on its way", async () => {
         fetchMock.mockResolvedValue(answer(200, { data: {} }));
         await signupAction(IDLE, form({ intent: "resend", js: "1" }));
         expect(sent().body).toMatchObject({ phone: "09121234567", website: null, form_started_at: null });
         const state = await signupAction(IDLE, form({ intent: "edit", js: "1" }));
         expect(state.view).toEqual({ step: "phone", phone: "09121234567" });
-        expect(store.has(COOKIE)).toBe(false);
+
+        fetchMock.mockClear();
+        const again = await signupAction(IDLE, form({ intent: "phone", phone: "09121234567", js: "1" }));
+        expect(again.view.step).toBe("code");
+        expect(fetchMock).not.toHaveBeenCalled();
+
+        await signupAction(IDLE, form({ intent: "edit", js: "1" }));
+        await signupAction(IDLE, form({ intent: "phone", phone: "09121234568", js: "1" }));
+        expect(sent().body).toMatchObject({ phone: "09121234568" });
     });
 });
 

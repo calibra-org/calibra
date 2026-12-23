@@ -214,6 +214,21 @@ test.describe("signup with JavaScript", () => {
         await expect(page.locator("#signup-phone")).toHaveValue("۰۹۱۲ ۰۰۰ ۰۰۰۱");
     });
 
+    test("a dropped connection keeps the step and everything typed, and pressing again works", async ({ page }) => {
+        await toShopStep(page);
+        const slug = fresh("drop");
+        await page.route("**/signup*", (route) => (route.request().method() === "POST" ? route.abort() : route.fallback()));
+        await create(page, slug, "آجیل مهر");
+        await expect(page.locator("#signup-status")).toContainText("ارتباط با سرور برقرار نشد");
+        await expect(heading(page)).toHaveText(COPY.shopTitle);
+        await expect(page.locator("#signup-shopName")).toHaveValue("آجیل مهر");
+        await expect(page.locator("#signup-slug")).toHaveValue(slug);
+        await page.unroute("**/signup*");
+        await page.route(ADMIN, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "admin" }));
+        await button(page, "ساخت فروشگاه").click();
+        await page.waitForURL(ADMIN);
+    });
+
     test("a tile tries its shelves on in the preview under the pointer and the focus", async ({ page }, info) => {
         test.skip(isPhone(page) || info.project.use.hasTouch === true, "a mouse's hover");
         await toKindStep(page);
@@ -238,9 +253,9 @@ test.describe("signup with JavaScript", () => {
 
         const status = page.locator("#signup-status");
         for (const [number, text, name] of [
-            ["09120000002", "۱۵ دقیقهٔ دیگر دوباره امتحان کنید", "signup-err-otp-rate-limited"],
+            ["09120000002", "۱۵ دقیقهٔ دیگر می‌توانید کد تازه بگیرید", "signup-err-otp-rate-limited"],
             ["09120000004", "الان نتوانستیم کد را بفرستیم", "signup-err-sms-unavailable"],
-            ["09120000005", "بعداً دوباره امتحان کنید", "signup-err-down"],
+            ["09120000005", "ارتباط با سرور برقرار نشد", "signup-err-down"],
         ] as const) {
             await sendCode(page, number);
             await expect(status).toContainText(text);

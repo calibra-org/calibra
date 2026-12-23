@@ -209,7 +209,10 @@ describe("typed values", () => {
     });
 
     it("tidies an address the way the API does", () => {
-        expect(normaliseSlugInput("  Gol Shop_۱۴ ")).toBe("gol-shop-14");
+        expect(normaliseSlugInput("  Gol Shop_۱۴")).toBe("gol-shop-14");
+        let typed = "";
+        for (const key of "gol bahar") typed = normaliseSlugInput(typed + key);
+        expect(typed).toBe("gol-bahar");
         expect(normaliseSlugInput("a..b--c")).toBe("a-b-c");
     });
 
