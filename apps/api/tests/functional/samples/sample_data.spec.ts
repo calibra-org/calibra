@@ -344,10 +344,18 @@ test.group("Samples / seeding and removing", (group) => {
         assert.isNull(starter.body().data.version);
         assert.deepEqual(
             starter.body().data.document.pages.home.zones.main.map((section: { type: string }) => section.type),
-            ["bazaar.hero", "bazaar.promo_tiles", "bazaar.newest_rail", "bazaar.banner_pair", "bazaar.recently_viewed"],
+            [
+                "bazaar.hero",
+                "bazaar.promo_strip",
+                "bazaar.shortcuts",
+                "bazaar.promo_tiles",
+                "bazaar.newest_rail",
+                "bazaar.banner_pair",
+                "bazaar.recently_viewed",
+            ],
         );
         const { document, refs } = starter.body().data;
-        const [hero, tiles, , pair] = document.pages.home.zones.main;
+        const [hero, , , tiles, , pair] = document.pages.home.zones.main;
         assert.deepEqual(
             [hero, tiles, pair].map((section) => section.settings.slides.length),
             [3, 4, 2],

@@ -731,7 +731,7 @@ export default class AdminProductsController {
             if (conflict) {
                 return ctx.response.status(409).json({ errors: [{ message: conflict, code: "product_in_use" }] });
             }
-            await product.delete();
+            await SampleDataService.deletingRelated(Number(product.id), () => product.delete());
             await recordAudit({
                 ctx,
                 action: "product.force_delete",

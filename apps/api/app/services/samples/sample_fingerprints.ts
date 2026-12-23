@@ -1,9 +1,14 @@
 import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 
+import type { SampleRecordKind } from "#services/samples/sample_kinds";
 import { currentTrx } from "#services/tenant_context";
 
 /** The kinds a merchant can edit, and so make their own. */
-export type EditableSampleKind = "product" | "category" | "customer";
+export type EditableSampleKind = Exclude<SampleRecordKind, "order" | "media">;
+
+export function isEditableSample(kind: SampleRecordKind): kind is EditableSampleKind {
+    return kind in SQL;
+}
 
 /** Rows as a canonical JSON array: `jsonb` sorts its keys, and `order` fixes the row order. */
 function rows(select: string, from: string, order: string): string {
@@ -70,7 +75,47 @@ const CUSTOMER_SQL = `
     ) AS doc
     FROM customers c WHERE c.id = ANY(?::bigint[])`;
 
-const SQL: Record<EditableSampleKind, string> = { product: PRODUCT_SQL, category: CATEGORY_SQL, customer: CUSTOMER_SQL };
+const BRAND_SQL = `
+    SELECT b.id, jsonb_build_array(b.image_media_id, b.attributes,
+        ${rows("t.locale, t.name, t.slug, t.description", "product_brand_translations t WHERE t.brand_id = b.id", "t.locale")}
+    ) AS doc
+    FROM product_brands b WHERE b.id = ANY(?::bigint[])`;
+
+const TAG_SQL = `
+    SELECT g.id, jsonb_build_array(g.attributes,
+        ${rows("t.locale, t.name, t.slug, t.description", "product_tag_translations t WHERE t.tag_id = g.id", "t.locale")}
+    ) AS doc
+    FROM product_tags g WHERE g.id = ANY(?::bigint[])`;
+
+/** With its terms: adding a size or renaming one is an edit of the attribute. */
+const ATTRIBUTE_SQL = `
+    SELECT a.id, jsonb_build_array(a.code, a.order_by, a.has_archives, a.attributes,
+        ${rows("t.locale, t.name", "product_attribute_translations t WHERE t.attribute_id = a.id", "t.locale")},
+        ${rows(
+            "m.id, m.attributes, t.locale, t.name, t.slug",
+            `product_attribute_terms m LEFT JOIN product_attribute_term_translations t ON t.term_id = m.id
+              WHERE m.attribute_id = a.id`,
+            "m.id, t.locale",
+        )}
+    ) AS doc
+    FROM product_attributes a WHERE a.id = ANY(?::bigint[])`;
+
+/** Without its products: a deleted sample leaves it by itself. */
+const COLLECTION_SQL = `
+    SELECT c.id, jsonb_build_array(c.slug, c.type, c.rules, c.image_media_id, c.is_public, c.show_on_home,
+        ${rows("t.locale, t.title, t.description", "collection_translations t WHERE t.collection_id = c.id", "t.locale")}
+    ) AS doc
+    FROM collections c WHERE c.id = ANY(?::bigint[])`;
+
+const SQL: Record<EditableSampleKind, string> = {
+    product: PRODUCT_SQL,
+    category: CATEGORY_SQL,
+    customer: CUSTOMER_SQL,
+    brand: BRAND_SQL,
+    tag: TAG_SQL,
+    attribute: ATTRIBUTE_SQL,
+    collection: COLLECTION_SQL,
+};
 
 /**
  * The fingerprint of each row as the database holds it now. Seeding and every later comparison run

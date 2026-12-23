@@ -2,7 +2,7 @@ import drive from "@adonisjs/drive/services/main";
 import db from "@adonisjs/lucid/services/db";
 
 import { SampleDataService, type SampleOutcome, sampleStamp } from "#services/samples/sample_data_service";
-import type { ShopKind } from "#services/samples/sample_kinds";
+import type { SampleRecordKind, ShopKind } from "#services/samples/sample_kinds";
 import { forgetPublishedSamplePhotos } from "#services/samples/sample_media";
 import { resetPhase05 } from "#tests/helpers/orders";
 import { runInTestTenant, TEST_TENANT_ID } from "#tests/helpers/tenant";
@@ -18,6 +18,16 @@ export const SAMPLE_TABLES = [
     "product_categories",
     "product_category_translations",
     "product_category_links",
+    "product_brands",
+    "product_brand_translations",
+    "product_brand_links",
+    "product_cross_sells",
+    "product_variations",
+    "product_reviews",
+    "collections",
+    "collection_translations",
+    "collection_products",
+    "deals",
     "media",
     "customers",
     "customer_addresses",
@@ -69,7 +79,8 @@ export async function resetSamples(): Promise<void> {
     await resetPhase05();
     await db.from("sample_records").delete();
     await db.from("storefront_designs").where("tenant_id", TEST_TENANT_ID).delete();
-    await db.from("product_categories").where("tenant_id", TEST_TENANT_ID).delete();
+    for (const table of ["collections", "product_brands", "product_categories"])
+        await db.from(table).where("tenant_id", TEST_TENANT_ID).delete();
     await db.from("media").where("tenant_id", TEST_TENANT_ID).delete();
     await db.from("tenants").where("id", TEST_TENANT_ID).update({ attributes: "{}" });
     await drive
@@ -93,7 +104,7 @@ export async function seedSamples(kind: ShopKind | null = "fashion"): Promise<Sa
 }
 
 /** The ids marked as `kind`, oldest first. */
-export async function markedIds(kind: "product" | "category" | "customer" | "order" | "media"): Promise<number[]> {
+export async function markedIds(kind: SampleRecordKind): Promise<number[]> {
     const rows = (await db
         .from("sample_records")
         .where({ tenant_id: TEST_TENANT_ID, entity_kind: kind })

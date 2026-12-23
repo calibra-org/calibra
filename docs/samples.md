@@ -28,9 +28,27 @@ boot, again and again until the bucket takes them (`start/sample_photos.ts`) or 
 
 Each kind also has nine banners (`banners.json`: three heroes, two wide ones, four tiles, with their Persian copy and the category
 they open), published the same way under `samples/banners-<digest>/`. `apps/api/scripts/build-sample-banners.mjs <folder>` cuts them from
-the pictures `<folder>/<kind>/<1-9>*.png` and composes a stand-in from the product photo for any that is missing. It writes the
-signup preview's copies too, so the page shows the shop that will open. A seeded shop has them as library images whose
-`attributes.sample_banner` says where they go.
+the pictures `<folder>/<kind>/<1-9>*.png` and composes a stand-in from the product photo for any that is missing. A seeded
+shop has them as library images whose `attributes.sample_banner` says where they go.
+
+A new shop opens in its kind's colour (`KIND_ACCENTS`, `#services/samples/sample_kinds`), with or without samples.
+
+## The sample shops
+
+What a new shop is really filled with is a copy of a whole finished shop of its kind: 200 products with their options, brands,
+tags, categories, collections, offers, reviews and home banners, the same shop the sign-up's preview shows. The small packs above
+are the fallback for a media bucket that holds no sample shop (tests, a fresh install).
+
+- **Taking one**: `node ace samples:snapshot --shop=<slug> --kind=<kind>` (local only) reads a finished shop and writes
+  `samples/shops/<kind>/` in the media bucket: the rows (`shop-<digest>.json.gz`), the pictures (`files/`) and
+  `current.json`, which names the snapshot in force and goes last. Rows and pictures travel together, so another environment gets
+  its sample shops by copying `samples/shops/` into its bucket, `current.json` last. Neither is in git.
+- **What stays behind**: customers, orders, coupons (a real discount nobody decided on), pages, posts and settings.
+- **Copying** (`#services/samples/shop/seed`): one statement per table with fresh ids, about two seconds. `SNAPSHOT_TABLES` says which
+  columns hold ids; a new catalogue table or reference belongs there. Raise `SNAPSHOT_FORMAT` when old snapshots stop fitting.
+- **Dates move** by the time since the snapshot; offers end three days after the shop opens and later.
+- **The reviews are ours and made up**, signed with `SAMPLE_REVIEWER_EMAIL`. They leave a product the moment it becomes the merchant's.
+  A shop whose reviews came with its products is taken with `--own-reviews`.
 
 ## Adding later
 
@@ -41,14 +59,15 @@ orders would mix into its real figures; `can_add` on the GET says so ahead.
 
 ## What marks a sample
 
-`sample_records` (row level security, one row per seeded product, category, customer, order and media row) is the only
-marker. Products, categories and customers also store a fingerprint of what was seeded.
+`sample_records` (row level security, one row per seeded product, category, brand, tag, attribute, collection, customer, order and media row) is the only
+marker. All but orders and media also store a fingerprint of what was seeded.
 
 - **An edit makes it the shop's own.** Every admin write on those three calls `SampleDataService.adoptEdited(kind, ids)` after
   its rows are saved; when the fingerprint no longer matches, the marker goes. Saving without a change keeps it. **A new
   admin write path on products, categories or customers must make the same call.** Removal compares again, so a forgotten
   call never deletes an edited item, it only keeps the badge too long.
-- A write that touches products without editing them (deleting their category) runs inside `keepingUntouched`.
+- A write that touches products without editing them (deleting their category, brand, tag or attribute, or a product they
+  recommend) runs inside `keepingUntouched`, through `deletingLinked` or `deletingRelated`.
 - `loadSampleFlags(kind, rows)` before transforming gives resources their `is_sample`. Orders need no lookup: theirs is
   `created_via = 'sample'`.
 
@@ -68,9 +87,10 @@ marker. Products, categories and customers also store a fingerprint of what was 
 
 ## The starter home
 
-The template's default home shows eight products in six rails. While sample products are in and nothing was published,
-`unpublishedDesign` (`#services/composer/unpublished_design`) serves a short home instead: the hero slides, the tiles, the
-catalogue, the two wide banners, recently viewed. It is computed and has no version (`GET /storefront/design` answers `version: null`), so it does
+A copied sample shop shows the template's whole default home with its own banners. The small pack's eight products would repeat in
+six rails there, so while its sample products are in and nothing was published,
+`unpublishedDesign` (`#services/composer/unpublished_design`) serves a short home instead: the hero slides, the
+discount strip, the shortcuts, the tiles, the catalogue, the two wide banners, recently viewed. It is computed and has no version (`GET /storefront/design` answers `version: null`), so it does
 not count as a design the merchant made, and it goes with the last sample product. The editor's first draft starts from it.
 
 ## In the admin

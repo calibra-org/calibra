@@ -14,12 +14,16 @@ import { samplePack } from "#services/samples/sample_packs";
 import {
     deleteSampleCategories,
     deleteSampleCustomers,
+    deleteSampleGroupings,
     deleteSampleMedia,
     deleteSampleOrders,
     deleteSampleProducts,
+    deleteSampleReviews,
     untouchedSampleIds,
 } from "#services/samples/sample_remover";
 import { seedSampleRows } from "#services/samples/sample_seeder";
+import { seedSampleShop } from "#services/samples/shop/seed";
+import { sampleShop } from "#services/samples/shop/store";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 import { forEachTenant } from "#services/tenant_runner";
 
@@ -32,6 +36,8 @@ interface StoredSamples {
     kind: ShopKind;
     version: number;
     state: Exclude<SampleState, "none">;
+    /** The full sample shop it was copied from (its digest); absent when the small pack was seeded. */
+    shop?: string;
     /** When `state` last changed (ISO). */
     at: string;
 }
@@ -187,15 +193,22 @@ export const SampleDataService = {
             if (pending.state === "ready") return "ready" as const;
 
             const { version, pack } = await samplePack(pending.kind);
-            const [photos, banners] = await Promise.all([publishedSamplePhotos(pack), publishedSampleBanners(pack.key)]);
+            /** The full shop of the kind; a bucket without one (a test's, a fresh install's) gets the small pack. */
+            const shop = await sampleShop(pending.kind);
+            const [photos, banners] = shop
+                ? [null, null]
+                : await Promise.all([publishedSamplePhotos(pack), publishedSampleBanners(pack.key)]);
             const photosMs = Date.now() - started;
             let seeded = false;
             await forEachTenant(async (id) => {
                 const trx = currentTrx();
                 const { samples } = await readState(trx, id, true);
                 if (samples === null || (samples.state !== "pending" && samples.state !== "failed")) return;
-                const rows = await seedSampleRows(trx, pack, photos, banners);
-                await writeState(trx, id, { ...samples, version }, "ready");
+                const rows = shop
+                    ? await seedSampleShop(trx, pending.kind, shop.snapshot)
+                    : await seedSampleRows(trx, pack, photos!, banners!);
+                await writeState(trx, id, { ...samples, version, ...(shop ? { shop: shop.digest } : {}) }, "ready");
+                if (shop) await CacheInvalidation.collectionsChanged(id);
                 await CacheInvalidation.taxonomyChanged(id);
                 await CacheInvalidation.productsChanged(id, rows.productIds);
                 await CacheInvalidation.customerChanged(id, null);
@@ -204,7 +217,13 @@ export const SampleDataService = {
             /** The merchant removed the samples meanwhile. */
             if (!seeded) return "none" as const;
             logger.info(
-                { tenant_id: String(tenantId), kind: pending.kind, photos_ms: photosMs, total_ms: Date.now() - started },
+                {
+                    tenant_id: String(tenantId),
+                    kind: pending.kind,
+                    shop: shop?.digest ?? null,
+                    photos_ms: photosMs,
+                    total_ms: Date.now() - started,
+                },
                 "sample data seeded",
             );
             return "ready" as const;
@@ -307,7 +326,10 @@ export const SampleDataService = {
         const customers = await deleteSampleCustomers();
         const products = await deleteSampleProducts();
         const categories = await deleteSampleCategories();
+        await deleteSampleGroupings();
         await deleteSampleMedia();
+        /** Of the products that stay. */
+        await deleteSampleReviews();
         removed.customers = customers.length;
         removed.products = products.deleted.length;
         removed.categories = categories.deleted.length;
@@ -325,6 +347,7 @@ export const SampleDataService = {
 
         await CacheInvalidation.taxonomyChanged(tenantId);
         await CacheInvalidation.productsChanged(tenantId, products.deleted);
+        await CacheInvalidation.collectionsChanged(tenantId);
         await CacheInvalidation.customerChanged(tenantId, null);
         return { ...(await this.status()), removed, kept };
     },
@@ -344,8 +367,11 @@ export const SampleDataService = {
                 .where("entity_kind", kind)
                 .whereIn("entity_id", edited.map(String))
                 .delete();
-            /** The starter home leaves with the last sample product. */
-            if (kind === "product") await CacheInvalidation.refsChanged(currentTenantId());
+            if (kind === "product") {
+                await deleteSampleReviews(edited);
+                /** The starter home leaves with the last sample product. */
+                await CacheInvalidation.refsChanged(currentTenantId());
+            }
         }
         return edited;
     },
@@ -365,6 +391,32 @@ export const SampleDataService = {
                 .update({ fingerprint });
         }
         return result;
+    },
+
+    /** {@link SampleDataService.keepingUntouched} for deleting a category, brand, tag or attribute: its products only lose the link. */
+    async deletingLinked<T>(
+        table: "product_category_links" | "product_brand_links" | "product_tag_links" | "product_attribute_links",
+        column: "category_id" | "brand_id" | "tag_id" | "attribute_id",
+        id: number,
+        write: () => Promise<T>,
+    ): Promise<T> {
+        const links = (await currentTrx().from(table).where(column, String(id)).select("product_id")) as Array<{
+            product_id: string | number;
+        }>;
+        return this.keepingUntouched([...new Set(links.map((link) => Number(link.product_id)))], write);
+    },
+
+    /** The same for deleting a product for good: the ones that recommend it only lose the recommendation. */
+    async deletingRelated<T>(productId: number, write: () => Promise<T>): Promise<T> {
+        const result = await currentTrx().rawQuery<{ rows: Array<{ id: string | number }> }>(
+            `SELECT product_id AS id FROM product_cross_sells WHERE related_product_id = ?
+             UNION SELECT product_id FROM product_upsells WHERE related_product_id = ?`,
+            [productId, productId],
+        );
+        return this.keepingUntouched(
+            result.rows.map((row) => Number(row.id)),
+            write,
+        );
     },
 
     /** Whether the current shop still has a sample order or customer to retire. */

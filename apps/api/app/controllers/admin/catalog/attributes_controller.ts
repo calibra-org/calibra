@@ -5,6 +5,7 @@ import ProductAttribute from "#models/product_attribute";
 import { recordAudit } from "#services/admin_audit_log_service";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { upsertTranslations, withTransaction } from "#services/catalog_writer";
+import { SampleDataService } from "#services/samples/sample_data_service";
 import { currentTenantId } from "#services/tenant_context";
 import { adminAttributesView } from "#table_views/admin/attributes";
 import { collection, resource } from "#transformers/api_envelope";
@@ -119,7 +120,7 @@ export default class AdminAttributesController {
     async destroy(ctx: HttpContext) {
         const row = await ProductAttribute.find(ctx.params.id);
         if (!row) return ctx.response.status(404).json({ error: "attribute_not_found" });
-        await row.delete();
+        await SampleDataService.deletingLinked("product_attribute_links", "attribute_id", Number(row.id), () => row.delete());
         await recordAudit({ ctx, action: "attributes.delete", entityKind: "product_attribute", entityId: Number(row.id) });
         await CacheInvalidation.taxonomyChanged(currentTenantId());
         return ctx.response.status(204);

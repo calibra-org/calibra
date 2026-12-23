@@ -1,5 +1,5 @@
 /**
- * Builds the banners a new shop's home starts with, and the same ones for the signup preview.
+ * Builds the banners a new shop's home starts with.
  *
  *   node scripts/build-sample-banners.mjs [folder with <kind>/<1-9>*.png]
  *
@@ -8,7 +8,6 @@
  * that picture; one without is composed from its product photo and its colour. Writes:
  * - `resources/samples/banners/<kind>/<n>[-phone].webp` (heroes have phone art too), published once for every shop like the photos;
  * - `resources/samples/banner-files.json`: every file's size, so the media rows need no probing;
- * - `apps/marketing/public/art/banners/<kind>/<n>.webp` and `apps/marketing/src/content/shop-banners.json`.
  */
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -16,14 +15,13 @@ import sharp from "sharp";
 
 const api = path.resolve(import.meta.dirname, "..");
 const samples = path.join(api, "resources/samples");
-const marketing = path.resolve(api, "../marketing");
 const source = process.argv[2];
 
-/** What the storefront draws each slot at, twice over, and the width the preview needs. */
+/** What the storefront draws each slot at, twice over. */
 const SIZES = {
-    hero: { width: 2172, height: 724, preview: 1200 },
-    pair: { width: 1774, height: 591, preview: 640 },
-    tile: { width: 1200, height: 600, preview: 400 },
+    hero: { width: 2172, height: 724 },
+    pair: { width: 1774, height: 591 },
+    tile: { width: 1200, height: 600 },
 };
 /** A hero's phone art: the left two thirds of a picture, where the product stands. */
 const PHONE = { width: 1200, height: 600 };
@@ -76,10 +74,8 @@ async function picture(kind, number) {
 
 const banners = JSON.parse(await readFile(path.join(samples, "banners.json"), "utf8"));
 const files = {};
-const preview = {};
 for (const [kind, list] of Object.entries(banners)) {
     await mkdir(path.join(samples, "banners", kind), { recursive: true });
-    await mkdir(path.join(marketing, "public/art/banners", kind), { recursive: true });
     files[kind] = [];
     for (const [index, banner] of list.entries()) {
         const size = SIZES[banner.slot];
@@ -98,13 +94,6 @@ for (const [kind, list] of Object.entries(banners)) {
             file.phone = { ...PHONE, size: phone.length };
         }
         files[kind].push(file);
-        const small = await sharp(await cut.png().toBuffer())
-            .resize({ width: size.preview })
-            .webp({ quality: 72 })
-            .toBuffer();
-        await writeFile(path.join(marketing, "public/art/banners", kind, `${index + 1}.webp`), small);
     }
-    preview[kind] = list.map(({ slot, title, subtitle }) => ({ slot, title, subtitle }));
 }
 await writeFile(path.join(samples, "banner-files.json"), `${JSON.stringify(files, null, 4)}\n`);
-await writeFile(path.join(marketing, "src/content/shop-banners.json"), `${JSON.stringify(preview, null, 4)}\n`);

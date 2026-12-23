@@ -26,6 +26,7 @@ import {
 } from "#services/platform/signup_service";
 import { checkSignupSlug } from "#services/platform/signup_slug_policy";
 import { type SampleChoice, SampleDataService, type SampleOutcome, sampleStamp } from "#services/samples/sample_data_service";
+import { kindBranding } from "#services/samples/sample_kinds";
 import { TenantProvisioningService } from "#services/tenant_provisioning_service";
 
 type Id = bigint | number | string;
@@ -106,6 +107,7 @@ export const AccountShopService = {
                     currencyCode: SIGNUP_CURRENCY,
                     ownerAccountId: Number(account.id),
                     createdByAccountId: Number(account.id),
+                    branding: kindBranding(input.shopKind),
                     billing: {
                         trialDays: config.trialDays,
                         setupFee: 0,

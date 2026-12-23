@@ -3,6 +3,7 @@ import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 import { mediaUsageCounts } from "#services/media_references";
 import { type EditableSampleKind, sampleFingerprints } from "#services/samples/sample_fingerprints";
 import { SAMPLE_ORDER_SOURCE } from "#services/samples/sample_kinds";
+import { SAMPLE_REVIEWER_EMAIL } from "#services/samples/shop/snapshot";
 import { currentTenantId, currentTrx } from "#services/tenant_context";
 
 const bigints = (ids: readonly number[]): string[] => ids.map(String);
@@ -41,7 +42,15 @@ export async function untouchedSampleIds(
     return { untouched, edited };
 }
 
-const ENTITY_TABLES = { product: "products", category: "product_categories", customer: "customers" } as const;
+const ENTITY_TABLES: Record<EditableSampleKind, string> = {
+    product: "products",
+    category: "product_categories",
+    customer: "customers",
+    brand: "product_brands",
+    tag: "product_tags",
+    attribute: "product_attributes",
+    collection: "collections",
+};
 
 /**
  * Locks the marked rows of a kind, then their markers, before anything is compared: an edit that is
@@ -150,17 +159,63 @@ export async function deleteSampleCategories(): Promise<{ deleted: number[]; kep
     const trx = currentTrx();
     await lockSamples("category");
     const { untouched, edited } = await untouchedSampleIds("category");
-    const used = await pluckIds(
-        trx,
-        `SELECT c.id FROM product_categories c WHERE c.id = ANY(?::bigint[]) AND (
-            EXISTS (SELECT 1 FROM product_category_links l WHERE l.category_id = c.id)
-            OR EXISTS (SELECT 1 FROM product_categories k WHERE k.parent_id = c.id)
-            OR EXISTS (SELECT 1 FROM coupon_category_constraints q WHERE q.category_id = c.id AND q.mode = 'include'))`,
-        [bigints(untouched)],
-    );
-    const deleted = untouched.filter((id) => !used.has(id));
-    if (deleted.length > 0) await trx.from("product_categories").whereIn("id", bigints(deleted)).delete();
-    return { deleted, kept: edited.length + used.size };
+    const deleted: number[] = [];
+    let left = untouched;
+    /** From the leaves up: a parent is empty once its subcategories are gone. */
+    for (;;) {
+        const used = await pluckIds(
+            trx,
+            `SELECT c.id FROM product_categories c WHERE c.id = ANY(?::bigint[]) AND (
+                EXISTS (SELECT 1 FROM product_category_links l WHERE l.category_id = c.id)
+                OR EXISTS (SELECT 1 FROM product_categories k WHERE k.parent_id = c.id)
+                OR EXISTS (SELECT 1 FROM coupon_category_constraints q WHERE q.category_id = c.id AND q.mode = 'include'))`,
+            [bigints(left)],
+        );
+        const empty = left.filter((id) => !used.has(id));
+        if (empty.length === 0) break;
+        await trx.from("product_categories").whereIn("id", bigints(empty)).delete();
+        deleted.push(...empty);
+        left = left.filter((id) => used.has(id));
+    }
+    return { deleted, kept: edited.length + left.length };
+}
+
+/** What keeps a sample brand, tag, attribute or collection: something of the shop's own still uses it. */
+const GROUPING_USES = {
+    collection: "EXISTS (SELECT 1 FROM collection_products l WHERE l.collection_id = e.id)",
+    brand: `EXISTS (SELECT 1 FROM product_brand_links l WHERE l.brand_id = e.id)
+        OR EXISTS (SELECT 1 FROM coupon_brand_constraints q WHERE q.brand_id = e.id AND q.mode = 'include')`,
+    tag: "EXISTS (SELECT 1 FROM product_tag_links l WHERE l.tag_id = e.id)",
+    attribute: `EXISTS (SELECT 1 FROM product_attribute_links l WHERE l.attribute_id = e.id)
+        OR EXISTS (SELECT 1 FROM product_variation_attributes v WHERE v.attribute_id = e.id)`,
+} satisfies Partial<Record<EditableSampleKind, string>>;
+
+/** Hard-deletes the sample collections, brands, tags and attributes nobody edited or uses. Call after the products went. */
+export async function deleteSampleGroupings(): Promise<void> {
+    const trx = currentTrx();
+    for (const [kind, uses] of Object.entries(GROUPING_USES) as Array<[keyof typeof GROUPING_USES, string]>) {
+        await lockSamples(kind);
+        const { untouched } = await untouchedSampleIds(kind);
+        const table = ENTITY_TABLES[kind];
+        const used = await pluckIds(trx, `SELECT e.id FROM ${table} e WHERE e.id = ANY(?::bigint[]) AND (${uses})`, [
+            bigints(untouched),
+        ]);
+        const doomed = untouched.filter((id) => !used.has(id));
+        if (doomed.length > 0) await trx.from(table).whereIn("id", bigints(doomed)).delete();
+    }
+}
+
+/**
+ * Deletes the made-up reviews, of `productIds` or of the whole shop. They leave a product as soon as it is
+ * the merchant's own: no real shop shows a review nobody wrote.
+ */
+export async function deleteSampleReviews(productIds?: readonly number[]): Promise<void> {
+    const query = currentTrx()
+        .from("product_reviews")
+        .where("tenant_id", String(currentTenantId()))
+        .where("reviewer_email", SAMPLE_REVIEWER_EMAIL);
+    if (productIds) query.whereIn("product_id", bigints(productIds));
+    await query.delete();
 }
 
 /** Deletes the media rows of sample photos nothing uses any more. */

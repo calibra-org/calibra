@@ -1,7 +1,7 @@
 import type { TransactionClientContract } from "@adonisjs/lucid/types/database";
 
 import { OrderStatus } from "#enums/order_status";
-import { sampleFingerprints } from "#services/samples/sample_fingerprints";
+import { isEditableSample, sampleFingerprints } from "#services/samples/sample_fingerprints";
 import { SAMPLE_ORDER_SOURCE, type SampleRecordKind } from "#services/samples/sample_kinds";
 import type { PublishedBannerFile, PublishedSampleBanner, PublishedSamplePhoto } from "#services/samples/sample_media";
 import type { SamplePack } from "#services/samples/sample_packs";
@@ -38,13 +38,10 @@ async function insertId(trx: TransactionClientContract, table: string, row: Reco
     return Number((inserted as { id: number | string }).id);
 }
 
-async function mark(
-    trx: TransactionClientContract,
-    kind: SampleRecordKind,
-    ids: readonly number[],
-    fingerprints: ReadonlyMap<number, string> = new Map(),
-): Promise<void> {
+/** Marks rows as samples, with the fingerprint of what a merchant could edit. */
+export async function markSamples(trx: TransactionClientContract, kind: SampleRecordKind, ids: readonly number[]): Promise<void> {
     if (ids.length === 0) return;
+    const fingerprints = isEditableSample(kind) ? await sampleFingerprints(kind, ids, trx) : new Map<number, string>();
     await trx
         .table("sample_records")
         .multiInsert(ids.map((id) => ({ entity_kind: kind, entity_id: id, fingerprint: fingerprints.get(id) ?? null })));
@@ -55,6 +52,8 @@ export interface SeededBanner {
     slot: PublishedSampleBanner["slot"];
     title: string;
     subtitle: string | null;
+    /** The button's text; the starter home has one for banners without. */
+    cta?: string | null;
     category_id: number | null;
     /** The media row of the phone's art. */
     phone_id: number | null;
@@ -201,15 +200,16 @@ export async function seedSampleRows(
     const { customerIds, orderIds } = await seedOrders(trx, products, now);
 
     const productIds = products.map((product) => product.id);
-    await mark(trx, "product", productIds, await sampleFingerprints("product", productIds, trx));
-    await mark(trx, "category", categoryIds, await sampleFingerprints("category", categoryIds, trx));
-    await mark(trx, "customer", customerIds, await sampleFingerprints("customer", customerIds, trx));
-    await mark(trx, "order", orderIds);
-    await mark(trx, "media", mediaIds);
+    await markSamples(trx, "product", productIds);
+    await markSamples(trx, "category", categoryIds);
+    await markSamples(trx, "customer", customerIds);
+    await markSamples(trx, "order", orderIds);
+    await markSamples(trx, "media", mediaIds);
     return { productIds, categoryIds, customerIds, orderIds };
 }
 
-async function seedOrders(
+/** The sample customers and their orders, over the first products of `products` (`SAMPLE_ORDERS` picks them by position). */
+export async function seedOrders(
     trx: TransactionClientContract,
     products: readonly SeededProduct[],
     now: Date,

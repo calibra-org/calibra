@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 
 import { PlanArchived } from "#exceptions/provisioning_errors";
 import { AccountFactory } from "#factories/account_factory";
+import { KIND_ACCENTS } from "#services/samples/sample_kinds";
 import { TenantProvisioningService } from "#services/tenant_provisioning_service";
 import { signupBuckets } from "#start/limiter";
 import { admin, resetPlatformFixtures } from "#tests/helpers/platform";
@@ -91,6 +92,8 @@ test.group("Signup / create a shop", (group) => {
         const { attributes } = await admin().from("tenants").where("id", tenantId).firstOrFail();
         assert.equal(attributes.signup.shop_kind, "beauty");
         assert.deepInclude(attributes.samples, { kind: "beauty", state: "ready" });
+        const settings = await admin().from("settings").where("tenant_id", tenantId).where("group_key", "branding");
+        assert.include(JSON.stringify(settings), KIND_ACCENTS.beauty, "it opens in its kind's colour");
 
         const replay = await create(client, { token, slug, key, extra });
         replay.assertStatus(201);

@@ -35,6 +35,7 @@ import {
     verificationTokenHash,
 } from "#services/platform/signup_verification_service";
 import { type SampleChoice, SampleDataService, type SampleOutcome, sampleStamp } from "#services/samples/sample_data_service";
+import { kindBranding } from "#services/samples/sample_kinds";
 import { TenantProvisioningService } from "#services/tenant_provisioning_service";
 
 /**
@@ -450,6 +451,7 @@ export const SignupService = {
                 currencyCode: SIGNUP_CURRENCY,
                 ownerAccountId: account.accountId,
                 createdByAccountId: account.accountId,
+                branding: kindBranding(input.shopKind),
                 billing: { trialDays, setupFee: 0, billingPhone: verification.phone, billingEmail: email },
             });
 

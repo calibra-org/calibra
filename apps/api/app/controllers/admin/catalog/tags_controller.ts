@@ -5,6 +5,7 @@ import ProductTag from "#models/product_tag";
 import { recordAudit } from "#services/admin_audit_log_service";
 import { CacheInvalidation } from "#services/cache_invalidation";
 import { upsertTranslations, withTransaction } from "#services/catalog_writer";
+import { SampleDataService } from "#services/samples/sample_data_service";
 import { currentTenantId } from "#services/tenant_context";
 import { adminTagsView } from "#table_views/admin/tags";
 import { collection, resource } from "#transformers/api_envelope";
@@ -119,7 +120,7 @@ export default class AdminTagsController {
     async destroy(ctx: HttpContext) {
         const row = await ProductTag.find(ctx.params.id);
         if (!row) return ctx.response.status(404).json({ error: "tag_not_found" });
-        await row.delete();
+        await SampleDataService.deletingLinked("product_tag_links", "tag_id", Number(row.id), () => row.delete());
         await recordAudit({ ctx, action: "tags.delete", entityKind: "product_tag", entityId: Number(row.id) });
         await CacheInvalidation.taxonomyChanged(currentTenantId());
         return ctx.response.status(204);

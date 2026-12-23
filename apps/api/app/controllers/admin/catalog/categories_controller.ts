@@ -8,7 +8,7 @@ import { upsertTranslations, withTransaction } from "#services/catalog_writer";
 import { reorderCategoryChildren, withReorderErrors } from "#services/reorder_service";
 import { SampleDataService } from "#services/samples/sample_data_service";
 import { loadSampleFlags } from "#services/samples/sample_flags";
-import { currentTenantId, currentTrx } from "#services/tenant_context";
+import { currentTenantId } from "#services/tenant_context";
 import { adminCategoriesView } from "#table_views/admin/categories";
 import { collection, resource } from "#transformers/api_envelope";
 import ProductCategoryTransformer from "#transformers/product_category_transformer";
@@ -185,14 +185,7 @@ export default class AdminCategoriesController {
     async destroy(ctx: HttpContext) {
         const row = await ProductCategory.find(ctx.params.id);
         if (!row) return ctx.response.status(404).json({ error: "category_not_found" });
-        const linked = (await currentTrx()
-            .from("product_category_links")
-            .where("category_id", String(row.id))
-            .select("product_id")) as Array<{ product_id: string | number }>;
-        await SampleDataService.keepingUntouched(
-            linked.map((link) => Number(link.product_id)),
-            () => row.delete(),
-        );
+        await SampleDataService.deletingLinked("product_category_links", "category_id", Number(row.id), () => row.delete());
         await recordAudit({ ctx, action: "categories.delete", entityKind: "product_category", entityId: Number(row.id) });
         await CacheInvalidation.taxonomyChanged(currentTenantId());
         return ctx.response.status(204);
