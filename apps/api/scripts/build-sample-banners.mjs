@@ -1,7 +1,7 @@
 /**
  * Builds the banners a new shop's home starts with, and the same ones for the signup preview.
  *
- *   node scripts/build-sample-banners.mjs [folder with <kind>/<1-9>.png]
+ *   node scripts/build-sample-banners.mjs [folder with <kind>/<1-9>*.png]
  *
  * `resources/samples/banners.json` lists nine per kind, in order: three heroes, two wide ones, four tiles
  * (edit copy, order and links by hand). A banner with a numbered picture in the folder is cut from
@@ -66,11 +66,11 @@ async function compose({ color, photo }, { width, height }) {
         .toBuffer();
 }
 
-/** The numbered picture of a banner, whatever its image format, or `undefined`. */
+/** The picture whose name starts with the banner's number (`3.png`, `03-lighting-hero.png`), or `undefined`. */
 async function picture(kind, number) {
     if (!source) return undefined;
     const names = await readdir(path.join(source, kind)).catch(() => []);
-    const name = names.find((entry) => path.parse(entry).name === String(number) && /\.(png|jpe?g|webp)$/i.test(entry));
+    const name = names.find((entry) => Number.parseInt(entry, 10) === number && /\.(png|jpe?g|webp)$/i.test(entry));
     return name && readFile(path.join(source, kind, name));
 }
 
